@@ -39,6 +39,7 @@ max_bytes = 2147483648       # 2 GiB, the USED size of debug.sqlite (ADR-0127)
 
 [encoder]
 query_precision = "fp32"      # "fp32" | "int8" (ADR-0052)
+device = "cpu"                # "cpu" | "cuda"; "cuda" in the CUDA image only (ADR-0162)
 
 [limits]
 writer_queue = 16             # queued jobs per index, the running one excluded (ADR-0103)

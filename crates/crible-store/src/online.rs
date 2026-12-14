@@ -83,7 +83,7 @@ use crible_core::config::{FieldLevel, FieldType, IndexConfig, ReferencePrecision
 use crible_core::error::{CribleError, ErrorCode};
 use crible_core::model::{ModelConfig, ModelKind};
 use crible_core::path::path_component;
-use crible_encode::{Model, Side, TokenCounter};
+use crible_encode::{Model, TokenCounter};
 use half::f16;
 use parquet::arrow::ArrowWriter;
 use parquet::file::properties::WriterProperties;
@@ -522,12 +522,15 @@ where
     } else {
         None
     };
-    let mut batch = InternalBatch::new(directory.path(), index_config, model_config)?;
+    let mut batch = InternalBatch::new(
+        directory.path(),
+        index_config,
+        model_config,
+        encoder.as_deref(),
+    )?;
     match &source {
         Source::File(documents) => {
-            let digest = visit_documents(documents, |document, _number| {
-                batch.push(&document, encoder.as_deref())
-            })?;
+            let digest = visit_documents(documents, |document, _number| batch.push(&document))?;
             // The batch identity comes from the first pass. A file modified in
             // between would make `attach` store bytes that the `batch_id` does
             // not describe, so the second pass recomputes the digest and refuses
@@ -543,7 +546,7 @@ where
         } => {
             batch.set_deletions(deletions)?;
             for document in *documents {
-                batch.push(document, encoder.as_deref())?;
+                batch.push(document)?;
             }
         }
     }
@@ -1350,7 +1353,10 @@ struct PendingPassage {
     ord: u32,
     text: String,
     fields: Map<String, Value>,
-    vector: Vec<u8>,
+    /// Stored bytes of the vector; `None` until the passage, which came without
+    /// a vector, is encoded with the others of its record batch (ADR-0163,
+    /// decision 2).
+    vector: Option<Vec<u8>>,
 }
 
 /// Writer of the internal batch: streams the rows into the two Parquet files.
@@ -1358,6 +1364,9 @@ struct InternalBatch<'a> {
     directory: PathBuf,
     schema: &'a Schema,
     model_config: &'a ModelConfig,
+    /// fp32 encoder of the passages that come without a vector; `None` when
+    /// every passage of the lot brings its own.
+    encoder: Option<&'a Model>,
     precision: ReferencePrecision,
     documents_schema: SchemaRef,
     passages_schema: SchemaRef,
@@ -1376,6 +1385,7 @@ impl<'a> InternalBatch<'a> {
         directory: &Path,
         index_config: &'a IndexConfig,
         model_config: &'a ModelConfig,
+        encoder: Option<&'a Model>,
     ) -> Result<Self, CribleError> {
         let schema = &index_config.schema;
         let precision = index_config.reference_precision;
@@ -1432,6 +1442,7 @@ impl<'a> InternalBatch<'a> {
             directory: directory.to_path_buf(),
             schema,
             model_config,
+            encoder,
             precision,
             documents_schema,
             passages_schema,
@@ -1458,18 +1469,17 @@ impl<'a> InternalBatch<'a> {
         Ok(())
     }
 
-    /// Buffers one document and its passages, encoding the passages without a
-    /// vector with `encoder`.
-    fn push(
-        &mut self,
-        document: &OnlineDocument,
-        encoder: Option<&Model>,
-    ) -> Result<(), CribleError> {
+    /// Buffers one document and its passages.
+    ///
+    /// A provided vector is decoded here; a passage without one is encoded when
+    /// its record batch is written, with the other passages of that batch
+    /// (ADR-0163, decision 2).
+    fn push(&mut self, document: &OnlineDocument) -> Result<(), CribleError> {
         let hash = document_hash(document)?;
         for (ord, passage) in document.passages.iter().enumerate() {
             let ord = u32::try_from(ord).map_err(|_| too_many_passages(&document.doc_id))?;
             let key = format!("{}#{ord}", document.doc_id);
-            let vector = self.stored_vector(passage, &key, encoder)?;
+            let vector = self.provided_vector(passage, &key)?;
             self.pending_passages.push(PendingPassage {
                 doc_id: document.doc_id.clone(),
                 ord,
@@ -1492,66 +1502,97 @@ impl<'a> InternalBatch<'a> {
         Ok(())
     }
 
-    /// Returns the stored bytes of one passage vector.
+    /// Returns the stored bytes of the vector a passage provides, or `None`
+    /// for a passage that the encoder will encode.
     ///
     /// A provided vector is decoded from base64, checked for width and
-    /// converted to the reference precision of the index; a passage without a
-    /// vector is encoded in fp32 by `encoder`. In both cases the stored width
-    /// and the `vector_dtype` of the manifest are those of the index, so control
-    /// 3 of `docs/04` accepts the internal batch, even when the index stores
-    /// fp16 and the encoder works in fp32.
-    fn stored_vector(
+    /// converted to the reference precision of the index. A passage without a
+    /// vector needs an encoder, which an `external` model does not have. In both
+    /// cases the stored width and the `vector_dtype` of the manifest are those of
+    /// the index, so control 3 of `docs/04` accepts the internal batch, even
+    /// when the index stores fp16 and the encoder works in fp32.
+    fn provided_vector(
         &self,
         passage: &OnlinePassage,
         key: &str,
-        encoder: Option<&Model>,
-    ) -> Result<Vec<u8>, CribleError> {
+    ) -> Result<Option<Vec<u8>>, CribleError> {
         let dims = self.model_config.dims;
-        let vector = match &passage.vector {
-            Some(encoded) => {
-                let bytes = decode_base64(encoded)
-                    .map_err(|fault| invalid(format!("the vector of passage '{key}' {fault}")))?;
-                let expected = usize::try_from(dims)
-                    .unwrap_or(usize::MAX)
-                    .saturating_mul(4);
-                if bytes.len() != expected {
-                    return Err(invalid(format!(
-                        "the vector of passage '{key}' is {} bytes, but {dims} fp32 dimensions \
-                         need {expected}",
-                        bytes.len()
-                    )));
-                }
-                bytes
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .map(|component| {
-                        let mut word = [0_u8; 4];
-                        word.copy_from_slice(component);
-                        f32::from_le_bytes(word)
-                    })
-                    .collect::<Vec<f32>>()
+        let Some(encoded) = &passage.vector else {
+            if self.encoder.is_none() {
+                return Err(invalid(format!(
+                    "passage '{key}' of the online lot holds no vector, and the model '{}' of \
+                     the index is external, which has no encoder; provide a vector",
+                    self.model_config.name
+                )));
             }
-            None => {
-                let encoder = encoder.ok_or_else(|| {
-                    invalid(format!(
-                        "passage '{key}' of the online lot holds no vector, and the model '{}' of \
-                         the index is external, which has no encoder; provide a vector",
-                        self.model_config.name
-                    ))
-                })?;
-                let vector = encoder.encode(Side::Document, &passage.text)?;
-                if vector.len() != usize::try_from(dims).unwrap_or(usize::MAX) {
-                    return Err(internal(format!(
-                        "the encoder returned {} dimensions for passage '{key}', but the index \
-                         declares {dims}",
-                        vector.len()
-                    )));
-                }
-                vector
-            }
+            return Ok(None);
         };
-        Ok(store_vector(&vector, self.precision))
+        let bytes = decode_base64(encoded)
+            .map_err(|fault| invalid(format!("the vector of passage '{key}' {fault}")))?;
+        let expected = usize::try_from(dims)
+            .unwrap_or(usize::MAX)
+            .saturating_mul(4);
+        if bytes.len() != expected {
+            return Err(invalid(format!(
+                "the vector of passage '{key}' is {} bytes, but {dims} fp32 dimensions need \
+                 {expected}",
+                bytes.len()
+            )));
+        }
+        let vector = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|component| {
+                let mut word = [0_u8; 4];
+                word.copy_from_slice(component);
+                f32::from_le_bytes(word)
+            })
+            .collect::<Vec<f32>>();
+        Ok(Some(store_vector(&vector, self.precision)))
+    }
+
+    /// Encodes, in batches, the passages of `rows` that hold no vector yet.
+    fn encode_pending(&self, rows: &mut [PendingPassage]) -> Result<(), CribleError> {
+        let pending: Vec<usize> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.vector.is_none())
+            .map(|(position, _)| position)
+            .collect();
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let encoder = self.encoder.ok_or_else(|| {
+            internal("an online passage waits for its encoding, but the lot holds no encoder")
+        })?;
+        let texts: Vec<&str> = pending
+            .iter()
+            .map(|&position| rows[position].text.as_str())
+            .collect();
+        let vectors = encoder.encode_documents(&texts)?;
+        if vectors.len() != pending.len() {
+            return Err(internal(format!(
+                "the encoder returned {} vectors for {} passages",
+                vectors.len(),
+                pending.len()
+            )));
+        }
+        let dims = usize::try_from(self.model_config.dims).unwrap_or(usize::MAX);
+        for (position, vector) in pending.into_iter().zip(vectors) {
+            let row = &mut rows[position];
+            if vector.len() != dims {
+                return Err(internal(format!(
+                    "the encoder returned {} dimensions for passage '{}#{}', but the index \
+                     declares {dims}",
+                    vector.len(),
+                    row.doc_id,
+                    row.ord
+                )));
+            }
+            row.vector = Some(store_vector(&vector, self.precision));
+        }
+        Ok(())
     }
 
     /// Writes the pending document rows.
@@ -1599,7 +1640,8 @@ impl<'a> InternalBatch<'a> {
         if self.pending_passages.is_empty() {
             return Ok(());
         }
-        let rows = std::mem::take(&mut self.pending_passages);
+        let mut rows = std::mem::take(&mut self.pending_passages);
+        self.encode_pending(&mut rows)?;
         let ids = rows
             .iter()
             .map(|row| row.doc_id.as_str())
@@ -1614,8 +1656,13 @@ impl<'a> InternalBatch<'a> {
         let values = rows.iter().map(|row| &row.fields).collect::<Vec<_>>();
         let vectors = rows
             .iter()
-            .map(|row| Some(row.vector.as_slice()))
+            .map(|row| row.vector.as_deref())
             .collect::<Vec<_>>();
+        if vectors.iter().any(Option::is_none) {
+            return Err(internal(
+                "an online passage reached its record batch without a vector",
+            ));
+        }
         let width = i32::try_from(vector_width(self.model_config.dims, self.precision))
             .map_err(|_| internal("the width of a stored vector does not fit in i32"))?;
         let vector =

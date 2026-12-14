@@ -13,6 +13,12 @@ ort.workspace = true
 rayon.workspace = true
 tokenizers.workspace = true
 
+[features]
+# ADR-0162, decision 4: the CUDA image builds with this feature. It asks ONNX
+# Runtime for the API of its plugin execution providers (version 22), which the
+# CPU image never calls.
+cuda = ["ort/api-22"]
+
 [dev-dependencies]
 serde_json.workspace = true
 tempfile.workspace = true
