@@ -1,0 +1,148 @@
+# syntax=docker/dockerfile:1
+#
+# CUDA server image of Crible (ADR-0162), beside the CPU image of `Dockerfile`.
+#
+# `linux/arm64` only, for the DGX Spark (GB10, compute capability 12.1, CUDA
+# 13.0). The binary is built by the same `rust:bookworm` stages as the CPU image,
+# with the `cuda` feature. The runtime stage is `nvidia/cuda` without cuDNN: the
+# CUDA Plugin EP of ONNX Runtime needs the CUDA runtime and cuBLAS only. ONNX
+# Runtime itself is the same CPU library 1.31.0 as the CPU image, from the same
+# pinned PyPI wheel (ADR-0161); the plugin adds the CUDA execution provider to
+# it at runtime, when `[encoder].device = "cuda"`.
+#
+# Build and run: see `docker/README.md`, section "Image CUDA".
+
+ARG RUST_VERSION=1.99.1
+ARG DEBIAN_VERSION=bookworm
+ARG CARGO_CHEF_VERSION=0.1.78
+# Base of the runtime stage (ADR-0162, decision 2): CUDA 13.0, the version of
+# the driver of the GB10 and of the plugin build below.
+ARG CUDA_IMAGE=nvidia/cuda:13.0.2-runtime-ubuntu24.04
+# ONNX Runtime 1.31.0, the wheel and the sum of `Dockerfile` for `arm64`
+# (ADR-0161): the two images load the same library.
+ARG ORT_VERSION=1.31.0
+ARG ORT_WHEEL_URL_ARM64=https://files.pythonhosted.org/packages/44/86/e57025ab9c1eb83b6e686c92507fa6b7156d9d375e197a6c3a2afc05a1e2/onnxruntime-1.31.0-cp311-cp311-manylinux_2_28_aarch64.whl
+ARG ORT_WHEEL_SHA256_ARM64=37c7dfe398550afdf9670a29315dbb88e49d8afc473ffaf1f410376efbb9c80a
+# CUDA Plugin EP 0.3.0, the version Microsoft pairs with ONNX Runtime 1.31.0
+# (ADR-0162, decision 3). Its kernels cover sm_89, sm_90a, sm_120a and sm_121a.
+ARG CUDA_EP_URL=https://github.com/microsoft/onnxruntime/releases/download/plugin-ep-cuda%2Fv0.3.0/cuda_ep_cuda13_0.3.0_linux-aarch64.tar.gz
+ARG CUDA_EP_SHA256=d99d667fc6a5f9a5e6f9a5729963b7f0bf013f20bbaa06e945eb49e0877e9458
+# Optional cap on the parallel jobs of cargo, for a build on a machine that
+# serves other workloads (the Spark). Empty means the default of cargo.
+ARG CARGO_BUILD_JOBS=
+
+# =============================================================================
+# Chef, planner and builder stages: those of `Dockerfile`, plus the feature.
+# =============================================================================
+FROM rust:${RUST_VERSION}-${DEBIAN_VERSION} AS chef
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        cmake \
+        curl \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG CARGO_CHEF_VERSION
+RUN cargo install cargo-chef --version "${CARGO_CHEF_VERSION}" --locked
+
+WORKDIR /build
+
+FROM chef AS planner
+
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY crates ./crates
+
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS builder
+
+ARG CARGO_BUILD_JOBS
+COPY --from=planner /build/recipe.json recipe.json
+RUN if [ -n "${CARGO_BUILD_JOBS}" ]; then export CARGO_BUILD_JOBS; else unset CARGO_BUILD_JOBS; fi; \
+    cargo chef cook --release --locked --features crible/cuda --recipe-path recipe.json
+
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY crates ./crates
+
+RUN if [ -n "${CARGO_BUILD_JOBS}" ]; then export CARGO_BUILD_JOBS; else unset CARGO_BUILD_JOBS; fi; \
+    cargo build --release --locked -p crible --features cuda
+
+# =============================================================================
+# ONNX Runtime stage: the CPU library of the pinned wheel, then the CUDA Plugin
+# EP, each checked against its SHA-256 before anything is extracted.
+# =============================================================================
+FROM debian:${DEBIAN_VERSION}-slim AS onnxruntime
+
+ARG ORT_VERSION
+ARG ORT_WHEEL_URL_ARM64
+ARG ORT_WHEEL_SHA256_ARM64
+ARG CUDA_EP_URL
+ARG CUDA_EP_SHA256
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates curl unzip; \
+    rm -rf /var/lib/apt/lists/*; \
+    ort_whl=/tmp/onnxruntime.whl; \
+    curl -fsSL -o "${ort_whl}" "${ORT_WHEEL_URL_ARM64}"; \
+    echo "${ORT_WHEEL_SHA256_ARM64}  ${ort_whl}" | sha256sum -c -; \
+    mkdir -p /opt/ort /tmp/cuda-ep; \
+    unzip -j "${ort_whl}" \
+        "onnxruntime/capi/libonnxruntime.so.${ORT_VERSION}" \
+        -d /opt/ort; \
+    rm -f "${ort_whl}"; \
+    cuda_ep=/tmp/cuda_ep.tar.gz; \
+    curl -fsSL -o "${cuda_ep}" "${CUDA_EP_URL}"; \
+    echo "${CUDA_EP_SHA256}  ${cuda_ep}" | sha256sum -c -; \
+    tar -xzf "${cuda_ep}" -C /tmp/cuda-ep; \
+    cp /tmp/cuda-ep/libonnxruntime_providers_cuda.so /opt/ort/; \
+    rm -rf "${cuda_ep}" /tmp/cuda-ep
+
+# =============================================================================
+# Runtime stage: `nvidia/cuda` runtime, non-root user, ONNX Runtime + plugin.
+# =============================================================================
+FROM ${CUDA_IMAGE} AS runtime
+
+ARG ORT_VERSION
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=onnxruntime /opt/ort/libonnxruntime.so.${ORT_VERSION} /opt/ort/
+COPY --from=onnxruntime /opt/ort/libonnxruntime_providers_cuda.so /opt/ort/
+
+ENV ORT_DYLIB_PATH=/opt/ort/libonnxruntime.so.${ORT_VERSION}
+# ADR-0162, decision 5: the plugin library `crible-encode` registers when the
+# device is `cuda`. The CPU device ignores it, so the image also runs on CPU.
+ENV CRIBLE_CUDA_EP_PATH=/opt/ort/libonnxruntime_providers_cuda.so
+ENV LD_LIBRARY_PATH=/opt/ort:${LD_LIBRARY_PATH}
+ENV ORT_DISABLE_TELEMETRY=1
+# The NVIDIA Container Toolkit mounts the driver libraries for these
+# capabilities only.
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+# The Ubuntu base ships a user `ubuntu` with the uid 1000 that the CPU image
+# gives to `crible`: it is removed so the two images share the same owner of
+# their volumes.
+RUN userdel --remove ubuntu 2>/dev/null || true; \
+    useradd --create-home --uid 1000 --shell /usr/sbin/nologin crible \
+    && mkdir -p /data /models /exchange /etc/crible \
+    && chown -R crible:crible /data /models /exchange
+
+COPY --from=builder /build/target/release/crible /usr/local/bin/crible
+
+USER crible
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS --max-time 4 http://127.0.0.1:8080/health || exit 1
+
+ENTRYPOINT ["crible"]
+CMD ["serve"]

@@ -66,6 +66,43 @@ contient **aucun** fichier `.env*` (`.env.prod` porte les accès de production,
 ADR-0032), ni `data/`, `models/`, `exchange/`, `target/`, `.git/` ou `.claude/`.
 L'image est autosuffisante : elle ne reçoit ni données ni modèle.
 
+## Image CUDA (1.2.0)
+
+`docker/Dockerfile.cuda` décrit une seconde image, pour `linux/arm64` seulement
+(DGX Spark, GB10, CUDA 13.0), qui encode sur le GPU et porte le reranker
+(ADR-0162 à ADR-0166). L'image processeur ne change pas.
+
+| Élément | Valeur |
+|---|---|
+| Base d'exécution | `nvidia/cuda:13.0.2-runtime-ubuntu24.04`, sans cuDNN |
+| Binaire | le même, compilé avec l'option `cuda` |
+| ONNX Runtime | la même bibliothèque CPU 1.31.0 que l'image processeur, plus `libonnxruntime_providers_cuda.so` du CUDA Plugin EP 0.3.0 (SHA-256 vérifié), dans `/opt/ort` |
+| Variables | `ORT_DYLIB_PATH`, `CRIBLE_CUDA_EP_PATH`, `ORT_DISABLE_TELEMETRY=1` |
+| Utilisateur | `crible`, uid 1000 (l'utilisateur `ubuntu` de la base est retiré) |
+
+Construire sur la machine arm64 qui a le GPU, en bornant au besoin le nombre de
+tâches de compilation (`CARGO_BUILD_JOBS`) quand la machine sert d'autres charges :
+
+```
+docker build -f docker/Dockerfile.cuda --build-arg CARGO_BUILD_JOBS=8 \
+  -t crible:dev-cuda .
+```
+
+Lancer avec le GPU visible et `[encoder].device = "cuda"` dans `crible.toml` :
+
+```
+docker run -d --gpus all -p 127.0.0.1:8080:8080 \
+  -v crible-data:/data -v crible-models:/models:ro \
+  -v ./crible.toml:/etc/crible/crible.toml:ro crible:dev-cuda
+```
+
+Le journal de démarrage nomme le périphérique (« the ONNX Runtime sessions run on
+this device »). Un plugin introuvable, un échec d'enregistrement ou un conteneur
+lancé sans `--gpus all` fait échouer le démarrage : il n'y a pas de repli
+silencieux sur le processeur. Avec `device = "cpu"`, l'image CUDA se comporte
+comme l'image processeur. Les étiquettes `X.Y.Z-cuda` et `:cuda` sont prévues
+(ADR-0162, décision 6) ; la publication de cette image n'est pas encore décidée.
+
 ## Publier l'image
 
 `.github/workflows/publish-image.yml` publie l'image sur GHCR. Il ne se déclenche
