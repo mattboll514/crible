@@ -1001,6 +1001,9 @@ impl AppState {
         online::remove_stale_batches(&config.paths.data)?;
         self.wait_timeout
             .get_or_init(|| Duration::from_millis(config.limits.wait_timeout_ms));
+        // ADR-0162, decision 5: the device is chosen before any session exists,
+        // so every encoder and the reranker run on it.
+        crible_encode::select_device(config.encoder.device)?;
         let models = ModelRegistry::new();
         // The scan pool is built before the writers: the fill of the dense
         // readers sizes the payload pool on its worker count (ADR-0126,

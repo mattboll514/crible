@@ -324,3 +324,38 @@ fn matches_the_python_fp32_vectors_within_1e_4() {
     }
     eprintln!("max component gap over {REFERENCE_TEXTS} texts: {worst_gap} (text {worst_text})");
 }
+
+#[test]
+#[ignore = "needs data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible-encode -- --ignored"]
+fn batch_encoding_matches_the_python_fp32_vectors_within_1e_4() {
+    // ADR-0163, decision 2: the batch path pads on the right and pools row 0,
+    // so its vectors are the ones of the text-by-text path. The 20 reference
+    // texts have different lengths, so every batch but the longest pads.
+    let (texts, reference) = reference_fixture();
+    let directory = real_model_directory();
+    let model = Model::load(&directory).expect("the real model loads");
+    let inputs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let vectors = model
+        .encode_documents(&inputs)
+        .expect("the documents are encoded in batches");
+    assert_eq!(
+        vectors.len(),
+        REFERENCE_TEXTS,
+        "one vector per text, in order"
+    );
+
+    let mut worst_gap = 0.0_f32;
+    for (index, vector) in vectors.iter().enumerate() {
+        let expected = &reference[index * 768..(index + 1) * 768];
+        for (component, (got, want)) in vector.iter().zip(expected).enumerate() {
+            let gap = (got - want).abs();
+            assert!(
+                gap <= MAX_COMPONENT_GAP,
+                "text {index}, component {component}: {got} differs from {want} by {gap}, \
+                 above {MAX_COMPONENT_GAP}"
+            );
+            worst_gap = worst_gap.max(gap);
+        }
+    }
+    eprintln!("batch path, max component gap over {REFERENCE_TEXTS} texts: {worst_gap}");
+}

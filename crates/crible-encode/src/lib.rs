@@ -17,10 +17,12 @@
 //! (`docs/07-stack-et-deploiement.md`); `tools/README.md` documents the
 //! installation on a Mac.
 
+pub mod device;
 pub mod model;
 pub mod query;
 pub mod registry;
 
+pub use device::{Device, current_device, select_device};
 pub use model::{EncodedText, Model, Precision, Side, TokenCounter};
 pub use query::{
     CacheStats, DEFAULT_QUERY_CACHE_ENTRIES, DEFAULT_QUERY_PRECISION, EncodedQuery, QueryEncoder,

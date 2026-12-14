@@ -52,6 +52,10 @@ rusqlite.workspace = true
 jsonschema = { version = "=0.60.2", default-features = false }
 
 [features]
+# ADR-0162, decision 4: the CUDA image builds with this feature; the CPU image
+# does not, and its behaviour does not change.
+cuda = ["crible-encode/cuda"]
+
 # Off by default: it turns on the failpoints of `crible-store` for the test
 # build only, so a plain `cargo test` exercises the build without them; the
 # tests that arm them live behind it (`compaction_recovery.rs`,

@@ -102,17 +102,23 @@ max_bytes = 2147483648       # 2 Gio ; taille UTILISÉE de debug.sqlite ; 0 refu
 
 [encoder]
 query_precision = "fp32"      # "fp32" | "int8" : précision des requêtes (ADR-0052)
+device = "cpu"                # "cpu" | "cuda" ; facultative, "cpu" par défaut ; "cuda" seulement dans l'image CUDA (ADR-0162)
 
 [limits]
 writer_queue = 16             # jobs en attente par index, le job en cours exclu ; au-delà, 503 overloaded (ADR-0103)
 default_timeout_ms = 2000     # 1 à 30000 ; hors bornes, refusé au démarrage ; surcharge CRIBLE_LIMITS__DEFAULT_TIMEOUT_MS (ADR-0147)
 wait_timeout_ms = 60000       # attente au plus de ?wait=true, puis 202 avec le job en cours (ADR-0067) ; borne aussi l'attente des jobs à l'arrêt (ADR-0104)
 query_cache_entries = 1024    # cache LRU des requêtes, par instance, jamais persisté (ADR-0051)
+
+# Section facultative, image CUDA seulement : le reranker (ADR-0164, ADR-0165).
+# Elle demande [encoder].device = "cuda" ; sinon, le démarrage échoue en nommant la section.
+# [reranker]
+# model = "lighton-rerank-pw-0.8b"   # dossier sous [paths].models
 ```
 
 **Surcharges par l'environnement (ADR-0097).** Chaque clé de `crible.toml` peut être surchargée par une variable d'environnement : `CRIBLE_` suivi du chemin de la clé en majuscules, les sections séparées par `__`. Exemples : `CRIBLE_SERVER__BIND`, `CRIBLE_LIMITS__QUERY_CACHE_ENTRIES`. La valeur est analysée comme un scalaire du type de la clé visée. Le serveur refuse de démarrer, avec un message qui nomme la variable et un code de sortie non nul, si la clé est inconnue, si la valeur ne s'analyse pas dans ce type, ou si la variable vise un tableau de tables (`[[auth.keys]]` ne se surcharge pas par l'environnement en v1). Même raisonnement qu'ADR-0031 : une faute de frappe ne doit pas passer sans effet.
 
-Les variables `CRIBLE_*` documentées **hors configuration** sont exclues de ce contrôle, et la liste est fermée : `CRIBLE_FAILPOINT` (ADR-0068), `CRIBLE_BIN`, `CRIBLE_PYTHON`, `CRIBLE_EXPORT_REPRO`, `CRIBLE_CRASH_CHILD`, `CRIBLE_CRASH_BATCH` et `CRIBLE_CRASH_INDEX` (outils et tests), `CRIBLE_EVAL_API_KEY` (clé `read` de `crible eval --url`, ADR-0131) et les trois points d'observation des tests sous `failpoints`, `CRIBLE_TEST_BARRIER`, `CRIBLE_TEST_ENCODER` et `CRIBLE_TEST_SEGMENT_READERS` (ADR-0097, complément du 2026-11-03). Toute autre variable `CRIBLE_*` inconnue fait échouer le démarrage.
+Les variables `CRIBLE_*` documentées **hors configuration** sont exclues de ce contrôle, et la liste est fermée : `CRIBLE_FAILPOINT` (ADR-0068), `CRIBLE_BIN`, `CRIBLE_PYTHON`, `CRIBLE_EXPORT_REPRO`, `CRIBLE_CRASH_CHILD`, `CRIBLE_CRASH_BATCH` et `CRIBLE_CRASH_INDEX` (outils et tests), `CRIBLE_EVAL_API_KEY` (clé `read` de `crible eval --url`, ADR-0131), `CRIBLE_CUDA_EP_PATH` (bibliothèque du CUDA Plugin EP, posée par l'image CUDA, ADR-0162) et les trois points d'observation des tests sous `failpoints`, `CRIBLE_TEST_BARRIER`, `CRIBLE_TEST_ENCODER` et `CRIBLE_TEST_SEGMENT_READERS` (ADR-0097, complément du 2026-11-03). Toute autre variable `CRIBLE_*` inconnue fait échouer le démarrage.
 
 **Commande.** `crible serve [--config <chemin>]`, chemin par défaut `/etc/crible/crible.toml`. Un fichier absent ou illisible fait échouer le démarrage, avec un code de sortie non nul : le serveur ne démarre jamais sur des valeurs par défaut implicites. Les chemins `data`, `models` et `exchange` viennent de la section `[paths]` ; aucune option de ligne de commande ne les remplace.
 
