@@ -705,7 +705,7 @@ pub(crate) fn model_json_path(directory: &Path) -> PathBuf {
 
 /// Checks the blake3 digest of `path` against `declared` without holding it in
 /// memory.
-fn verify_hash(path: &Path, declared: &str) -> Result<(), CribleError> {
+pub(crate) fn verify_hash(path: &Path, declared: &str) -> Result<(), CribleError> {
     let mut file = std::fs::File::open(path).map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             invalid(format!(
