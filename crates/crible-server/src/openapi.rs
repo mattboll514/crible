@@ -78,7 +78,10 @@ pub struct ErrorBody {
     /// `docs/05-api.md` documents `path` alone for `invalid_filter`, `path`
     /// with `reason` for an `invalid_request` that carries one — so far
     /// `{"path": "$.mode", "reason": "lexical_branch_disabled"}` for a disabled
-    /// lexical branch (ADR-0101, decision 3; ADR-0145) — and `reason` with
+    /// lexical branch (ADR-0101, decision 3; ADR-0145), and the three refusals
+    /// of `rerank`: `reranker_unavailable` at `$.rerank`, `rerank_needs_query`
+    /// at `$.query` and `rerank_candidates_below_k` at `$.rerank.candidates`
+    /// (ADR-0165) — and `reason` with
     /// `job_id` for the refusal of a name held by a `delete_index` job that is
     /// not terminal: `{"reason": "index_deleting", "job_id": "job_…"}`, without
     /// a `path`, because no field of the request is faulty (ADR-0150,
@@ -1267,10 +1270,23 @@ pub struct SearchRequest {
     /// Ids to explain, 100 at most, duplicates merged (ADR-0123).
     #[schema(nullable = false, max_items = 100)]
     pub explain_ids: Option<Vec<String>>,
+    /// Reranks the first N results with the reranker of the instance and
+    /// returns the first `k` of them; refused without a reranker (ADR-0165).
+    #[schema(nullable = false)]
+    pub rerank: Option<SearchRerank>,
     /// Deadline of the request, 1 to 30000 milliseconds.
     #[schema(minimum = 1, maximum = 30000)]
     #[schema(nullable = false)]
     pub timeout_ms: Option<u32>,
+}
+
+/// The `rerank` member of a search (ADR-0165, decision 1).
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchRerank {
+    /// Results the search returns to the reranker, 1 to 200, at least `k`.
+    #[schema(minimum = 1, maximum = 200)]
+    pub candidates: u32,
 }
 
 /// Body of `POST /v1/indexes/{index}/facets` (ADR-0154, decision 2).
@@ -1384,6 +1400,10 @@ pub struct SearchMultiRequest {
     /// Ids to explain, each naming a target of `targets` (ADR-0123).
     #[schema(nullable = false, max_items = 100)]
     pub explain_ids: Option<Vec<SearchExplainTarget>>,
+    /// Reranks the first N results with the reranker of the instance and
+    /// returns the first `k` of them; refused without a reranker (ADR-0165).
+    #[schema(nullable = false)]
+    pub rerank: Option<SearchRerank>,
     /// Deadline of the whole request, 1 to 30000 milliseconds.
     #[schema(minimum = 1, maximum = 30000)]
     #[schema(nullable = false)]
@@ -1435,6 +1455,10 @@ pub struct SearchResult {
     pub score: f64,
     /// How the score was computed.
     pub score_type: ScoreType,
+    /// Score of the reranker; present only on a reranked search, whose
+    /// `score` stays the one of the search (ADR-0165, decision 4).
+    #[schema(nullable = false)]
+    pub rerank_score: Option<f64>,
     /// Document fields the schema declares `returned` and the request asks
     /// for; absent when the request asks for no field (ADR-0043).
     #[schema(value_type = Option<Object>, nullable = false)]
@@ -1486,6 +1510,10 @@ pub struct SearchMultiResult {
     pub score: f64,
     /// How the score was computed.
     pub score_type: MultiScoreType,
+    /// Score of the reranker; present only on a reranked search, whose
+    /// `score` stays the one of the search (ADR-0165, decision 4).
+    #[schema(nullable = false)]
+    pub rerank_score: Option<f64>,
     /// Document fields this index declares `returned` and the request asks for.
     #[schema(value_type = Option<Object>, nullable = false)]
     pub fields: Option<FreeObject>,
@@ -1702,9 +1730,10 @@ pub struct DebugPlan {
     pub alpha: Option<f64>,
 }
 
-/// The nine timings of one search, in milliseconds (ADR-0119, decision 5).
+/// The timings of one search, in milliseconds (ADR-0119, decision 5): the
+/// nine steps, then the reranking (ADR-0165, decision 4).
 ///
-/// Every key is always present; a step the mode did not run is `0.0`.
+/// Every key is always present; a step the request did not run is `0.0`.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DebugTimings {
@@ -1726,6 +1755,9 @@ pub struct DebugTimings {
     pub fetch: f64,
     /// Total of the request, equal to `took_ms` (ADR-0109).
     pub total: f64,
+    /// Reranking of the candidates; `0.0` for a request that does not rerank
+    /// (ADR-0165, decision 4).
+    pub rerank: f64,
 }
 
 /// One entry of `per_result` of the simple route (ADR-0119, decisions 1 to 3).
@@ -1751,6 +1783,10 @@ pub struct DebugResult {
     pub lexical_score: Option<f64>,
     /// Rank in the fusion, or in the single branch, before the regrouping.
     pub fused_rank: u32,
+    /// Rank in the search before the reranking, from 1; present only on a
+    /// reranked search (ADR-0165, decision 4).
+    #[schema(nullable = false)]
+    pub rank_before_rerank: Option<u32>,
 }
 
 /// The `debug` member of a search answer (ADR-0119).
@@ -1802,6 +1838,10 @@ pub struct DebugMultiResult {
     pub fused_rank: u32,
     /// Rank of the unit in the final list of its index, from 1.
     pub target_rank: u32,
+    /// Rank in the fusion between indexes before the reranking, from 1; present only on a
+    /// reranked search (ADR-0165, decision 4).
+    #[schema(nullable = false)]
+    pub rank_before_rerank: Option<u32>,
 }
 
 /// The `debug` member of a multi-index answer (ADR-0119, decision 9).
@@ -2070,6 +2110,7 @@ pub fn snapshots_doc() {}
         ScoreType,
         MultiScoreType,
         SearchResult,
+        SearchRerank,
         SearchResponse,
         SearchMultiResult,
         SearchTargetState,

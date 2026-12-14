@@ -689,3 +689,59 @@ async fn a_statistics_read_does_not_change_the_results_of_a_search() {
         assert!(answer["took_ms"].is_number(), "{answer}");
     }
 }
+
+/// Without a reranker, `rerank` is refused with the discriminant of ADR-0165,
+/// decision 5, whatever the rest of the request; its domain is checked first,
+/// like the other members of the body.
+#[tokio::test]
+async fn rerank_is_refused_without_a_reranker_and_its_domain_is_checked() {
+    let (_instance, _state, router) = instance_with_alpha().await;
+    let (status, answer) = search(
+        &router,
+        READ_SECRET,
+        // A vector alone: the missing reranker is the first refusal of ADR-0165,
+        // decision 5, before the missing query.
+        json!({ "vector": base64_vector([1.0, 0.0, 0.0, 0.0]), "rerank": { "candidates": 20 } }),
+    )
+    .await;
+    refused(
+        status,
+        &answer,
+        "reranking is not available in this instance: it needs the CUDA image and a [reranker] \
+         section",
+    );
+    assert_eq!(
+        answer["error"]["details"],
+        json!({ "path": "$.rerank", "reason": "reranker_unavailable" }),
+    );
+    for (rerank, needle) in [
+        (json!({ "candidates": 0 }), "$.rerank.candidates"),
+        (json!({ "candidates": 201 }), "$.rerank.candidates"),
+        (json!({}), "$.rerank.candidates"),
+        (json!({ "candidates": 20, "depth": 2 }), "$.rerank.depth"),
+        (json!(20), "$.rerank"),
+    ] {
+        let (status, answer) = search(
+            &router,
+            READ_SECRET,
+            json!({ "vector": base64_vector([1.0, 0.0, 0.0, 0.0]), "rerank": rerank }),
+        )
+        .await;
+        refused(status, &answer, needle);
+        assert_eq!(answer["error"]["details"], json!({}), "{answer}");
+    }
+    // `null` is the absence of the member, as for the other optional members.
+    let (status, answer) = search(
+        &router,
+        READ_SECRET,
+        json!({ "vector": base64_vector([1.0, 0.0, 0.0, 0.0]), "rerank": null }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(
+        answer["results"].as_array().is_some_and(|results| results
+            .iter()
+            .all(|result| result.get("rerank_score").is_none())),
+        "{answer}"
+    );
+}

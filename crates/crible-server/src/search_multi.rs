@@ -68,6 +68,7 @@ use crate::error;
 use crate::http::RequestId;
 use crate::jobs::Published;
 use crate::limits;
+use crate::rerank::{Reordered, RerankPlan};
 use crate::search::{
     self, ExplainContext, ExplainTarget, IndexOutcome, IndexParams, Inputs, MULTI_BODY_FIELDS,
     Observed, ReturnSpec, SearchRequest, json_object, optional_string, reject_unknown,
@@ -422,6 +423,9 @@ struct Plan {
     /// Dimension of the vector the body carries, when it carries one, for the
     /// `request` member of the journal payload.
     dimension: Option<usize>,
+    /// The reranking of the fused list, when the request asks for it
+    /// (ADR-0165).
+    rerank: Option<RerankPlan>,
 }
 
 /// One target of the request, with its published state and its filter.
@@ -621,6 +625,14 @@ fn validate(state: &AppState, request: MultiRequest, sampled: bool) -> Result<Pl
     if mode.uses_dense() {
         check_common_model(state, &targets)?;
     }
+    // (e) ADR-0165, decision 5: the reranker of the instance, the query, then
+    // N >= k, still before the token.
+    let rerank = RerankPlan::check(
+        common.rerank,
+        state.reranker(),
+        common.query.as_deref(),
+        common.k,
+    )?;
 
     Ok(Plan {
         targets,
@@ -638,6 +650,7 @@ fn validate(state: &AppState, request: MultiRequest, sampled: bool) -> Result<Pl
         // journal is on; the draw records the others.
         recording: state.debug_journal().is_some() && (sampled || common.debug),
         dimension,
+        rerank,
     })
 }
 
@@ -738,8 +751,12 @@ fn run_multi(
         debug,
         explain,
         recording,
+        rerank,
         ..
     } = plan;
+    // ADR-0165, decision 2: every target answers N, the fusion keeps N units,
+    // and the reranker keeps the first `k` of them.
+    let searched = rerank.as_ref().map_or(k, |plan| plan.candidates);
     // The name and the filter shape of each resolved target, in the order of the
     // request: a refusal that leaves no target to report spreads over them
     // (ADR-0124, decision 10).
@@ -852,7 +869,7 @@ fn run_multi(
                 filter: &target.filter,
                 grouping: &grouping,
                 fusion: per_index_fusion,
-                k,
+                k: searched,
                 exact,
                 capture: capture.as_mut(),
                 explain: explaining,
@@ -894,7 +911,7 @@ fn run_multi(
                     outcome.strategy,
                     &target.published.config.search,
                     outcome.pool_size,
-                    k,
+                    searched,
                     exact,
                     &grouping,
                     per_index_fusion,
@@ -953,11 +970,26 @@ fn run_multi(
         }
     }
     let fusing = Instant::now();
-    let entries = fuse(outcomes, mode, &grouping, k);
+    let entries = fuse(outcomes, mode, &grouping, searched);
     // The fusion between indexes belongs to the global `fusion` of `debug` and
     // of the journal; it is timed only for a request that needs it
     // (ADR-0119, decision 9).
     let exchange_fusion = (debug || recording).then(|| fusing.elapsed());
+    // ADR-0165, decision 2: the reranking reads the N first units of the fusion.
+    let (entries, reranked, rerank_duration) = match &rerank {
+        Some(plan) => {
+            let reranking = Instant::now();
+            match rerank_entries(plan, entries, grouping.by_document, k) {
+                Ok((entries, reordered)) => (entries, Some(reordered), Some(reranking.elapsed())),
+                Err(failure) => {
+                    let payload = failure_payload(&failure, journal_request);
+                    let status = failure.code().as_str().to_owned();
+                    return (Err(failure), events_of(observers, &status), payload);
+                }
+            }
+        }
+        None => (entries, None, None),
+    };
     // ADR-0120, decision 1: the global total stops at the end of `fetch`, after
     // the fusion between indexes and before the JSON rendering of the results.
     // It is read once and shared with the `debug` member (ADR-0119, decisions 7
@@ -979,17 +1011,23 @@ fn run_multi(
             return (Err(failure), events_of(observers, &status), payload);
         }
     };
-    let (results, per_result) =
-        match render_entries(entries, &targets, score_type, &selection, debug) {
-            Ok(rendered) => rendered,
-            // Every target ran: all of them keep their event, and the last one
-            // carries the code of the failure (ADR-0117, decision 5).
-            Err(failure) => {
-                let payload = failure_payload(&failure, journal_request);
-                let status = failure.code().as_str().to_owned();
-                return (Err(failure), events_of(observers, &status), payload);
-            }
-        };
+    let (results, per_result) = match render_entries(
+        entries,
+        &targets,
+        score_type,
+        &selection,
+        debug,
+        reranked.as_ref(),
+    ) {
+        Ok(rendered) => rendered,
+        // Every target ran: all of them keep their event, and the last one
+        // carries the code of the failure (ADR-0117, decision 5).
+        Err(failure) => {
+            let payload = failure_payload(&failure, journal_request);
+            let status = failure.code().as_str().to_owned();
+            return (Err(failure), events_of(observers, &status), payload);
+        }
+    };
     let stages = StageDurations {
         validate: request_validate,
         encode: request_encode,
@@ -1000,6 +1038,7 @@ fn run_multi(
             .then_some(fusion_total + exchange_fusion.unwrap_or_default()),
         group: Some(group_total),
         fetch: Some(fetch_total),
+        rerank: rerank_duration,
         total: Some(total),
     };
     let debug = debug.then(|| {
@@ -1248,10 +1287,11 @@ fn render_entries(
     score_type: ScoreType,
     selection: &ReturnSelection,
     debug: bool,
+    reranked: Option<&Reordered>,
 ) -> Result<(Vec<Value>, Vec<Value>), CribleError> {
     let mut rendered = Vec::with_capacity(entries.len());
     let mut per_result = Vec::new();
-    for entry in entries {
+    for (position, entry) in entries.into_iter().enumerate() {
         let target = targets
             .iter()
             .find(|target| target.index == entry.index)
@@ -1269,15 +1309,45 @@ fn render_entries(
             object.insert("index".to_owned(), json!(entry.index));
         }
         if debug {
-            per_result.push(crate::debug::multi_result_entry(
-                &entry.index,
-                &hit,
-                entry.target_rank,
-            ));
+            let mut debug_entry =
+                crate::debug::multi_result_entry(&entry.index, &hit, entry.target_rank);
+            if let (Some(reordered), Some(object)) = (reranked, debug_entry.as_object_mut()) {
+                object.insert(
+                    "rank_before_rerank".to_owned(),
+                    json!(reordered.ranks_before.get(position)),
+                );
+            }
+            per_result.push(debug_entry);
         }
         rendered.push(value);
     }
+    if let Some(reordered) = reranked {
+        crate::rerank::annotate(&mut rendered, reordered);
+    }
     Ok((rendered, per_result))
+}
+
+/// Reranks the fused entries and keeps the first `k` units (ADR-0165,
+/// decision 2). A unit is a passage, or under `group_by` the consecutive
+/// entries of one document of one index.
+fn rerank_entries(
+    plan: &RerankPlan,
+    entries: Vec<MergedEntry>,
+    by_document: bool,
+    k: usize,
+) -> Result<(Vec<MergedEntry>, Reordered), CribleError> {
+    let texts: Vec<&str> = entries
+        .iter()
+        .map(|entry| entry.hit.hit.text.as_str())
+        .collect();
+    let scores = crate::rerank::score(plan, &texts)?;
+    let keys: Vec<String> = entries
+        .iter()
+        .map(|entry| format!("{}\u{0}{}", entry.index, entry.hit.hit.doc_id))
+        .collect();
+    let reordered = crate::rerank::reorder(&scores, &crate::rerank::units(&keys, by_document), k);
+    let entries = crate::rerank::apply(entries, &reordered);
+    Ok((entries, reordered))
 }
 
 /// One answer of the multi-index search, before its envelope.

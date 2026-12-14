@@ -111,6 +111,14 @@ pub enum ErrorReason {
     /// A `delete_index` job of the name is not terminal, so the name is held
     /// until it is (ADR-0150, decision 1).
     IndexDeleting,
+    /// The request asks for `rerank`, and the instance has no reranker
+    /// (ADR-0165, decision 5).
+    RerankerUnavailable,
+    /// The request asks for `rerank` without a `query` to judge the passages
+    /// against (ADR-0165, decision 5).
+    RerankNeedsQuery,
+    /// `rerank.candidates` is below `k` (ADR-0165, decision 5).
+    RerankCandidatesBelowK,
 }
 
 impl ErrorReason {
@@ -120,6 +128,9 @@ impl ErrorReason {
         match self {
             Self::LexicalBranchDisabled => "lexical_branch_disabled",
             Self::IndexDeleting => "index_deleting",
+            Self::RerankerUnavailable => "reranker_unavailable",
+            Self::RerankNeedsQuery => "rerank_needs_query",
+            Self::RerankCandidatesBelowK => "rerank_candidates_below_k",
         }
     }
 }
