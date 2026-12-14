@@ -189,6 +189,9 @@ pub struct EvalRequest<'a> {
     pub repeat: usize,
     /// Reference report to compare against.
     pub baseline: Option<&'a Path>,
+    /// `rerank.candidates` sent with every search of an API campaign
+    /// (ADR-0165, decision 9); refused in local mode.
+    pub rerank: Option<usize>,
 }
 
 /// One query of a game, parsed and validated.
@@ -409,6 +412,10 @@ fn where_of<'a>(request: &EvalRequest<'a>) -> Result<Where<'a>, CribleError> {
             "--data is required without --url: give the data root of the index to evaluate, or \
              --url <base> to evaluate a running instance (ADR-0131, decision 6)",
         )),
+        (Some(_), None) if request.rerank.is_some() => Err(commands::invalid_request(
+            "--rerank needs --url: the reranker runs in the CUDA image, so a campaign measures it \
+             through a running instance (ADR-0165, decision 9)",
+        )),
         (Some(data), None) => Ok(Where::Local(data)),
         (None, Some(url)) => {
             let refused = [
@@ -569,6 +576,7 @@ fn api_campaign(
     date: &str,
 ) -> Result<(Value, Preconditions), CribleError> {
     let mut session = eval_api::Session::open(base.clone(), name)?;
+    session.set_rerank(request.rerank);
     let mut reports: BTreeMap<&'static str, ModeReport> = BTreeMap::new();
     for mode in modes {
         reports.insert(
@@ -586,7 +594,7 @@ fn api_campaign(
         queries,
         modes,
         None,
-        json!({ "mode": "api", "url": session.base() }),
+        json!({ "mode": "api", "url": session.base(), "rerank": request.rerank }),
     )?;
     report.insert(
         "modes".to_owned(),
@@ -883,6 +891,7 @@ impl Runner for eval_api::Session {
                 k: plan.k,
                 exact: plan.exact,
                 grouped: plan.grouped,
+                rerank: self.rerank(),
             })
             .map_err(|error| {
                 // Decision 5: the first error names the `id` of the query of
@@ -2325,6 +2334,7 @@ mod tests {
             rescore_candidates: None,
             repeat: 1,
             baseline: None,
+            rerank: None,
         }
     }
 
@@ -2340,6 +2350,21 @@ mod tests {
             "a refused option is a request fault: {error}"
         );
         error.message().to_owned()
+    }
+
+    #[test]
+    fn local_mode_refuses_rerank_which_needs_an_instance() {
+        // ADR-0165, decision 9: the reranker runs in the CUDA image.
+        let mut local = request(Some(Path::new("data")), None);
+        local.rerank = Some(50);
+        let message = refusal(&local);
+        assert!(
+            message.contains("--rerank") && message.contains("--url"),
+            "the refusal names --rerank and --url: {message}"
+        );
+        let mut api = request(None, Some("http://127.0.0.1:8080"));
+        api.rerank = Some(50);
+        assert!(where_of(&api).is_ok(), "API mode takes --rerank");
     }
 
     #[test]

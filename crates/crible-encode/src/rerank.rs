@@ -480,7 +480,7 @@ fn largest_batch(length: usize) -> usize {
 ///
 /// The sequences are sorted by decreasing length, ties in their order. Each
 /// batch takes the longest remaining sequence, pads to its bucket, and takes as
-/// many sequences as [`largest_batch`] allows at that length; its size is the
+/// many sequences as the largest batch allowed at that length; its size is the
 /// smallest of [`BATCH_SIZES`] that holds them.
 ///
 /// # Errors

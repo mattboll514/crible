@@ -210,6 +210,9 @@ pub(crate) struct Search<'a> {
     pub(crate) exact: bool,
     /// Quality run: grouped by document, one passage per document.
     pub(crate) grouped: bool,
+    /// `rerank.candidates` of every request of a `--rerank` campaign
+    /// (ADR-0165, decision 9).
+    pub(crate) rerank: Option<usize>,
 }
 
 /// What one answer gives the metrics, and how long the client waited.
@@ -255,6 +258,8 @@ pub(crate) struct Session {
     preconditions: Preconditions,
     /// True once the first run has read the state of the index.
     pinned: bool,
+    /// `rerank.candidates` of the campaign, when it measures the reranker.
+    rerank: Option<usize>,
 }
 
 impl Session {
@@ -292,7 +297,18 @@ impl Session {
             pool_size: 0,
             preconditions: Preconditions::default(),
             pinned: false,
+            rerank: None,
         })
+    }
+
+    /// Sends `rerank` with every search of the campaign (ADR-0165, decision 9).
+    pub(crate) fn set_rerank(&mut self, rerank: Option<usize>) {
+        self.rerank = rerank;
+    }
+
+    /// `rerank.candidates` of the campaign.
+    pub(crate) fn rerank(&self) -> Option<usize> {
+        self.rerank
     }
 
     /// Generation the campaign is pinned on (decision 10), once a run read it.
@@ -618,6 +634,9 @@ fn body_of(search: &Search<'_>) -> Result<Value, CribleError> {
         body.insert("group_by".to_owned(), json!("document"));
         body.insert("passages_per_document".to_owned(), json!(1));
     }
+    if let Some(candidates) = search.rerank {
+        body.insert("rerank".to_owned(), json!({ "candidates": candidates }));
+    }
     if let Some(filter) = search.filter {
         body.insert("filter".to_owned(), filter.clone());
     }
@@ -823,6 +842,7 @@ mod tests {
             k: 10,
             exact: true,
             grouped: true,
+            rerank: None,
         };
         let body = body_of(&search).unwrap_or_else(|error| panic!("{error}"));
         let members: Vec<&str> = body
@@ -850,6 +870,23 @@ mod tests {
             body.get("debug").is_none(),
             "`debug` stays out, so the instance writes no debug journal (decision 8)"
         );
+    }
+
+    #[test]
+    fn a_rerank_campaign_sends_the_rerank_member() {
+        // ADR-0165, decision 9.
+        let search = Search {
+            mode: Mode::Lexical,
+            text: Some("bail"),
+            vector: None,
+            filter: None,
+            k: 10,
+            exact: false,
+            grouped: true,
+            rerank: Some(50),
+        };
+        let body = body_of(&search).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(body["rerank"], json!({ "candidates": 50 }), "{body}");
     }
 
     #[test]

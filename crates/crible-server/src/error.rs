@@ -100,6 +100,34 @@ pub(crate) fn lexical_branch_disabled(message: impl Into<String>) -> CribleError
         .with_reason(ErrorReason::LexicalBranchDisabled)
 }
 
+/// Refuses `rerank` in an instance without a reranker (ADR-0165, decision 5):
+/// the CPU image, or a configuration without `[reranker]`.
+pub(crate) fn reranker_unavailable() -> CribleError {
+    invalid(
+        "reranking is not available in this instance: it needs the CUDA image and a [reranker] \
+         section",
+    )
+    .with_path("$.rerank")
+    .with_reason(ErrorReason::RerankerUnavailable)
+}
+
+/// Refuses `rerank` on a request without `query` (ADR-0165, decision 5).
+pub(crate) fn rerank_needs_query() -> CribleError {
+    invalid("'rerank' needs 'query': the reranker judges the passages against its text")
+        .with_path("$.query")
+        .with_reason(ErrorReason::RerankNeedsQuery)
+}
+
+/// Refuses `rerank.candidates` below `k` (ADR-0165, decision 5).
+pub(crate) fn rerank_candidates_below_k(candidates: usize, k: usize) -> CribleError {
+    invalid(format!(
+        "'$.rerank.candidates' is {candidates}, below k = {k}: the reranker reorders the \
+         candidates and returns the first k"
+    ))
+    .with_path("$.rerank.candidates")
+    .with_reason(ErrorReason::RerankCandidatesBelowK)
+}
+
 /// Builds the refusal of a name that a `delete_index` job still holds.
 ///
 /// The code and the message stay those of ADR-0105, decision 2, and the body
@@ -181,7 +209,8 @@ pub(crate) fn response(
 /// without `index_deleting`, publishes `{}`. A `path` beside the pair drops it
 /// too, and the body then says the name is really taken where the job will free
 /// it; no producer reaches that shape — [`index_deleting`] attaches no path,
-/// and the one reason that carries a path is the lexical branch — and the unit
+/// and the reasons that carry a path are the lexical branch and the three
+/// refusals of `rerank` (ADR-0165) — and the unit
 /// test of this module freezes it, so a future producer that adds a path is
 /// caught there instead of by a client.
 ///

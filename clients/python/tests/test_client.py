@@ -310,6 +310,22 @@ def test_the_search_body_sends_the_given_options_and_encodes_the_vector() -> Non
     }, "an option at None is not sent, and only the given options are"
 
 
+def test_rerank_is_sent_as_given_on_both_routes() -> None:
+    # ADR-0165, decision 9: the client passes `rerank` through, unchanged.
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"results": []})
+
+    with mock_client(handler) as client:
+        client.search("decisions", query="bail", rerank={"candidates": 50})
+        client.search_multi([{"index": "decisions"}], query="bail", rerank={"candidates": 20})
+
+    assert json.loads(seen[0].content)["rerank"] == {"candidates": 50}
+    assert json.loads(seen[1].content)["rerank"] == {"candidates": 20}
+
+
 def test_the_multi_body_carries_the_targets_without_an_absent_filter() -> None:
     seen: list[httpx.Request] = []
 

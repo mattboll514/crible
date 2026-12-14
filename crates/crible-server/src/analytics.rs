@@ -174,6 +174,11 @@ pub struct StageDurations {
     pub group: Option<Duration>,
     /// Step 8, payload.
     pub fetch: Option<Duration>,
+    /// Reranking of the candidates (ADR-0165, decision 4). It is rendered in
+    /// `debug.timings_ms` only: the columns of `minute_events` stay the nine of
+    /// [`StageDurations::stages`], and the reranking enters `total`
+    /// (ADR-0165, decision 8).
+    pub rerank: Option<Duration>,
     /// Total of the request.
     pub total: Option<Duration>,
 }

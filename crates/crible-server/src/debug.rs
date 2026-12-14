@@ -61,13 +61,20 @@ fn millis(duration: Option<Duration>) -> f64 {
     duration.map_or(0.0, |duration| round_ms(duration.as_secs_f64() * 1_000.0))
 }
 
+/// Key of the reranking in `timings_ms` (ADR-0165, decision 4), rendered
+/// after the nine keys of [`TIMING_KEYS`]: it is not a column of the analytics.
+pub const RERANK_TIMING_KEY: &str = "rerank";
+
 /// Renders `timings_ms` from the durations the route measured once.
+///
+/// `rerank` is `0.0` for a request that does not rerank (ADR-0165, decision 4).
 #[must_use]
 pub(crate) fn timings(stages: &StageDurations) -> Value {
     let mut rendered = Map::new();
     for (key, duration) in TIMING_KEYS.iter().zip(stages.stages()) {
         rendered.insert((*key).to_owned(), json!(millis(duration)));
     }
+    rendered.insert(RERANK_TIMING_KEY.to_owned(), json!(millis(stages.rerank)));
     Value::Object(rendered)
 }
 
@@ -185,7 +192,9 @@ impl SearchDebug {
 
 #[cfg(test)]
 mod tests {
-    use super::{TIMING_KEYS, multi_result_entry, result_entry, round_ms, timings};
+    use super::{
+        RERANK_TIMING_KEY, TIMING_KEYS, multi_result_entry, result_entry, round_ms, timings,
+    };
     use crate::analytics::StageDurations;
     use crible_core::config::{FusionConfig, ScanStrategy, SearchConfig};
     use crible_search::group::Grouping;
@@ -302,10 +311,12 @@ mod tests {
         };
         let timings = timings(&stages);
         let object = timings.as_object().expect("timings is an object");
-        assert_eq!(object.len(), TIMING_KEYS.len(), "{timings}");
+        // ADR-0165, decision 4: `rerank` follows the nine keys, `0.0` here.
+        assert_eq!(object.len(), TIMING_KEYS.len() + 1, "{timings}");
         for key in TIMING_KEYS {
             assert!(object.contains_key(key), "timings carries {key}: {timings}");
         }
+        assert_eq!(timings[RERANK_TIMING_KEY], 0.0);
         assert_eq!(timings["validate"], 0.123);
         assert_eq!(timings["encode"], 30.0);
         assert_eq!(timings["dense"], 0.0);

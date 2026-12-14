@@ -141,6 +141,8 @@ with Client("http://127.0.0.1:8080", api_key) as client:
     client.list_indexes()                              # {"indexes": [...]}
     client.get_index("decisions")                      # config + état
     client.search("decisions", vector=query_vector, k=10)
+    client.search("decisions", query="bail commercial", k=10,
+                  rerank={"candidates": 50})       # image CUDA seulement (ADR-0165)
     client.search_multi([{"index": "articles"},
                          {"index": "decisions", "filter": {"juridiction": "ce"}}],
                         query="responsabilité du fait des choses")
