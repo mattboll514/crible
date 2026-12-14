@@ -705,6 +705,19 @@ Ouverte le 2026-12-14 sur demande du propriétaire : « une version 1.2.0 de cri
 - Reranker exporté : 51 entrées (`input_ids`, `attention_mask` total, `position_ids` de forme `[3, B, S]`, caches vides des 6 couches d'attention complète, états `conv` en fp16 et `recurrent` en fp32 des 18 couches linéaires), sortie `hidden_states` `[B, S, 1024]` en fp16 ; opérateurs `GatedDeltaNet`, `CausalConvWithState`, `GatedRMSNorm`, `MRotaryEmbedding`, `GroupQueryAttention`. Plongements liés : `W[Yes] − W[No]` se lit dans `embed_tokens`. Le gabarit de Qwen3.5 ajoute `<think>\n\n</think>\n\n` après `<|im_start|>assistant\n`.
 - Formes sur GPU : voir ADR-0166 (premier passage d'une forme nouvelle jusqu'à 2,8 s, dégradation durable après un paquet de plus de 8 192 jetons ; `cudaErrorIllegalAddress` de l'encodeur à 4 × 8 192 jetons). Les conteneurs de dev sont désormais lancés avec `--memory 16g` : un essai sans borne a été tué par le noyau (code 137) après le repli de Python sur le processeur ; les conteneurs de CSA-AI n'ont pas bougé.
 
+**Tâches de la 1.2.0** (hors plan, une branche `tache/<NOM>` chacune, fusionnée dans `dev`, rien de poussé) :
+
+| Tâche | Statut | Commit | Notes |
+|---|---|---|---|
+| ECRIRE-ADR-V1.2 | FAIT | `e3e20fa` | ADR-0162 à ADR-0166, acceptés par anticipation |
+| ENCODER-SUR-CUDA | FAIT | `117e714` | `[encoder].device` (`cpu` par défaut, `cuda` dans l'image CUDA), plugin chargé et sondé au démarrage, encodage des passages par paquets (32 textes, 16 384 jetons) ; parité fp32 par paquets contre Python 3e-7 |
+| IMAGE-CUDA | FAIT | `990af0e` | `docker/Dockerfile.cuda` (arm64, `nvidia/cuda:13.0.2-runtime-ubuntu24.04`, ORT 1.31.0 de la roue PyPI et CUDA Plugin EP 0.3.0 vérifiés par SHA-256) ; démarrage sans GPU refusé avec la cause |
+| RERANKER-ONNX | FAIT | `f5c834f` | `tools/export_reranker.py` et `crible_encode::rerank` ; sur le Spark, LightOn-rerank-PW-0.8B : jetons Rust identiques à l'export, Spearman 0,99997 contre transformers fp32 sur 73 paires, même premier résultat pour les 8 requêtes, préchauffage des 28 formes en 4,7 s |
+| RECHERCHE-RERANK | FAIT | `1871c0b` | Membre `rerank` sur les deux routes, `rerank_score`, `timings_ms.rerank`, `rank_before_rerank`, trois `reason` ; `[reranker]` chargé et préchauffé avant `ready` ; `crible eval --rerank N` (mode API) ; client Python ; 1 426 tests Rust. Relecture faite par l'orchestrateur seul : le mode automatique a refusé le `Workflow` de relecture |
+| MESURER-MES-19 | EN-COURS | — | Campagne sur le Spark : encodage (fp32, fp16 GPU, int8 processeur), latence et qualité par mode avec et sans reranker, mémoire |
+
+**Écart à valider par le propriétaire** (2026-12-15) : ADR-0165, décision 9, prévoit `crible eval --rerank <N>` **et** `--reranker <dossier>` pour le mode local. Seul le mode API est livré : le mode local refuse `--rerank` en nommant `--url`, parce que le reranker ne vit que dans l'image CUDA et que MES-19 mesure l'instance servie. Complément d'ADR à rédiger si le propriétaire confirme.
+
 ## Écarts à la conception
 
 Quand une tâche ne peut pas respecter la conception (docs 01 à 08 ou un ADR accepté), ou demande un choix que rien ne tranche, l'agent fait rédiger un **ADR `Proposé`** par `@greffier`, ajoute une ligne ici et **s'arrête**. Seul le propriétaire tranche, en passant l'ADR en `Accepté` ou en `Rejeté`.
