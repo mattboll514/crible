@@ -114,7 +114,43 @@ pub fn select_device(device: Device) -> Result<(), CribleError> {
             device.as_str()
         )));
     }
+    // ADR-0162, decision 5: a missing plugin, a failed registration or the
+    // absence of a CUDA device stops the startup, not the first model load.
+    if device == Device::Cuda {
+        probe_cuda()?;
+    }
     Ok(())
+}
+
+/// Registers the CUDA Plugin EP and checks that it exposes a CUDA device.
+#[cfg(feature = "cuda")]
+fn probe_cuda() -> Result<(), CribleError> {
+    let environment = environment()?;
+    register_cuda_plugin(environment)?;
+    cuda_device(environment).map(|_| ())
+}
+
+#[cfg(not(feature = "cuda"))]
+fn probe_cuda() -> Result<(), CribleError> {
+    Err(invalid(
+        "this binary was built without the cuda feature and cannot use a CUDA device",
+    ))
+}
+
+/// First device of the CUDA Plugin EP in `environment`.
+#[cfg(feature = "cuda")]
+fn cuda_device(
+    environment: &ort::environment::Environment,
+) -> Result<ort::device::Device<'_>, CribleError> {
+    environment
+        .devices()
+        .find(|device| device.ep().is_ok_and(|name| name == CUDA_EP_NAME))
+        .ok_or_else(|| {
+            internal(
+                "the CUDA Plugin EP is registered but exposes no CUDA device; the container must \
+                 see the GPU (docker run --gpus all)",
+            )
+        })
 }
 
 /// Device of the sessions of the process: the one [`select_device`] chose, or
@@ -159,16 +195,7 @@ fn with_cuda(
     path: &Path,
 ) -> Result<ort::session::builder::SessionBuilder, CribleError> {
     register_cuda_plugin(environment)?;
-    let device = environment
-        .devices()
-        .find(|device| device.ep().is_ok_and(|name| name == CUDA_EP_NAME))
-        .ok_or_else(|| {
-            internal(format!(
-                "the CUDA Plugin EP is registered but exposes no CUDA device; the container must \
-                 see the GPU (docker run --gpus all) to load {}",
-                path.display()
-            ))
-        })?;
+    let device = cuda_device(environment)?;
     let options: Vec<(String, String)> = CUDA_OPTIONS
         .iter()
         .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))

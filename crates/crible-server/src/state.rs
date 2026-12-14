@@ -1004,6 +1004,10 @@ impl AppState {
         // ADR-0162, decision 5: the device is chosen before any session exists,
         // so every encoder and the reranker run on it.
         crible_encode::select_device(config.encoder.device)?;
+        info!(
+            device = config.encoder.device.as_str(),
+            "the ONNX Runtime sessions run on this device"
+        );
         let models = ModelRegistry::new();
         // The scan pool is built before the writers: the fill of the dense
         // readers sizes the payload pool on its worker count (ADR-0126,

@@ -137,7 +137,14 @@ Les variables `CRIBLE_*` documentées **hors configuration** sont exclues de ce 
 - `HEALTHCHECK` sur `/health` ;
 - arrêt propre sur SIGTERM et SIGINT (ADR-0099) : `/ready` passe à `503`, le serveur arrête d'accepter, il draine les requêtes en vol pendant au plus `[limits].default_timeout_ms` + 1 000 ms, il vide ensuite la file des analytics quand elles existent — écriture comprise, bornée à 2 s, un échec étant journalisé en `warn` sans reprise (ADR-0118, décision 3) —, puis la file du journal de debug quand il est activé — écriture comprise, bornée à 2 s, un échec étant journalisé en `warn` sans reprise (ADR-0122, décision 7) —, puis il sort en journalisant les requêtes coupées ; l'attente des jobs d'écriture est bornée par `[limits].wait_timeout_ms` (60 000 ms par défaut), comptée depuis le signal et en parallèle du drainage des requêtes : toute nouvelle soumission de job rend `503 overloaded` (« the server is shutting down », `Retry-After: 1`), les jobs acceptés avant le signal se terminent, et à l'échéance le processus sort en journalisant les jobs abandonnés, qui passent à `failed` au démarrage suivant (ADR-0104). Un second signal pendant le drainage fait sortir immédiatement avec un code non nul. Conséquence : le délai d'arrêt du conteneur (`stop_grace_period`, réglé en P8) doit être **au-dessus** de `wait_timeout_ms`, faute de quoi l'orchestrateur tue le processus avant la fin de l'attente.
 
-Pas d'image CUDA : les producteurs sont en Python (ADR-0013).
+**Image CUDA facultative (1.2.0, ADR-0162, amende ADR-0013).** `docker/Dockerfile.cuda`, pour `linux/arm64` seulement (DGX Spark, GB10, CUDA 13.0) :
+- le même binaire, compilé par les mêmes étapes `rust:bookworm`, avec l'option `cuda` de `crible-encode`, `crible-server` et `crible` ;
+- image d'exécution `nvidia/cuda:13.0.2-runtime-ubuntu24.04`, sans cuDNN ;
+- la même bibliothèque ONNX Runtime CPU 1.31.0, tirée de la même roue épinglée, plus la bibliothèque `libonnxruntime_providers_cuda.so` du CUDA Plugin EP 0.3.0, vérifiée par son SHA-256 et désignée par `CRIBLE_CUDA_EP_PATH` ;
+- `[encoder].device = "cuda"` y fait tourner toutes les sessions sur le GPU ; une faute du plugin ou l'absence de GPU fait échouer le démarrage, sans repli sur le processeur ;
+- c'est la seule image qui sert le reranker (`[reranker]`, ADR-0164, ADR-0165).
+
+Les producteurs restent en Python (ADR-0013) ; l'image CUDA ne change rien à leur chaîne.
 
 **Volumes** :
 
