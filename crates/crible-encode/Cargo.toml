@@ -9,8 +9,14 @@ publish.workspace = true
 [dependencies]
 blake3.workspace = true
 crible-core = { path = "../crible-core" }
-ort.workspace = true
+# The reranker reads the fp16 hidden states of its graph and feeds fp16 zero
+# states (ADR-0164); `half` is already a dependency of the workspace.
+half.workspace = true
+ort = { workspace = true, features = ["half"] }
 rayon.workspace = true
+# `model.json` of a reranker directory (ADR-0164, decision 4).
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
 tokenizers.workspace = true
 
 [features]
