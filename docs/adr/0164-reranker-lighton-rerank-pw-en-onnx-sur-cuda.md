@@ -109,6 +109,16 @@ Inventaire des modèles de l'organisation `lightonai` sur Hugging Face au 2026-1
 | Export par `torch.onnx` avec la tête complète | Logits sur 248 000 entrées par position : des Go de sortie pour 100 candidats |
 | Rerankers français d'autres éditeurs (CamemBERT, mMiniLM) | Le propriétaire demande un modèle de LightOn |
 
+## Complément du 2026-12-15 (MES-19)
+
+Une confirmation, sans changement de la décision ci-dessus.
+
+**Statut du complément** : décision du propriétaire du 2026-12-15 (« on va rester sur le 0.8B »).
+
+**Constat.** MES-19 mesure PW-0.8B et PW-2B sur le DGX Spark, sur les 145 questions de l'extrait de Legifacile. À N = 50, les deux ont le même rappel@10 en dense (0,903) et en hybride (0,938), et PW-2B fait un peu moins bien en lexical (0,931 contre 0,938). PW-2B coûte 1,8 fois plus au p50 (2,5 s contre 1,4 s sur `decisions`), et son p95 est près de deux fois plus haut. L'export de PW-2B par `tools/export_reranker.py` passe le contrôle de la décision 6 (Spearman 0,99966, même premier passage pour 8 requêtes sur 8).
+
+**Décision.** **PW-0.8B reste le modèle par défaut** (décision 1). PW-2B reste servable par un changement de dossier, sans code de plus ; il n'est pas recommandé. La série N = 100 de PW-2B n'a pas été mesurée : le propriétaire l'a arrêtée une fois N = 20 et 50 connus.
+
 ## Références
 
 - ADR-0001, ADR-0011, ADR-0162, ADR-0163, ADR-0165 ; MES-04 ; MES-19.
