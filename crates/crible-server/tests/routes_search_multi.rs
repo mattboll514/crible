@@ -1521,3 +1521,28 @@ async fn a_refusal_before_the_targets_are_resolved_counts_one_event_without_inde
         "{rows:?}"
     );
 }
+
+/// The multi-index route refuses `rerank` without a reranker with the same
+/// discriminant as the simple route (ADR-0165, decision 5).
+#[tokio::test]
+async fn rerank_is_refused_without_a_reranker_on_the_multi_route() {
+    let (_instance, _state, router) = instance();
+    create_simple(&router, "alpha", "m", true, "numero", "texte").await;
+    let (status, answer) = search(
+        &router,
+        READ_SECRET,
+        json!({
+            "query": "contrat",
+            "mode": "lexical",
+            "targets": [ { "index": "alpha" } ],
+            "rerank": { "candidates": 20 },
+        }),
+    )
+    .await;
+    let message = refused(status, &answer, "invalid_request");
+    assert!(message.contains("reranking is not available"), "{message}");
+    assert_eq!(
+        answer["error"]["details"],
+        json!({ "path": "$.rerank", "reason": "reranker_unavailable" }),
+    );
+}

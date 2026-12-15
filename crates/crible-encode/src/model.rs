@@ -68,6 +68,9 @@ pub struct Model {
     config: ModelConfig,
     precision: Precision,
     tokenizer: Tokenizer,
+    /// Id that fills the right of a short text in a batch; the attention mask
+    /// hides it, so any id would do, and the tokenizer's own is the natural one.
+    pad_id: i64,
     session: Mutex<Session>,
 }
 
@@ -152,20 +155,18 @@ impl Model {
         verify_hash(&tokenizer_path, &files.tokenizer.blake3)?;
         let tokenizer = read_tokenizer(&tokenizer_path)?;
 
-        let environment = environment()?;
-        let session = Session::builder(environment)
-            .and_then(|mut builder| builder.commit_from_file(&graph_path))
-            .map_err(|error| {
-                internal(format!(
-                    "cannot load the ONNX graph {}: {error}",
-                    graph_path.display()
-                ))
-            })?;
+        // The session runs on the device of the process (ADR-0163, decision 1).
+        let session = crate::device::new_session(&graph_path)?;
+
+        let pad_id = tokenizer
+            .get_padding()
+            .map_or(0, |padding| i64::from(padding.pad_id));
 
         Ok(Self {
             config,
             precision,
             tokenizer,
+            pad_id,
             session: Mutex::new(session),
         })
     }
@@ -254,15 +255,89 @@ impl Model {
         }
         let ids: Vec<i64> = ids.into_iter().map(i64::from).collect();
         let mask: Vec<i64> = mask.into_iter().map(i64::from).collect();
+        let hidden = self.run(ids, mask, 1, length)?;
+        let vector = self.pool(&hidden, 0, length)?;
+        Ok(EncodedText { vector, truncated })
+    }
+
+    /// Encodes the passages `texts` of the document side, in batches, and
+    /// returns their vectors in the order of `texts`.
+    ///
+    /// The texts are sorted by token length, cut into batches of at most
+    /// [`MAX_BATCH_TEXTS`] texts and [`MAX_BATCH_TOKENS`] padded tokens
+    /// (ADR-0166, decision 1), padded on the right to the longest text of their
+    /// batch with the attention mask that hides the padding, and pooled on row
+    /// 0, which the right padding never moves (ADR-0163, decision 2). As
+    /// [`Model::encode`], nothing is truncated (INV-11).
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`Model::encode`].
+    pub fn encode_documents(&self, texts: &[&str]) -> Result<Vec<Vec<f32>>, CribleError> {
+        let prompts = self.config.prompts.as_ref().ok_or_else(|| {
+            invalid(format!(
+                "model '{}' declares no prompts; an onnx model needs them",
+                self.config.name
+            ))
+        })?;
+        let mut inputs = Vec::with_capacity(texts.len());
+        for text in texts {
+            let (ids, mask) = tokenize(&self.tokenizer, Side::Document, &prompts.document, text)?;
+            if ids.is_empty() {
+                return Err(invalid("the tokenizer produced an empty input"));
+            }
+            inputs.push((ids, mask));
+        }
+        let lengths: Vec<usize> = inputs.iter().map(|(ids, _)| ids.len()).collect();
+        let mut vectors: Vec<Option<Vec<f32>>> = vec![None; texts.len()];
+        for batch in batches(&lengths) {
+            let length = batch
+                .iter()
+                .map(|&position| lengths[position])
+                .max()
+                .unwrap_or(0);
+            let count = batch.len();
+            let mut ids = Vec::with_capacity(count * length);
+            let mut mask = Vec::with_capacity(count * length);
+            for &position in &batch {
+                let (text_ids, text_mask) = &inputs[position];
+                ids.extend(text_ids.iter().map(|&id| i64::from(id)));
+                mask.extend(text_mask.iter().map(|&bit| i64::from(bit)));
+                let padding = length - text_ids.len();
+                ids.extend(std::iter::repeat_n(self.pad_id, padding));
+                mask.extend(std::iter::repeat_n(0_i64, padding));
+            }
+            let hidden = self.run(ids, mask, count, length)?;
+            for (row, &position) in batch.iter().enumerate() {
+                vectors[position] = Some(self.pool(&hidden, row, length)?);
+            }
+        }
+        vectors
+            .into_iter()
+            .map(|vector| {
+                vector.ok_or_else(|| internal("a passage was left out of every encoding batch"))
+            })
+            .collect()
+    }
+
+    /// Runs the graph on `batch` sequences of `length` tokens and returns the
+    /// flat `last_hidden_state`, checked against `[batch, length, dims]`.
+    fn run(
+        &self,
+        ids: Vec<i64>,
+        mask: Vec<i64>,
+        batch: usize,
+        length: usize,
+    ) -> Result<Vec<f32>, CribleError> {
         let shape = vec![
-            1_i64,
+            i64::try_from(batch)
+                .map_err(|_| internal(format!("a batch of {batch} texts exceeds an i64")))?,
             i64::try_from(length).map_err(|_| {
                 internal(format!(
                     "an input of {length} tokens exceeds the i64 shape of ONNX Runtime"
                 ))
             })?,
         ];
-
         let mut session = self.session.lock().map_err(|_| {
             internal(format!(
                 "the encoder session of model '{}' is poisoned",
@@ -286,17 +361,30 @@ impl Model {
         let (shape, hidden) = output
             .try_extract_tensor::<f32>()
             .map_err(|error| internal(format!("cannot read 'last_hidden_state': {error}")))?;
-        let dims = self.config.dims as usize;
-        let expected = [1, length as i64, self.config.dims as i64];
+        let expected = [batch as i64, length as i64, i64::from(self.config.dims)];
         if shape.iter().copied().collect::<Vec<i64>>() != expected {
             return Err(internal(format!(
                 "model '{}' returned {:?}, expected {expected:?}",
                 self.config.name, shape
             )));
         }
+        Ok(hidden.to_vec())
+    }
 
-        // CLS pooling: row 0 of the [1, tokens, dims] output.
-        let mut vector = hidden[..dims].to_vec();
+    /// CLS pooling of sequence `row` of a flat `[batch, length, dims]` output:
+    /// its first token, normalized when the configuration asks for it.
+    fn pool(&self, hidden: &[f32], row: usize, length: usize) -> Result<Vec<f32>, CribleError> {
+        let dims = self.config.dims as usize;
+        let start = row * length * dims;
+        let mut vector = hidden
+            .get(start..start + dims)
+            .ok_or_else(|| {
+                internal(format!(
+                    "model '{}' returned no row {row} to pool",
+                    self.config.name
+                ))
+            })?
+            .to_vec();
         if self.config.normalize {
             let norm = vector
                 .iter()
@@ -314,7 +402,7 @@ impl Model {
                 *component /= norm;
             }
         }
-        Ok(EncodedText { vector, truncated })
+        Ok(vector)
     }
 }
 
@@ -478,6 +566,45 @@ impl TokenCounter {
     }
 }
 
+/// Most texts in one batch of [`Model::encode_documents`] (ADR-0163, decision 2).
+pub const MAX_BATCH_TEXTS: usize = 32;
+
+/// Most padded tokens in one batch of [`Model::encode_documents`]: texts times
+/// the length of the longest (ADR-0166, decision 1). On the GB10, a batch of
+/// 4 x 8 192 tokens failed with `cudaErrorIllegalAddress`, and 2 x 8 192 still
+/// passed; a text of 8 192 tokens, the `max_tokens` of mDenseOn, so leaves with
+/// at most one other.
+pub const MAX_BATCH_TOKENS: usize = 16_384;
+
+/// Cuts the positions of `lengths` into the batches of
+/// [`Model::encode_documents`].
+///
+/// The positions are sorted by decreasing length, ties in their original
+/// order, so a batch pads its texts to a close length. A batch closes when one
+/// more text would exceed [`MAX_BATCH_TEXTS`] or [`MAX_BATCH_TOKENS`] once
+/// padded; a single text is always a batch, whatever its length.
+pub(crate) fn batches(lengths: &[usize]) -> Vec<Vec<usize>> {
+    let mut order: Vec<usize> = (0..lengths.len()).collect();
+    order.sort_by(|left, right| lengths[*right].cmp(&lengths[*left]));
+    let mut batches: Vec<Vec<usize>> = Vec::new();
+    let mut current: Vec<usize> = Vec::new();
+    let mut longest = 0;
+    for position in order {
+        let length = lengths[position];
+        let padded = longest.max(length).saturating_mul(current.len() + 1);
+        if !current.is_empty() && (current.len() >= MAX_BATCH_TEXTS || padded > MAX_BATCH_TOKENS) {
+            batches.push(std::mem::take(&mut current));
+            longest = 0;
+        }
+        longest = longest.max(length);
+        current.push(position);
+    }
+    if !current.is_empty() {
+        batches.push(current);
+    }
+    batches
+}
+
 /// Counts the ids of `prompt` followed by `text`, with the special tokens.
 ///
 /// The truncation of the tokenizer was cleared at load, so the ids are the whole
@@ -578,7 +705,7 @@ pub(crate) fn model_json_path(directory: &Path) -> PathBuf {
 
 /// Checks the blake3 digest of `path` against `declared` without holding it in
 /// memory.
-fn verify_hash(path: &Path, declared: &str) -> Result<(), CribleError> {
+pub(crate) fn verify_hash(path: &Path, declared: &str) -> Result<(), CribleError> {
     let mut file = std::fs::File::open(path).map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             invalid(format!(
@@ -616,7 +743,7 @@ fn verify_hash(path: &Path, declared: &str) -> Result<(), CribleError> {
 /// ONNX Runtime only accepts one environment per process, so two models share
 /// this one. The mutex serializes the first creation; a second caller uses the
 /// environment the first one built.
-fn environment() -> Result<&'static ort::environment::Environment, CribleError> {
+pub(crate) fn environment() -> Result<&'static ort::environment::Environment, CribleError> {
     static ENVIRONMENT: OnceLock<ort::environment::Environment> = OnceLock::new();
     static INIT: Mutex<()> = Mutex::new(());
     if let Some(environment) = ENVIRONMENT.get() {
@@ -685,7 +812,45 @@ fn internal(message: impl Into<String>) -> CribleError {
 
 #[cfg(test)]
 mod tests {
-    use super::truncate;
+    use super::{MAX_BATCH_TEXTS, MAX_BATCH_TOKENS, batches, truncate};
+
+    #[test]
+    fn batches_keep_every_position_once() {
+        let lengths: Vec<usize> = (0..100).map(|position| (position * 37) % 900 + 1).collect();
+        let cut = batches(&lengths);
+        let mut seen: Vec<usize> = cut.iter().flatten().copied().collect();
+        seen.sort_unstable();
+        assert_eq!(seen, (0..100).collect::<Vec<_>>());
+        for batch in &cut {
+            let longest = batch
+                .iter()
+                .map(|&position| lengths[position])
+                .max()
+                .unwrap_or(0);
+            assert!(batch.len() <= MAX_BATCH_TEXTS);
+            assert!(batch.len() == 1 || batch.len() * longest <= MAX_BATCH_TOKENS);
+        }
+    }
+
+    #[test]
+    fn batches_sort_by_decreasing_length() {
+        let cut = batches(&[3, 10, 7, 10]);
+        assert_eq!(cut, vec![vec![1, 3, 2, 0]]);
+    }
+
+    #[test]
+    fn batches_bound_the_padded_tokens() {
+        // ADR-0166, decision 1: a text of 8 192 tokens leaves with at most one
+        // other, and a longer one alone.
+        assert_eq!(batches(&[8_192, 8_192, 8_192]), vec![vec![0, 1], vec![2]]);
+        assert_eq!(batches(&[20_000, 5]), vec![vec![0], vec![1]]);
+        assert_eq!(batches(&[512; 33]).len(), 2);
+        assert_eq!(
+            batches(&[1_024; 20]),
+            vec![(0..16).collect::<Vec<_>>(), (16..20).collect()]
+        );
+        assert!(batches(&[]).is_empty());
+    }
 
     #[test]
     fn truncates_ids_and_mask_at_the_limit() {

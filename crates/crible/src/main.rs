@@ -267,6 +267,10 @@ enum Command {
         /// than 0.005 makes the command exit 1 (ADR-0125, decision 12).
         #[arg(long)]
         baseline: Option<PathBuf>,
+        /// Reranks the first N results of every search with the reranker of
+        /// the instance (ADR-0165, decision 9). Needs `--url`.
+        #[arg(long, value_name = "N")]
+        rerank: Option<usize>,
     },
     /// Report the state of one index or of every index of an instance.
     Inspect {
@@ -419,6 +423,7 @@ fn run(cli: Cli) -> Result<ExitCode, CribleError> {
         rescore_candidates,
         repeat,
         baseline,
+        rerank,
     } = &command
     {
         return eval::run(&eval::EvalRequest {
@@ -434,6 +439,7 @@ fn run(cli: Cli) -> Result<ExitCode, CribleError> {
             rescore_candidates: *rescore_candidates,
             repeat: *repeat,
             baseline: baseline.as_deref(),
+            rerank: *rerank,
         });
     }
     run_command(command)?;

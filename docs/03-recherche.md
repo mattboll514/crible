@@ -135,14 +135,16 @@ Si le rappel du binaire est insuffisant, plusieurs leviers, dans cet ordre :
   - **troncature** : `k` unités, soit `k` résultats, ou `k` documents distincts (paires `index`, `doc_id`) et au plus `k × passages_per_document` entrées.
 - **Résultat** : chaque résultat porte son `index`, et le debug donne son `target_rank`, le rang de l'unité dans la liste finale de son index, à partir de 1 — en `lexical` et en `hybride`, c'est le rang du `1 / (60 + rang)` de la fusion entre index (ADR-0110, ADR-0119 décision 9). La réponse porte, par cible, sa `generation` et son `pool_size`, dans l'ordre de la requête (ADR-0110).
 
-## Rerank (hors v1, à garder en tête)
+## Reclassement (`rerank`, 1.2.0, image CUDA seulement)
 
-Le rerank viendra comme une étape optionnelle après la fusion et le regroupement :
-- les textes sont déjà stockés, donc disponibles ;
-- il tourne sur un exécuteur distant (GPU), avec un timeout ;
-- en cas d'échec, on renvoie l'ordre fusionné, marqué `reranked: false`, et les analytics comptent ces replis.
+Le reclassement est une étape facultative, après `fetch` (ADR-0164, ADR-0165, ADR-0166) :
+- la requête porte `rerank: {"candidates": N}` ; la recherche demandée (dense, lexicale ou hybride, simple ou multi-index) s'exécute avec N à la place de `k` ;
+- le reranker LightOn-rerank-PW, chargé et préchauffé au démarrage depuis la section `[reranker]`, juge le texte stocké de chaque résultat contre `query`, sur le GPU, dans la tâche bloquante de la recherche et sous son échéance ;
+- la réponse garde les `k` premières unités dans l'ordre de ce jugement (un passage, ou un document et ses passages sous `group_by`), avec `rerank_score` à côté du `score` de la recherche ;
+- il n'y a pas de repli : un reclassement qui échoue rend l'erreur, un reclassement trop long rend `504 timeout` ;
+- l'image processeur n'a pas de reranker et refuse `rerank` avec `reason: reranker_unavailable`.
 
-**On ne l'implémente pas en v1**, mais la liste des étapes doit permettre de l'insérer sans refonte.
+La durée du reclassement entre dans `total` et apparaît dans `debug.timings_ms.rerank` ; les colonnes des analytics ne changent pas (ADR-0165, décision 8).
 
 ## Budget de latence indicatif
 

@@ -67,9 +67,11 @@ use crate::error;
 use crate::http::RequestId;
 use crate::jobs::Published;
 use crate::limits;
+use crate::rerank::RerankPlan;
 
 /// Fields of the search body of `docs/05-api.md`.
-pub(crate) const BODY_FIELDS: [&str; 14] = [
+pub(crate) const BODY_FIELDS: [&str; 15] = [
+    "rerank",
     "query",
     "vector",
     "mode",
@@ -90,7 +92,8 @@ pub(crate) const BODY_FIELDS: [&str; 14] = [
 ///
 /// It is the set of the simple route with `targets` in place of `filter`
 /// (ADR-0110, decision 1): every other field is common, at the first level.
-pub(crate) const MULTI_BODY_FIELDS: [&str; 14] = [
+pub(crate) const MULTI_BODY_FIELDS: [&str; 15] = [
+    "rerank",
     "query",
     "vector",
     "mode",
@@ -221,6 +224,16 @@ async fn search_inner(
     if let Err(failure) = check_model_inputs(&state, &published, mode, &inputs) {
         return observed.refused(&failure, &identifier.0);
     }
+    // ADR-0165, decision 5: the reranker of the instance, the query, then N >= k.
+    let rerank = match RerankPlan::check(
+        request.rerank,
+        state.reranker(),
+        request.query.as_deref(),
+        request.k,
+    ) {
+        Ok(rerank) => rerank,
+        Err(failure) => return observed.refused(&failure, &identifier.0),
+    };
     let fusion = request.fusion.unwrap_or(published.config.search.fusion);
     let grouping = match api::grouping(
         request.by_document,
@@ -307,6 +320,7 @@ async fn search_inner(
                 recording,
                 &explained,
                 started,
+                rerank.as_ref(),
             )
         })
         .await;
@@ -511,6 +525,7 @@ impl Observed {
         self.stages.fusion = attempt.stages.fusion;
         self.stages.group = attempt.stages.group;
         self.stages.fetch = attempt.stages.fetch;
+        self.stages.rerank = attempt.stages.rerank;
         self.stages.total = attempt.total;
         self.strategy = attempt.strategy;
         self.pool = attempt.pool;
@@ -730,8 +745,12 @@ fn run(
     recording: bool,
     explain_targets: &[ExplainTarget],
     started: Instant,
+    rerank: Option<&RerankPlan>,
 ) -> Attempt {
     let mut stages = StageDurations::default();
+    // ADR-0165, decision 2: a reranked search asks the pipeline for the
+    // candidates, and the reranker keeps the first `k` of them.
+    let searched = rerank.map_or(k, |plan| plan.candidates);
     // The encoding point of the server: the closure below runs at most once,
     // even though the pipeline has two branches (ADR-0109, ADR-0051).
     let encodes = inputs.encodes();
@@ -766,7 +785,7 @@ fn run(
             filter,
             grouping,
             fusion,
-            k,
+            k: searched,
             exact,
             capture: capture.as_mut(),
             explain: !explain_targets.is_empty(),
@@ -775,9 +794,24 @@ fn run(
         Ok(outcome) => outcome,
         Err(failure) => return Attempt::failed(failure, stages),
     };
+    let mut outcome = outcome;
+    let reranked = match rerank {
+        Some(plan) => {
+            let reranking = Instant::now();
+            match crate::rerank::rerank_hits(plan, &mut outcome.hits, grouping.by_document, k) {
+                Ok(reordered) => {
+                    stages.rerank = Some(reranking.elapsed());
+                    Some(reordered)
+                }
+                Err(failure) => return Attempt::failed(failure, stages),
+            }
+        }
+        None => None,
+    };
     // ADR-0120, decision 1: the total stops at the end of `fetch`, before the
-    // JSON rendering of the results. The deadline and the token still cover the
-    // whole request.
+    // JSON rendering of the results; a reranked search stops it after the
+    // reranking (ADR-0165, decision 4). The deadline and the token still cover
+    // the whole request.
     let total = started.elapsed();
     // ADR-0123, decision 4: the explanation runs after `fetch` and out of
     // `took_ms`, but under the deadline and the token, which stay taken until the
@@ -801,6 +835,7 @@ fn run(
                         failure,
                         StageDurations {
                             encode: stages.encode,
+                            rerank: stages.rerank,
                             ..measure(mode, &outcome)
                         },
                     );
@@ -822,7 +857,7 @@ fn run(
             outcome.strategy,
             &published.config.search,
             outcome.pool_size,
-            k,
+            searched,
             exact,
             grouping,
             fusion,
@@ -834,12 +869,22 @@ fn run(
             per_result: outcome
                 .hits
                 .iter()
-                .map(crate::debug::result_entry)
+                .enumerate()
+                .map(|(position, hit)| {
+                    let mut entry = crate::debug::result_entry(hit);
+                    if let (Some(reordered), Some(object)) = (&reranked, entry.as_object_mut()) {
+                        object.insert(
+                            "rank_before_rerank".to_owned(),
+                            json!(reordered.ranks_before.get(position)),
+                        );
+                    }
+                    entry
+                })
                 .collect(),
         }),
         _ => None,
     };
-    let results = api::results_json(
+    let mut results = api::results_json(
         &Answer {
             score_type: outcome.score_type,
             results: outcome.hits,
@@ -850,6 +895,9 @@ fn run(
         &published.config.schema,
         selection,
     );
+    if let Some(reordered) = &reranked {
+        crate::rerank::annotate(&mut results, reordered);
+    }
     Attempt {
         result: Ok(SearchOutcome {
             results,
@@ -862,6 +910,7 @@ fn run(
         }),
         stages: StageDurations {
             encode: stages.encode,
+            rerank: stages.rerank,
             ..measured
         },
         total: Some(total),
@@ -1428,6 +1477,8 @@ pub(crate) struct SearchRequest {
     pub(crate) exact: bool,
     pub(crate) debug: bool,
     pub(crate) timeout_ms: Option<u64>,
+    /// `rerank.candidates`, when the request reranks (ADR-0165, decision 1).
+    pub(crate) rerank: Option<usize>,
 }
 
 /// One id of `explain_ids`, with the index it names in the multi-index form.
@@ -1643,6 +1694,10 @@ impl SearchRequest {
         let exact = optional_bool(object, "$", "exact")?.unwrap_or(false);
         let debug = optional_bool(object, "$", "debug")?.unwrap_or(false);
         let timeout_ms = optional_unsigned(object, "$", "timeout_ms")?;
+        let rerank = match object.get("rerank") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(parse_rerank(value)?),
+        };
         Ok(Self {
             query,
             vector,
@@ -1658,6 +1713,7 @@ impl SearchRequest {
             exact,
             debug,
             timeout_ms,
+            rerank,
         })
     }
 
@@ -1706,6 +1762,23 @@ impl SearchRequest {
             }
         }
     }
+}
+
+/// Parses the closed `rerank` object: `{"candidates": N}`, N from 1 to
+/// [`crate::rerank::MAX_CANDIDATES`] (ADR-0165, decision 1).
+fn parse_rerank(value: &Value) -> Result<usize, CribleError> {
+    let object = json_object(value, "$.rerank")?;
+    reject_unknown(object, "$.rerank", &["candidates"])?;
+    let candidates = optional_unsigned(object, "$.rerank", "candidates")?
+        .ok_or_else(|| error::invalid("the field '$.rerank.candidates' is required"))?;
+    let candidates = as_usize(candidates);
+    if !(1..=crate::rerank::MAX_CANDIDATES).contains(&candidates) {
+        return Err(error::invalid(format!(
+            "'$.rerank.candidates' must be between 1 and {}",
+            crate::rerank::MAX_CANDIDATES
+        )));
+    }
+    Ok(candidates)
 }
 
 /// Parses `mode` (`docs/05-api.md`).
@@ -2003,8 +2076,15 @@ mod tests {
 
     #[test]
     fn the_body_field_list_is_the_one_of_docs_05() {
-        assert_eq!(BODY_FIELDS.len(), 14);
-        for name in ["query", "vector", "timeout_ms", "debug", "explain_ids"] {
+        assert_eq!(BODY_FIELDS.len(), 15);
+        for name in [
+            "query",
+            "vector",
+            "timeout_ms",
+            "debug",
+            "explain_ids",
+            "rerank",
+        ] {
             assert!(BODY_FIELDS.contains(&name), "{name}");
         }
     }
@@ -2032,5 +2112,28 @@ mod tests {
                 failure.message()
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod absorb_tests {
+    use std::time::Duration;
+
+    use super::{Attempt, Observed};
+    use crate::analytics::{Operation, StageDurations};
+    use crible_core::error::{CribleError, ErrorCode};
+
+    #[test]
+    fn the_observer_keeps_the_rerank_duration_of_the_attempt() {
+        // ADR-0165, decision 4: `debug.timings_ms.rerank` is rendered from the
+        // durations the observer folds from the blocking thread.
+        let mut observed = Observed::new("i", Operation::Search);
+        let stages = StageDurations {
+            rerank: Some(Duration::from_millis(612)),
+            ..StageDurations::default()
+        };
+        let attempt = Attempt::failed(CribleError::new(ErrorCode::Timeout, "late"), stages);
+        let _ = observed.absorb(attempt);
+        assert_eq!(observed.stages.rerank, Some(Duration::from_millis(612)));
     }
 }

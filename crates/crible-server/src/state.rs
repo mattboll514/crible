@@ -27,7 +27,7 @@ use crible_core::config::IndexConfig;
 use crible_core::error::{CribleError, ErrorCode};
 use crible_core::model::{ModelConfig, ModelKind};
 use crible_core::path::path_component;
-use crible_encode::{ModelRegistry, Precision, QueryEncoder};
+use crible_encode::{ModelRegistry, Precision, QueryEncoder, Reranker};
 use crible_search::scan_pool::ScanPool;
 use crible_store::generation::{GenerationStore, INITIAL_EPOCH, write_index_config};
 use crible_store::jobs::{JOBS_FILE_NAME, JobKind, JobState};
@@ -116,6 +116,9 @@ pub struct Loaded {
     /// One query encoder per model directory, shared by every request so the
     /// cache of ADR-0051 is the one of the instance and not of a request.
     query_encoders: Mutex<HashMap<PathBuf, Arc<QueryEncoder>>>,
+    /// The reranker of `[reranker]`, loaded and warmed before the instance is
+    /// ready; `None` without the section (ADR-0165, decision 6).
+    reranker: Option<Arc<Reranker>>,
 }
 
 /// One model of the instance, as a write job reads it.
@@ -614,6 +617,13 @@ impl AppState {
             .query_encoder(access)
     }
 
+    /// The reranker of the instance, `None` without `[reranker]`
+    /// (ADR-0165, decision 6).
+    #[must_use]
+    pub fn reranker(&self) -> Option<Arc<Reranker>> {
+        self.loaded.get().and_then(|loaded| loaded.reranker.clone())
+    }
+
     /// Publishes the authenticator of the instance.
     ///
     /// The keys come from `[[auth.keys]]` and never change during the life of
@@ -1001,6 +1011,20 @@ impl AppState {
         online::remove_stale_batches(&config.paths.data)?;
         self.wait_timeout
             .get_or_init(|| Duration::from_millis(config.limits.wait_timeout_ms));
+        // ADR-0162, decision 5: the device is chosen before any session exists,
+        // so every encoder and the reranker run on it.
+        crible_encode::select_device(config.encoder.device)?;
+        info!(
+            device = config.encoder.device.as_str(),
+            "the ONNX Runtime sessions run on this device"
+        );
+        let reranker = match &config.reranker {
+            Some(section) => Some(Arc::new(load_reranker(
+                &config.paths.models,
+                &section.model,
+            )?)),
+            None => None,
+        };
         let models = ModelRegistry::new();
         // The scan pool is built before the writers: the fill of the dense
         // readers sizes the payload pool on its worker count (ADR-0126,
@@ -1042,6 +1066,7 @@ impl AppState {
             query_precision: config.encoder.query_precision,
             query_encoders: Mutex::new(HashMap::new()),
             debug_journal: config.debug_journal,
+            reranker,
         };
         let opened = loaded.indexes()?;
         if opened.is_empty() {
@@ -1080,6 +1105,30 @@ impl AppState {
             .set(loaded)
             .map_err(|_| internal("the instance configuration was loaded twice"))
     }
+}
+
+/// Loads the reranker `<models>/<name>` and plays its shapes once, before the
+/// instance is ready (ADR-0165, decision 6; ADR-0166, decision 2).
+fn load_reranker(models: &Path, name: &str) -> Result<Reranker, CribleError> {
+    let component = path_component(name, "[reranker].model")?;
+    let directory = models.join(component);
+    let reranker = Reranker::load(&directory).map_err(|failure| {
+        CribleError::new(
+            failure.code(),
+            format!(
+                "cannot load the reranker '{name}' of [reranker]: {}",
+                failure.message()
+            ),
+        )
+    })?;
+    let warm = reranker.warm_up()?;
+    info!(
+        reranker = %reranker.config().name,
+        hf_id = %reranker.config().hf_id,
+        warm_up_ms = warm.as_millis(),
+        "the reranker is loaded and its shapes are warmed"
+    );
+    Ok(reranker)
 }
 
 /// Directories of `<data>/indexes`, sorted by name.
@@ -1334,6 +1383,7 @@ mod tests {
                 max_bytes: 500_000,
             },
             query_encoders: Mutex::new(HashMap::new()),
+            reranker: None,
         }
     }
 

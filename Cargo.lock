@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "crible"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "arrow",
  "axum",
@@ -900,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "crible-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "blake3",
  "proptest",
@@ -911,12 +911,14 @@ dependencies = [
 
 [[package]]
 name = "crible-encode"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "blake3",
  "crible-core",
+ "half",
  "ort",
  "rayon",
+ "serde",
  "serde_json",
  "tempfile",
  "tokenizers",
@@ -924,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "crible-search"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "crible-core",
  "crible-store",
@@ -941,7 +943,7 @@ dependencies = [
 
 [[package]]
 name = "crible-server"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "axum",
  "crible-core",
@@ -969,7 +971,7 @@ dependencies = [
 
 [[package]]
 name = "crible-store"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "arc-swap",
  "arrow",
@@ -2405,6 +2407,7 @@ version = "2.0.0-rc.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "37c87aa7a90b7ff3e0fe36cccd475df8d67f15f07f4d6c370c4b38464232813c"
 dependencies = [
+ "half",
  "libloading",
  "ndarray",
  "ort-sys",

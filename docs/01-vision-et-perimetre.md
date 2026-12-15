@@ -21,7 +21,7 @@ Le nom vient de « passer au crible » : **filtrer** avant de chercher, et **exa
    - `explain_ids` pour savoir pourquoi un document n'est pas remonté.
    - Journal de debug, éval par rejeu.
 3. **Analytics d'usage sans aucune donnée d'entrée** : sûres par construction.
-4. **Sobre.** CPU seulement, un binaire, une RAM minimale (les codes binaires), tout le reste sur disque.
+4. **Sobre.** CPU par défaut, un binaire, une RAM minimale (les codes binaires), tout le reste sur disque. Depuis la 1.2.0, une image CUDA facultative (`linux/arm64`) encode sur le GPU et porte le reranker ; l'image processeur ne change pas (ADR-0162).
 5. **Ingestion n'importe où.** Les lots sont produits sur un GPU loué ou en local, puis attachés après une recette automatique.
 
 ## Objectifs de la v1
@@ -47,12 +47,12 @@ Le nom vient de « passer au crible » : **filtrer** avant de chercher, et **exa
 | Hors v1 | Pourquoi / quand |
 |---|---|
 | ANN (HNSW, IVF) | Le scan binaire suffit jusqu'à ~30 M passages ; IVF ensuite |
-| Rerank, late interaction | Étape distante prévue plus tard (voir `03-recherche.md`) |
+| Late interaction | Étape distante prévue plus tard (voir `03-recherche.md`). Le **rerank** existe depuis la 1.2.0, dans l'image CUDA seulement (ADR-0164, ADR-0165) |
 | Découpage dans le moteur | C'est un savoir métier : le producteur découpe |
 | Serveur partagé entre projets, multi-tenant | Une instance par projet (ADR-0002) |
 | Plusieurs nœuds, réplication | Un seul nœud suffit à l'échelle visée |
 | Fraîcheur en temps réel (< 1 s) | Un lot est visible en quelques secondes à quelques minutes |
-| Encodage GPU dans le serveur | Les producteurs encodent ; le serveur n'encode que les requêtes (et les petits lots en ligne) |
+| Encodage GPU dans l'image processeur | Les producteurs encodent ; le serveur n'encode que les requêtes (et les petits lots en ligne). L'image CUDA de la 1.2.0 encode ces mêmes entrées sur le GPU (ADR-0162, ADR-0163) |
 | Champs multivalués | **Écartés en v1 (ADR-0137)** : tous les filtres de Legifacile sont scalaires, les listes du MCP s'expriment par `in` et `nin` ; rouverts par un nouvel ADR si un projet demande de vraies listes |
 | Tableau de bord (interface web, `/ui`) | **Après J10 (ADR-0136)** : sorti de la v1 le 2026-11-03 ; contenu à redécider à la reprise |
 

@@ -39,7 +39,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crible_core::error::CribleError;
-use crible_encode::Precision;
+use crible_encode::{Device, Precision};
 use toml::{Table, Value};
 
 use crate::error::invalid;
@@ -55,7 +55,7 @@ const SECTION_SEPARATOR: &str = "__";
 ///
 /// The list is closed. These variables name no key of `crible.toml`, so they
 /// escape the three refusals above and are ignored without error.
-const EXCLUDED_VARIABLES: [&str; 11] = [
+const EXCLUDED_VARIABLES: [&str; 12] = [
     "CRIBLE_FAILPOINT",
     "CRIBLE_BIN",
     "CRIBLE_PYTHON",
@@ -73,13 +73,19 @@ const EXCLUDED_VARIABLES: [&str; 11] = [
     // never reads it, and an operator who exported it before starting the
     // server must not be stopped by the closed list.
     "CRIBLE_EVAL_API_KEY",
+    // The CUDA Plugin EP library, set by the CUDA image like `ORT_DYLIB_PATH`
+    // (ADR-0162, decision 5); `crible-encode` reads it, not the configuration.
+    "CRIBLE_CUDA_EP_PATH",
 ];
 
 /// Key path of `crible.toml` to the `CRIBLE_*` variable that set it.
 type Overrides = BTreeMap<String, String>;
 
 /// Top-level sections of `crible.toml`, the closed list of `docs/07`.
-const SECTIONS: [&str; 7] = [
+///
+/// `[reranker]` is the only optional section (ADR-0165, decision 6): an instance
+/// without it has no reranker.
+const SECTIONS: [&str; 8] = [
     "server",
     "paths",
     "auth",
@@ -87,7 +93,12 @@ const SECTIONS: [&str; 7] = [
     "debug_journal",
     "encoder",
     "limits",
+    "reranker",
 ];
+
+/// Default of `[encoder].device`, the only optional key (ADR-0162, decision 5):
+/// a configuration of 1.1.0 keeps running on the CPU.
+const DEFAULT_DEVICE: &str = "cpu";
 
 /// Role of an API key (`docs/05-api.md`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,6 +230,16 @@ pub const MIN_DEBUG_JOURNAL_MAX_BYTES: usize = 1_048_576;
 pub struct EncoderConfig {
     /// Precision of the query encoding (ADR-0052).
     pub query_precision: Precision,
+    /// Device of every ONNX Runtime session of the instance (ADR-0162,
+    /// decision 5), `cpu` when the key is absent.
+    pub device: Device,
+}
+
+/// `[reranker]` section (ADR-0165, decision 6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RerankerConfig {
+    /// Name of the reranker directory under `[paths].models`.
+    pub model: String,
 }
 
 /// `[limits]` section.
@@ -256,6 +277,8 @@ pub struct Config {
     pub encoder: EncoderConfig,
     /// `[limits]` section.
     pub limits: LimitsConfig,
+    /// `[reranker]` section, absent when the instance has no reranker.
+    pub reranker: Option<RerankerConfig>,
 }
 
 impl Config {
@@ -296,6 +319,7 @@ impl Config {
                 path.display()
             ))
         })?;
+        fill_default_device(&mut document);
         let overrides = apply_overrides(&mut document, env)?;
         Self::from_table(&document, &overrides)
     }
@@ -399,12 +423,54 @@ impl Config {
         };
 
         let encoder = section(document, "encoder")?;
-        only_keys(encoder, "encoder", &["query_precision"])?;
+        only_keys(encoder, "encoder", &["query_precision", "device"])?;
+        let device =
+            Device::parse(&text(encoder, "encoder", "device", overrides)?).map_err(|error| {
+                invalid(format!(
+                    "{} at {}",
+                    error.message(),
+                    origin(overrides, "encoder.device")
+                ))
+            })?;
+        // ADR-0162, decision 5: a binary without the `cuda` feature refuses the
+        // device at startup, naming the key, instead of running on the CPU.
+        if device == Device::Cuda && !crible_encode::device::cuda_built() {
+            return Err(invalid(format!(
+                "device \"cuda\" at {} needs the CUDA image: this binary was built without \
+                 the cuda feature (ADR-0162)",
+                origin(overrides, "encoder.device")
+            )));
+        }
         let encoder = EncoderConfig {
             query_precision: precision(
                 &text(encoder, "encoder", "query_precision", overrides)?,
                 overrides,
             )?,
+            device,
+        };
+
+        let reranker = match document.get("reranker") {
+            None => None,
+            Some(Value::Table(table)) => {
+                only_keys(table, "reranker", &["model"])?;
+                let model = text(table, "reranker", "model", overrides)?;
+                if model.trim().is_empty() {
+                    return Err(invalid(format!(
+                        "'model' must not be empty {}",
+                        where_at(overrides, "reranker", "model")
+                    )));
+                }
+                // ADR-0164, decision 5, and ADR-0165, decision 6: the reranker
+                // runs on CUDA only.
+                if device != Device::Cuda {
+                    return Err(invalid(
+                        "the [reranker] section needs [encoder].device = \"cuda\" and the CUDA \
+                         image: the reranker runs on the GPU only (ADR-0164)",
+                    ));
+                }
+                Some(RerankerConfig { model })
+            }
+            Some(_) => return Err(invalid("'reranker' must be a table at reranker")),
         };
 
         let limits = section(document, "limits")?;
@@ -448,7 +514,19 @@ impl Config {
             debug_journal,
             encoder,
             limits,
+            reranker,
         })
+    }
+}
+
+/// Writes the default of `[encoder].device` when the file omits it, before the
+/// overrides, so `CRIBLE_ENCODER__DEVICE` targets an existing key as ADR-0097
+/// requires.
+fn fill_default_device(document: &mut Table) {
+    if let Some(Value::Table(encoder)) = document.get_mut("encoder") {
+        encoder
+            .entry("device")
+            .or_insert_with(|| Value::String(DEFAULT_DEVICE.to_owned()));
     }
 }
 
@@ -1432,5 +1510,53 @@ query_cache_entries = 1024
         );
         let config = load(&raw, &[]).expect("an empty key list is accepted");
         assert!(config.auth.keys.is_empty());
+    }
+
+    #[test]
+    fn the_device_defaults_to_the_cpu_and_follows_its_override() {
+        // ADR-0162, decision 5: a configuration of 1.1.0 has no `device` key
+        // and keeps running on the CPU; the key exists for the override anyway.
+        let config = load(EXAMPLE, &[]).unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.device, crible_encode::Device::Cpu);
+        assert!(
+            config.reranker.is_none(),
+            "no [reranker] section, no reranker"
+        );
+        let config = load(EXAMPLE, &[("CRIBLE_ENCODER__DEVICE", "cpu")])
+            .unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.device, crible_encode::Device::Cpu);
+        // The CUDA image sets the plugin path in every container, CPU device
+        // included: the closed list must let it through.
+        load(EXAMPLE, &[("CRIBLE_CUDA_EP_PATH", "/opt/ort/plugin.so")])
+            .unwrap_or_else(|error| panic!("{}", message(error)));
+        let refused = load(EXAMPLE, &[("CRIBLE_ENCODER__DEVICE", "gpu")])
+            .expect_err("an unknown device is refused");
+        let text = message(refused);
+        assert!(text.contains("expected 'cpu' or 'cuda'"), "{text}");
+        assert!(text.contains("CRIBLE_ENCODER__DEVICE"), "{text}");
+    }
+
+    #[cfg(not(feature = "cuda"))]
+    #[test]
+    fn a_cpu_binary_refuses_the_cuda_device_naming_the_key() {
+        let raw = EXAMPLE.replace(
+            "query_precision = \"fp32\"",
+            "query_precision = \"fp32\"\ndevice = \"cuda\"",
+        );
+        let text = message(load(&raw, &[]).expect_err("the CPU binary refuses cuda"));
+        assert!(text.contains("encoder.device"), "{text}");
+        assert!(text.contains("CUDA image"), "{text}");
+    }
+
+    #[test]
+    fn the_reranker_section_needs_the_cuda_device() {
+        // ADR-0165, decision 6: `[reranker]` with `device = "cpu"` is a startup
+        // error that names the section.
+        let raw = format!("{EXAMPLE}\n[reranker]\nmodel = \"lighton-rerank-pw-0.8b\"\n");
+        let text = message(load(&raw, &[]).expect_err("a CPU reranker is refused"));
+        assert!(text.contains("[reranker]"), "{text}");
+        let raw = format!("{EXAMPLE}\n[reranker]\nmodel = \"x\"\nextra = 1\n");
+        let text = message(load(&raw, &[]).expect_err("an unknown key is refused"));
+        assert!(text.contains("reranker.extra"), "{text}");
     }
 }
