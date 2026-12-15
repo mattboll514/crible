@@ -97,6 +97,22 @@ vocabulaire de `details.reason` est fermé (ADR-0145).
 | Un réglage d'index qui active le reranker | Le reranker est une propriété de l'instance et de la requête, pas des données |
 | Une nouvelle colonne d'analytics | Changerait un format persistant dans une mineure (ADR-0143) |
 
+## Complément du 2026-12-15 (évaluation locale avec reranker)
+
+Un retrait d'une partie de la décision 9, sans changement des autres décisions.
+
+**Statut du complément** : accepté par le propriétaire le 2026-12-15 (« ok pour le complément d'ADR »).
+
+**Constat.** La décision 9 prévoit que `crible eval` reçoive `--rerank <N>` **et** `--reranker <dossier>`, ce dernier pour mesurer la qualité avec reranker sans instance, en mode local. Seul `--rerank <N>` est livré dans RECHERCHE-RERANK, et seulement avec `--url`.
+
+**Décision.**
+
+1. `crible eval --rerank <N>` ne vaut qu'en **mode API** (`--url`) : il ajoute `{"rerank": {"candidates": N}}` à chaque requête, et le rapport écrit `rerank` dans `source`.
+2. En **mode local**, `--rerank` est refusé avec un message qui nomme `--url` : le reranker ne tourne que dans l'image CUDA, sur le GPU de l'instance.
+3. **`--reranker <dossier>` n'est pas livré.** Un besoin futur d'évaluation locale avec reranker demandera son propre ADR.
+
+**Raison.** Le reranker est une propriété de l'instance (décision 2 d'ADR-0164 : CUDA seulement, une session chargée au démarrage). Une évaluation locale devrait charger le reranker hors du serveur, sur le GPU de la machine qui évalue, avec ses formes et son préchauffage (ADR-0166). C'est un second chemin d'exécution à tester pour un besoin que le mode API couvre : MES-19 mesure la qualité et la latence de l'instance servie, et l'a fait entièrement par `--url`.
+
 ## Références
 
 - ADR-0011, ADR-0014, ADR-0020, ADR-0110, ADR-0117, ADR-0119, ADR-0143, ADR-0145, ADR-0162,
