@@ -525,6 +525,7 @@ impl Observed {
         self.stages.fusion = attempt.stages.fusion;
         self.stages.group = attempt.stages.group;
         self.stages.fetch = attempt.stages.fetch;
+        self.stages.rerank = attempt.stages.rerank;
         self.stages.total = attempt.total;
         self.strategy = attempt.strategy;
         self.pool = attempt.pool;
@@ -2111,5 +2112,28 @@ mod tests {
                 failure.message()
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod absorb_tests {
+    use std::time::Duration;
+
+    use super::{Attempt, Observed};
+    use crate::analytics::{Operation, StageDurations};
+    use crible_core::error::{CribleError, ErrorCode};
+
+    #[test]
+    fn the_observer_keeps_the_rerank_duration_of_the_attempt() {
+        // ADR-0165, decision 4: `debug.timings_ms.rerank` is rendered from the
+        // durations the observer folds from the blocking thread.
+        let mut observed = Observed::new("i", Operation::Search);
+        let stages = StageDurations {
+            rerank: Some(Duration::from_millis(612)),
+            ..StageDurations::default()
+        };
+        let attempt = Attempt::failed(CribleError::new(ErrorCode::Timeout, "late"), stages);
+        let _ = observed.absorb(attempt);
+        assert_eq!(observed.stages.rerank, Some(Duration::from_millis(612)));
     }
 }
