@@ -103,6 +103,19 @@ silencieux sur le processeur. Avec `device = "cpu"`, l'image CUDA se comporte
 comme l'image processeur. Les étiquettes `X.Y.Z-cuda` et `:cuda` sont prévues
 (ADR-0162, décision 6) ; la publication de cette image n'est pas encore décidée.
 
+Le reranker (`[reranker].model`, ADR-0164 et ADR-0165) est un dossier de modèle
+comme l'encodeur. L'export de LightOn-rerank-PW-0.8B est publié sur Hugging Face
+et se télécharge épinglé à un commit (complément d'ADR-0164 du 2026-12-16) ; ses
+empreintes BLAKE3 sont vérifiées au démarrage :
+
+```
+hf download mattboll/lighton-rerank-pw-0.8b-onnx \
+  --revision 95a032d77cb0250f47b8b604a7495615076ebdb2 \
+  --local-dir <models>/lighton-rerank-pw-0.8b
+```
+
+`tools/export_reranker.py` reproduit cet export et en contrôle la fidélité.
+
 ## Publier l'image
 
 `.github/workflows/publish-image.yml` publie l'image sur GHCR. Il ne se déclenche

@@ -71,6 +71,10 @@ pub struct Model {
     /// Id that fills the right of a short text in a batch; the attention mask
     /// hides it, so any id would do, and the tokenizer's own is the natural one.
     pad_id: i64,
+    /// Most texts in one batch of [`Model::encode_documents`]: the fixed size
+    /// of the batch dimension of the graph, or [`MAX_BATCH_TEXTS`] when it is
+    /// dynamic (see [`batch_limit`]).
+    max_batch_texts: usize,
     session: Mutex<Session>,
 }
 
@@ -157,6 +161,7 @@ impl Model {
 
         // The session runs on the device of the process (ADR-0163, decision 1).
         let session = crate::device::new_session(&graph_path)?;
+        let max_batch_texts = batch_limit(&session);
 
         let pad_id = tokenizer
             .get_padding()
@@ -167,6 +172,7 @@ impl Model {
             precision,
             tokenizer,
             pad_id,
+            max_batch_texts,
             session: Mutex::new(session),
         })
     }
@@ -265,7 +271,8 @@ impl Model {
     ///
     /// The texts are sorted by token length, cut into batches of at most
     /// [`MAX_BATCH_TEXTS`] texts and [`MAX_BATCH_TOKENS`] padded tokens
-    /// (ADR-0166, decision 1), padded on the right to the longest text of their
+    /// (ADR-0166, decision 1), or of one text for a graph whose batch
+    /// dimension is fixed to 1, padded on the right to the longest text of their
     /// batch with the attention mask that hides the padding, and pooled on row
     /// 0, which the right padding never moves (ADR-0163, decision 2). As
     /// [`Model::encode`], nothing is truncated (INV-11).
@@ -290,7 +297,7 @@ impl Model {
         }
         let lengths: Vec<usize> = inputs.iter().map(|(ids, _)| ids.len()).collect();
         let mut vectors: Vec<Option<Vec<f32>>> = vec![None; texts.len()];
-        for batch in batches(&lengths) {
+        for batch in batches(&lengths, self.max_batch_texts) {
             let length = batch
                 .iter()
                 .map(|&position| lengths[position])
@@ -576,14 +583,35 @@ pub const MAX_BATCH_TEXTS: usize = 32;
 /// at most one other.
 pub const MAX_BATCH_TOKENS: usize = 16_384;
 
+/// Most texts one call of the graph of `session` accepts.
+///
+/// A graph exported with a dynamic batch dimension (`-1` in its declared shape,
+/// as mDenseOn) takes [`MAX_BATCH_TEXTS`]. A graph whose `input_ids` declares a
+/// fixed batch size takes that size, at most [`MAX_BATCH_TEXTS`]: a model that
+/// 1.1.0 encoded one text at a time, with a batch dimension of 1, keeps working
+/// (ADR-0143, decision 1).
+fn batch_limit(session: &Session) -> usize {
+    session
+        .inputs()
+        .iter()
+        .find(|input| input.name() == "input_ids")
+        .and_then(|input| input.dtype().tensor_shape())
+        .and_then(|shape| shape.first().copied())
+        .and_then(|size| usize::try_from(size).ok())
+        .filter(|&size| size > 0)
+        .map_or(MAX_BATCH_TEXTS, |size| size.min(MAX_BATCH_TEXTS))
+}
+
 /// Cuts the positions of `lengths` into the batches of
 /// [`Model::encode_documents`].
 ///
 /// The positions are sorted by decreasing length, ties in their original
 /// order, so a batch pads its texts to a close length. A batch closes when one
-/// more text would exceed [`MAX_BATCH_TEXTS`] or [`MAX_BATCH_TOKENS`] once
-/// padded; a single text is always a batch, whatever its length.
-pub(crate) fn batches(lengths: &[usize]) -> Vec<Vec<usize>> {
+/// more text would exceed `max_texts` (at most [`MAX_BATCH_TEXTS`]) or
+/// [`MAX_BATCH_TOKENS`] once padded; a single text is always a batch, whatever
+/// its length.
+pub(crate) fn batches(lengths: &[usize], max_texts: usize) -> Vec<Vec<usize>> {
+    let max_texts = max_texts.clamp(1, MAX_BATCH_TEXTS);
     let mut order: Vec<usize> = (0..lengths.len()).collect();
     order.sort_by(|left, right| lengths[*right].cmp(&lengths[*left]));
     let mut batches: Vec<Vec<usize>> = Vec::new();
@@ -592,7 +620,7 @@ pub(crate) fn batches(lengths: &[usize]) -> Vec<Vec<usize>> {
     for position in order {
         let length = lengths[position];
         let padded = longest.max(length).saturating_mul(current.len() + 1);
-        if !current.is_empty() && (current.len() >= MAX_BATCH_TEXTS || padded > MAX_BATCH_TOKENS) {
+        if !current.is_empty() && (current.len() >= max_texts || padded > MAX_BATCH_TOKENS) {
             batches.push(std::mem::take(&mut current));
             longest = 0;
         }
@@ -817,7 +845,7 @@ mod tests {
     #[test]
     fn batches_keep_every_position_once() {
         let lengths: Vec<usize> = (0..100).map(|position| (position * 37) % 900 + 1).collect();
-        let cut = batches(&lengths);
+        let cut = batches(&lengths, MAX_BATCH_TEXTS);
         let mut seen: Vec<usize> = cut.iter().flatten().copied().collect();
         seen.sort_unstable();
         assert_eq!(seen, (0..100).collect::<Vec<_>>());
@@ -834,7 +862,7 @@ mod tests {
 
     #[test]
     fn batches_sort_by_decreasing_length() {
-        let cut = batches(&[3, 10, 7, 10]);
+        let cut = batches(&[3, 10, 7, 10], MAX_BATCH_TEXTS);
         assert_eq!(cut, vec![vec![1, 3, 2, 0]]);
     }
 
@@ -842,14 +870,36 @@ mod tests {
     fn batches_bound_the_padded_tokens() {
         // ADR-0166, decision 1: a text of 8 192 tokens leaves with at most one
         // other, and a longer one alone.
-        assert_eq!(batches(&[8_192, 8_192, 8_192]), vec![vec![0, 1], vec![2]]);
-        assert_eq!(batches(&[20_000, 5]), vec![vec![0], vec![1]]);
-        assert_eq!(batches(&[512; 33]).len(), 2);
         assert_eq!(
-            batches(&[1_024; 20]),
+            batches(&[8_192, 8_192, 8_192], MAX_BATCH_TEXTS),
+            vec![vec![0, 1], vec![2]]
+        );
+        assert_eq!(
+            batches(&[20_000, 5], MAX_BATCH_TEXTS),
+            vec![vec![0], vec![1]]
+        );
+        assert_eq!(batches(&[512; 33], MAX_BATCH_TEXTS).len(), 2);
+        assert_eq!(
+            batches(&[1_024; 20], MAX_BATCH_TEXTS),
             vec![(0..16).collect::<Vec<_>>(), (16..20).collect()]
         );
-        assert!(batches(&[]).is_empty());
+        assert!(batches(&[], MAX_BATCH_TEXTS).is_empty());
+    }
+
+    #[test]
+    fn batches_follow_a_fixed_batch_dimension() {
+        // A graph whose batch dimension is fixed to 1 gets one text per call,
+        // in the same decreasing order; a fixed size above the bound is capped.
+        assert_eq!(batches(&[3, 10, 7], 1), vec![vec![1], vec![2], vec![0]]);
+        assert_eq!(
+            batches(&[5; 10], 4)
+                .iter()
+                .map(Vec::len)
+                .collect::<Vec<_>>(),
+            [4, 4, 2]
+        );
+        assert_eq!(batches(&[5; 40], 64).len(), 2);
+        assert_eq!(batches(&[5; 3], 0).len(), 3);
     }
 
     #[test]

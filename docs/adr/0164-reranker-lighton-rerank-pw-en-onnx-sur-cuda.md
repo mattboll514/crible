@@ -119,6 +119,24 @@ Une confirmation, sans changement de la décision ci-dessus.
 
 **Décision.** **PW-0.8B reste le modèle par défaut** (décision 1). PW-2B reste servable par un changement de dossier, sans code de plus ; il n'est pas recommandé. La série N = 100 de PW-2B n'a pas été mesurée : le propriétaire l'a arrêtée une fois N = 20 et 50 connus.
 
+## Complément du 2026-12-16 (export publié sur Hugging Face)
+
+Une précision sur l'obtention du modèle, sans changement de la décision ci-dessus.
+
+**Statut du complément** : décision du propriétaire du 2026-12-16, qui a publié l'export.
+
+**Constat.** Le propriétaire a publié l'export fp16 de PW-0.8B dans le dépôt public `mattboll/lighton-rerank-pw-0.8b-onnx`, au commit `95a032d77cb0250f47b8b604a7495615076ebdb2`, sous licence Apache-2.0, celle du modèle de LightOn. C'est l'export refait le 2026-12-15 par `tools/export_reranker.py` : les sept fichiers servis (`model.json`, `model.onnx`, `model.onnx.data`, `tokenizer.json`, `score_vector.f32`, `LICENSE`, `README.md`) ont, octet pour octet, le contenu de l'export vérifié (Spearman 0,99997, même premier passage pour 8 requêtes sur 8). `parity.json` n'est pas publié, parce qu'il contient des questions et des passages de Legifacile.
+
+**Décision.** Le dossier du reranker s'obtient **comme celui de mDenseOn** : un téléchargement du dépôt public, **épinglé à un commit**, déposé sous `[paths].models`. Crible ne télécharge rien lui-même : au chargement, il vérifie les empreintes BLAKE3 de `model.json`, comme pour l'encodeur, donc un fichier modifié est refusé.
+
+```sh
+hf download mattboll/lighton-rerank-pw-0.8b-onnx \
+  --revision 95a032d77cb0250f47b8b604a7495615076ebdb2 \
+  --local-dir <models>/lighton-rerank-pw-0.8b
+```
+
+`tools/export_reranker.py` reste la façon de **reproduire** l'export et d'en contrôler la fidélité (décision 6), et la seule façon d'obtenir PW-2B, qui n'est pas publié. Une nouvelle publication demande un nouveau commit épinglé ici et dans la documentation.
+
 ## Références
 
 - ADR-0001, ADR-0011, ADR-0162, ADR-0163, ADR-0165 ; MES-04 ; MES-19.
