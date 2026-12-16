@@ -96,6 +96,22 @@ Faits établis le 2026-12-14 :
 | Image CUDA multi-architecture | Le seul GPU visé est le GB10 (arm64). `amd64` se décidera avec une machine pour la mesurer |
 | Repli automatique sur le processeur | Masque une panne ; le choix du périphérique doit se lire dans la configuration et les journaux |
 
+## Complément du 2026-12-16 (publication de l'image CUDA)
+
+Complète la décision 6, qui laissait la publication à une demande du propriétaire.
+
+**Statut du complément** : décision du propriétaire du 2026-12-16 (« Par GitHub Actions »), après la publication de la 1.2.0 processeur.
+
+**Décision.** `publish-image.yml` publie aussi l'image CUDA, à chaque tag `v*` :
+
+1. **Un job `cuda`**, sur le runner natif `ubuntu-24.04-arm` de l'image processeur arm64. La construction ne demande pas de GPU : elle compile le binaire avec l'option `cuda` et télécharge le plugin CUDA, vérifié par son SHA-256 (décision 3). Le job a sa propre portée de cache `type=gha` (`linux-arm64-cuda`). Il ne dépend pas de la construction processeur, et elle ne dépend pas de lui.
+2. **Poussée par empreinte, contrôle, puis étiquettes.** L'image est poussée sans étiquette, contrôlée sur le runner, et ne reçoit ses étiquettes qu'après le contrôle, par `docker buildx imagetools create`. Un contrôle raté laisse une empreinte sans étiquette, jamais une étiquette `-cuda` sur une image qui ne démarre pas.
+3. **Contrôle sans GPU.** Le runner n'a pas de GPU ; le contrôle couvre ce qui se vérifie sans lui : `crible --version` rend la version du tag ; `device = "cuda"` arrête le démarrage avec une cause qui nomme CUDA (décision 5 : aucun repli silencieux) ; `device = "cpu"` sert `/health`, comme l'image processeur. Il réutilise `docker/crible.demo.toml`, le périphérique surchargé par `CRIBLE_ENCODER__DEVICE` (ADR-0097). Le service sur GPU reste vérifié sur le DGX Spark (MES-19), pas en CI.
+4. **Étiquettes** : `<version>-cuda`, et l'étiquette mobile `:cuda`, déplacée selon la règle de `:cpu` (ADR-0133, décision 4) : seulement si le tag est le plus haut tag stable du dépôt. Une pré-version publie `<version>-cuda` et ne déplace pas `:cuda`.
+5. **Rattrapage de la 1.2.0.** Le tag `v1.2.0` est antérieur au job `cuda`. L'image `1.2.0-cuda` est publiée par un lancement manuel du workflow sur ce tag (ADR-0133, complément du 2026-12-16), lancé par le propriétaire.
+
+**Conséquence.** Le modèle de reranker reste hors de l'image : il se télécharge depuis Hugging Face (ADR-0164, complément du 2026-12-16).
+
 ## Références
 
 - ADR-0013, ADR-0057, ADR-0128, ADR-0133, ADR-0143, ADR-0161 ; `docs/01`, `docs/07`.

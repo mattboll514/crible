@@ -80,8 +80,16 @@ L'image est autosuffisante : elle ne reçoit ni données ni modèle.
 | Variables | `ORT_DYLIB_PATH`, `CRIBLE_CUDA_EP_PATH`, `ORT_DISABLE_TELEMETRY=1` |
 | Utilisateur | `crible`, uid 1000 (l'utilisateur `ubuntu` de la base est retiré) |
 
-Construire sur la machine arm64 qui a le GPU, en bornant au besoin le nombre de
-tâches de compilation (`CARGO_BUILD_JOBS`) quand la machine sert d'autres charges :
+L'image est publiée sur GHCR à chaque tag `v*`, sous `ghcr.io/<owner>/crible:<version>-cuda`
+et l'étiquette mobile `:cuda` (section « Publier l'image »). Pour la récupérer :
+
+```
+docker pull ghcr.io/<owner>/crible:1.2.0-cuda
+```
+
+Pour la construire soi-même, sur une machine arm64, en bornant au besoin le
+nombre de tâches de compilation (`CARGO_BUILD_JOBS`) quand la machine sert
+d'autres charges :
 
 ```
 docker build -f docker/Dockerfile.cuda --build-arg CARGO_BUILD_JOBS=8 \
@@ -100,8 +108,7 @@ Le journal de démarrage nomme le périphérique (« the ONNX Runtime sessions r
 this device »). Un plugin introuvable, un échec d'enregistrement ou un conteneur
 lancé sans `--gpus all` fait échouer le démarrage : il n'y a pas de repli
 silencieux sur le processeur. Avec `device = "cpu"`, l'image CUDA se comporte
-comme l'image processeur. Les étiquettes `X.Y.Z-cuda` et `:cuda` sont prévues
-(ADR-0162, décision 6) ; la publication de cette image n'est pas encore décidée.
+comme l'image processeur.
 
 Le reranker (`[reranker].model`, ADR-0164 et ADR-0165) est un dossier de modèle
 comme l'encodeur. L'export de LightOn-rerank-PW-0.8B est publié sur Hugging Face
@@ -118,8 +125,10 @@ hf download mattboll/lighton-rerank-pw-0.8b-onnx \
 
 ## Publier l'image
 
-`.github/workflows/publish-image.yml` publie l'image sur GHCR. Il ne se déclenche
-que sur un tag `v*` : une poussée sur une branche ne touche jamais le registre.
+`.github/workflows/publish-image.yml` publie l'image sur GHCR. Il publie sur un
+tag `v*` : une poussée sur une branche ne touche jamais le registre. Seul un
+lancement manuel du propriétaire, limité à l'image CUDA d'un tag existant, le
+déclenche autrement (voir plus bas).
 Le **premier tag est poussé par le propriétaire**, jamais par un agent ; le
 workflow ne crée ni ne pousse de tag lui-même.
 
@@ -133,7 +142,12 @@ Ce que fait le workflow :
    (`type=gha`, une portée par architecture) et pousse son image par empreinte,
    sans étiquette ;
 3. il assemble la liste de manifestes avec `docker buildx imagetools create`,
-   qui étiquette les deux empreintes d'un coup.
+   qui étiquette les deux empreintes d'un coup ;
+4. en parallèle, le job `cuda` construit l'image CUDA, `linux/arm64` seulement,
+   sur `ubuntu-24.04-arm`, la pousse par empreinte, la contrôle sans GPU
+   (`--version`, refus de démarrer avec `device = "cuda"` en nommant CUDA,
+   `/health` avec `device = "cpu"`), puis seulement l'étiquette (ADR-0162,
+   complément du 2026-12-16).
 
 Étiquettes publiées, `<owner>` étant le propriétaire du dépôt en minuscules
 (GHCR l'exige) et `<version>` le tag sans son `v` initial :
@@ -142,6 +156,8 @@ Ce que fait le workflow :
 |---|---|
 | `ghcr.io/<owner>/crible:<version>` | la version publiée : `v1.0.0` publie `1.0.0` |
 | `ghcr.io/<owner>/crible:cpu` | étiquette **mobile** de la dernière version **stable** publiée |
+| `ghcr.io/<owner>/crible:<version>-cuda` | l'image CUDA de la version, `linux/arm64` seulement |
+| `ghcr.io/<owner>/crible:cuda` | étiquette **mobile** de l'image CUDA, déplacée selon la règle de `:cpu` |
 
 Règle de `:cpu` (ADR-0133, décision 4) : elle n'est déplacée que si le tag
 poussé est le plus haut tag stable `vX.Y.Z` du dépôt. Les tags sont comparés
@@ -196,6 +212,16 @@ git push origin v1.0.0
 ```
 
 Récupérer ensuite l'image publiée avec `docker pull ghcr.io/<owner>/crible:1.0.0`.
+
+**Lancement manuel, pour l'image CUDA seulement** (ADR-0133, complément du
+2026-12-16). Le workflow accepte aussi un `workflow_dispatch` qui prend un tag
+déjà poussé et ne publie que son image CUDA, jamais l'image processeur. Il sert
+à publier `1.2.0-cuda`, dont le tag est antérieur au job `cuda`. Comme un tag, il
+est lancé par le propriétaire :
+
+```
+gh workflow run publish-image.yml --ref main -f tag=v1.2.0
+```
 
 ## Lancer
 
