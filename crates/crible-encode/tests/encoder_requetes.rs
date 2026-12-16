@@ -404,3 +404,33 @@ fn keeps_the_two_precisions_of_one_model_as_distinct_sessions() {
     assert_eq!(registry.loads(), 2, "each precision loads once");
     assert_eq!(registry.len(), 2);
 }
+
+#[test]
+#[ignore = "needs ONNX Runtime (ORT_DYLIB_PATH); run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible-encode --test encoder_requetes -- --ignored"]
+fn a_graph_with_a_fixed_batch_of_one_encodes_documents_one_at_a_time() {
+    // The fake graph declares `input_ids` as `[1, seq]`, as some third-party
+    // exports do. 1.1.0 encoded one passage per call and served it; the batched
+    // path of 1.2.0 must follow the declared size instead of sending 32 texts
+    // (ADR-0143, decision 1; ADR-0163, decision 2).
+    let (_temp, root) = model_directory(false);
+    let model = crible_encode::Model::load(&root).expect("the fake model loads");
+    let texts = [
+        "droit du contrat",
+        "la responsabilite",
+        "code",
+        "article du code",
+    ];
+    let vectors = model
+        .encode_documents(&texts)
+        .expect("a graph with a fixed batch of one encodes a list of passages");
+    assert_eq!(vectors.len(), texts.len(), "one vector per text, in order");
+    for (text, vector) in texts.iter().zip(&vectors) {
+        let ids = token_ids(&format!("document: {text}"));
+        let (expected_mean, expected_other) = expected_vector(&ids, 1.0);
+        assert!(
+            (f64::from(vector[0]) - expected_mean).abs() < 1e-5,
+            "the vector of {text:?} is its own"
+        );
+        assert!((f64::from(vector[1]) - expected_other).abs() < 1e-5);
+    }
+}
