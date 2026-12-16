@@ -217,7 +217,7 @@ Proposé ──► Accepté ──► Remplacé par ADR-NNNN
 | [ADR-0161](0161-onnx-runtime-de-l-image-tire-de-la-roue-pypi-epinglee.md) | ONNX Runtime de l'image tiré de la roue PyPI épinglée | Accepté | 2026-11-22 |
 | [ADR-0162](0162-image-cuda-arm64-en-plus-de-l-image-processeur.md) | Image CUDA arm64 en plus de l'image processeur | Accepté (par anticipation, décision du propriétaire du 2026-12-14 ; amende ADR-0013) | 2026-12-14 |
 | [ADR-0163](0163-encodage-sur-gpu-et-par-paquets.md) | Encodage sur GPU et par paquets dans l'image CUDA | Accepté (par anticipation, décision du propriétaire du 2026-12-14) | 2026-12-14 |
-| [ADR-0164](0164-reranker-lighton-rerank-pw-en-onnx-sur-cuda.md) | Reranker LightOn-rerank-PW, exporté en ONNX et servi sur CUDA | Accepté (par anticipation, décision du propriétaire du 2026-12-14 ; complément du 2026-12-15 : PW-0.8B confirmé par MES-19) | 2026-12-14 |
+| [ADR-0164](0164-reranker-lighton-rerank-pw-en-onnx-sur-cuda.md) | Reranker LightOn-rerank-PW, exporté en ONNX et servi sur CUDA | Accepté (par anticipation, décision du propriétaire du 2026-12-14 ; complément du 2026-12-15 : PW-0.8B confirmé par MES-19 ; complément du 2026-12-16 : export publié sur Hugging Face, téléchargé épinglé à un commit) | 2026-12-14 |
 | [ADR-0165](0165-membre-rerank-de-la-recherche.md) | Membre `rerank` de la recherche | Accepté (par anticipation, décision du propriétaire du 2026-12-14 ; complément du 2026-12-15 : `--reranker` de `crible eval` non livré) | 2026-12-14 |
 | [ADR-0166](0166-formes-des-paquets-sur-gpu-et-prechauffage-du-reranker.md) | Formes des paquets sur GPU et préchauffage du reranker | Accepté (par anticipation, décision du propriétaire du 2026-12-14 ; complète ADR-0163 et ADR-0164) | 2026-12-14 |
 

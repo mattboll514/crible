@@ -18,7 +18,10 @@
 //!
 //! The directory is `data/models/lighton-rerank-pw-0.8b`, or the one named by
 //! `CRIBLE_TEST_RERANKER`. Neither CI nor a Mac has it, so both tests are
-//! ignored.
+//! ignored. The published export (`mattboll/lighton-rerank-pw-0.8b-onnx`) does
+//! not carry `parity.json`, whose pairs come from Legifacile: the CI job that
+//! runs the ignored tests skips the token test by name (ADR-0164, complement of
+//! 2026-12-16).
 
 use std::path::PathBuf;
 
