@@ -110,6 +110,18 @@ La décision 5 écrit que les publications sont « sérialisées sans laisser d'
 
 Aucune décision nouvelle n'est prise ici : le workflow garde `fail-fast: false`, aucun nettoyage automatique n'est ajouté, et le point « à surveiller » de la conséquence ci-dessus — une empreinte sans liste de manifestes — vaut pour les deux causes, l'exécution annulée comme l'échec d'une seule architecture. Le corps de l'ADR et les décisions 1 à 7 ne changent pas.
 
+## Complément du 2026-12-16 (image CUDA et lancement manuel)
+
+Amende la décision 1 (« ni `workflow_dispatch` ») et étend la décision 4 à `:cuda`.
+
+**Statut du complément** : décision du propriétaire du 2026-12-16 (« Par GitHub Actions »), qui publie l'image CUDA par ce workflow (ADR-0162, complément du 2026-12-16).
+
+**Décision.**
+
+1. **Lancement manuel, limité à l'image CUDA.** `publish-image.yml` accepte un `workflow_dispatch` qui prend un tag existant en entrée (`tag`, par exemple `v1.2.0`). Ce lancement ne publie **que l'image CUDA** de ce tag : les jobs `build` et `merge` de l'image processeur ne tournent que sur un push de tag. Il sert à publier l'image CUDA d'un tag antérieur au job `cuda`, d'abord `v1.2.0`. Il est lancé par le **propriétaire**, jamais par un agent, comme un tag est poussé par lui seul.
+2. **Mêmes gardes.** Le tag doit avoir la forme `vX.Y.Z` ou `vX.Y.Z-pré` ; le workflow extrait `refs/tags/<tag>`, un tag et jamais une branche, et la garde de la décision 2 compare ce tag au `Cargo.toml` de ce tag. Le déplacement des étiquettes mobiles se décide par la règle de la décision 4, calculée une fois pour `:cpu` et `:cuda`.
+3. **Permissions.** `packages: write` est accordé aux trois jobs qui publient, `build`, `merge` et `cuda` ; aucun secret de plus que `GITHUB_TOKEN`.
+
 ## Références
 
 - Fiche : `docs/phases/P8-docker-et-deploiement.md:162-167` (`PUBLIER-IMAGE`) ; `:149-154` (`VERIFIER-ARRET-PROPRE`, image locale) ; `:169-174` (`MESURER-EN-CONTENEUR-MAC`).
