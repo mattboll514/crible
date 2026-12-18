@@ -747,6 +747,8 @@ Le nom 1.2.1 est celui du propriétaire ; ses ajouts de contrat en font une mine
 | VERSION-1.2.1 | — | FAIT | `933fd05` | Versions, verrous, somme de synth-small, README, note de version, ADR-0173 |
 | SEUIL-MEMOIRE-GPU | 08 | FAIT | `e21e855` | Le banc complet de la 1.2.1 a montré 47 ms au lieu de 11 pour le premier encodage d'une requête hybride à 4 096 Mio gardés : défaut relevé à 6 144 (complément d'ADR-0169) |
 
+**Publication (2026-12-18)**, sur accord du propriétaire (« Oui, publie ») : `dev` poussé, fusionné dans `main` (`d255f0c`), tag `v1.2.1` poussé ; `publish-image.yml` a publié `ghcr.io/mattboll514/crible:1.2.1-cuda@sha256:5438a21d36610be3be360165bcbe639b6f7cc651da04e3e5c35b49c7b3ae6b98` (aussi `:cuda`) et `ghcr.io/mattboll514/crible:1.2.1@sha256:d7817dc2d8b2972b6c3671135039a740b46ef4742ccf29a47c9bc31ba9250700`. L'image CUDA publiée démarre sur le Spark (prête en 7 s, reranker préchauffé en 4,4 s). Restent : la revue commune des ADR-0167 à 0173 et le nettoyage du Spark (liste à valider).
+
 **Ticket 03** : non reproduit sur une 1.2.0 neuve (référence à froid du 2026-12-18 : rapports 1,05 et 1,00) ; aucune modification de code.
 
 
