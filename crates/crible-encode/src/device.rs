@@ -76,11 +76,14 @@ const CUDA_EP_NAME: &str = "CUDAExecutionProvider";
 
 /// Default of `[encoder].cuda_memory_kept_mib` (ADR-0169, decision 2).
 ///
-/// The bench of 2026-12-18 on the DGX Spark: with 4 GiB kept, the process
-/// holds 4.3 GiB of GPU memory after a load of 1 117 passages and 100 reranks,
-/// and the rerank p50 stays at 552 ms (544 ms with the 1.2.0 arena, which held
-/// 14.6 GiB and grew to 19.7 GiB). With 2 GiB kept, 2.9 GiB and 681 ms.
-pub const DEFAULT_CUDA_MEMORY_KEPT_MIB: u64 = 4_096;
+/// The benches of 2026-12-18 on the DGX Spark, after a load of 1 117
+/// passages: with 6 GiB kept, the process holds 6.2 GiB of GPU memory and the
+/// first encoding of a hybrid query takes 11 ms, as with the 1.2.0 arena,
+/// which held 14.5 GiB and grew to 19.7 GiB. With 4 GiB kept, the weights and
+/// the working memory no longer fit under the threshold: the pool gives back
+/// and asks again at every run, and the same query takes 47 ms. With 2 GiB,
+/// the rerank p50 also rises by 23 %.
+pub const DEFAULT_CUDA_MEMORY_KEPT_MIB: u64 = 6_144;
 
 /// Largest `[encoder].cuda_memory_kept_mib`, 1 TiB: far above any GPU, and low
 /// enough for its bytes to fit a `u64`.
