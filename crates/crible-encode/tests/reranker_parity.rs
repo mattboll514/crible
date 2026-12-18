@@ -136,9 +136,11 @@ fn the_prompt_produces_the_tokens_of_the_export() {
 fn the_scores_on_the_gpu_follow_the_reference() {
     use std::collections::BTreeMap;
 
+    use crible_encode::device::DEFAULT_CUDA_MEMORY_KEPT_MIB;
     use crible_encode::{Device, Reranker, select_device};
 
-    select_device(Device::Cuda).expect("the CUDA device is available");
+    select_device(Device::Cuda, DEFAULT_CUDA_MEMORY_KEPT_MIB)
+        .expect("the CUDA device is available");
     let reranker = Reranker::load(directory()).expect("the reranker loads");
     let warm = reranker.warm_up().expect("the shapes are warmed");
     eprintln!("warm-up: {warm:?}");

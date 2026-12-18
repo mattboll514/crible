@@ -1013,7 +1013,7 @@ impl AppState {
             .get_or_init(|| Duration::from_millis(config.limits.wait_timeout_ms));
         // ADR-0162, decision 5: the device is chosen before any session exists,
         // so every encoder and the reranker run on it.
-        crible_encode::select_device(config.encoder.device)?;
+        crible_encode::select_device(config.encoder.device, config.encoder.cuda_memory_kept_mib)?;
         info!(
             device = config.encoder.device.as_str(),
             "the ONNX Runtime sessions run on this device"
