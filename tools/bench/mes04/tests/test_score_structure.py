@@ -38,7 +38,7 @@ def _write_passage_file(path, rows) -> None:
 
 def test_load_passages_reads_every_part_in_file_order(tmp_path):
     """The order is the one ``crible attach`` gives: file name, then row."""
-    batch = tmp_path / "batches" / "legifacile-sample-alpha-v1"
+    batch = tmp_path / "batches" / "pilot-sample-alpha-v1"
     batch.mkdir(parents=True)
     first = _unit_vector(1)
     second = _unit_vector(2)
@@ -59,7 +59,7 @@ def test_load_passages_reads_every_part_in_file_order(tmp_path):
 
 
 def test_load_passages_refuses_a_batch_without_a_passage_file(tmp_path):
-    batch = tmp_path / "batches" / "legifacile-sample-alpha-v1"
+    batch = tmp_path / "batches" / "pilot-sample-alpha-v1"
     batch.mkdir(parents=True)
 
     with pytest.raises(ValueError, match="no passage file"):
@@ -68,7 +68,7 @@ def test_load_passages_refuses_a_batch_without_a_passage_file(tmp_path):
 
 def test_load_passages_refuses_a_vector_column_of_the_wrong_width(tmp_path):
     """The size guard is the offset fix: a short column cannot be reshaped."""
-    batch = tmp_path / "batches" / "legifacile-sample-alpha-v1"
+    batch = tmp_path / "batches" / "pilot-sample-alpha-v1"
     batch.mkdir(parents=True)
     table = pa.table(
         {

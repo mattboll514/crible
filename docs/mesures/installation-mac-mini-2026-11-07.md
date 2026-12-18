@@ -13,7 +13,7 @@ dont dépendent les passes B et C, et les preuves qui les rendent vérifiables.
 - **Machine cible** : Mac mini M1 (`Macmini9,1`), 8 cœurs, 16 384 Mo (17 179 869 184 o), macOS 26.5.2,
   Docker Desktop 4.83.0, moteur 29.6.2. **VM mesurée : 8 CPU, 10 418 937 856 o, soit 9,70 GiB**. Disque
   de la VM sur le SSD externe `/Volumes/MattCorp-SSD` (APFS, 931 Go, 677 Go libres au départ).
-- **État de Supabase** : les six conteneurs `supabase_*_legifacile` sont **arrêtés** avant la séance
+- **État de Supabase** : les six conteneurs `supabase_*_pilot` sont **arrêtés** avant la séance
   (`Exited (137)` ou `Exited (143)` depuis environ 18 h) et le restent. Aucun Crible n'est présent.
 - **Jeu de données** : six instantanés hors ligne de `data/p10-exchange/snapshots/`, **23,73 GiB**,
   **282 fichiers**, **25 480 066 488 octets** ; blake3 des six conforme à `snapshot.json` avant
@@ -105,7 +105,7 @@ c'est elle qui compte ; l'époque ne se compare pas.
 | `titres` | 1 477 883 | 1 477 883 | 0 | 1 |
 
 Total **6 660 239 documents** et **9 600 105 passages**, **égaux à la machine de développement**
-(`docs/mesures/import-legifacile-2026-11-06.md:35-36`), zéro passage mort.
+(`docs/mesures/import-pilote-2026-11-06.md:35-36`), zéro passage mort.
 
 ### Serveur
 
@@ -148,7 +148,7 @@ du classement et **arrête la campagne en cas de différence** (ADR-0141, décis
 1. **La VM mesure 9,70 GiB, non 11.** ADR-0141 et la fiche annoncent 11 Gio ; `docker info` donne
    10 418 937 856 o. Le protocole de la passe B doit déclarer la valeur mesurée, pas celle de l'ADR.
 2. **La pression mémoire de l'hôte monte** : swap de 642 à 2 461 Mo et mémoire libre de 81 % à 57 %,
-   alors que Legifacile est arrêté. C'est le signal que la décision 3 d'ADR-0141 demande de
+   alors que le projet pilote est arrêté. C'est le signal que la décision 3 d'ADR-0141 demande de
    surveiller avant et après chaque série. Aucune action n'est proposée : toucher à Docker Desktop
    est interdit aux agents.
 3. **Époque à 1 et non E+1.** Conséquence d'un volume de destination vide, conforme au message du

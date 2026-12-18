@@ -34,7 +34,7 @@ exchange = "/exchange"
 # Add one entry per key, with the digest printed by `crible key generate`:
 #
 #   [[auth.keys]]
-#   name = "legifacile-mcp"
+#   name = "pilot-mcp"
 #   role = "read"       # read, write or admin
 #   sha256 = "…"        # 64 lowercase hexadecimal characters (ADR-0100)
 #

@@ -150,7 +150,7 @@ Le sort de `lexical/` pendant la compaction et le job de reconstruction (`RECONS
   - `Gt > G` en lecture seule : pas de lecteur, message « ahead », `dense` servi.
 - **À surveiller** :
   - la fréquence des reconstructions complètes du lexical : une reconstruction à chaque démarrage signalerait autre chose qu'un dérivé manquant — disque, copie partielle, deux versions de tantivy en alternance — et justifierait de revenir sur la décision 6 ;
-  - le coût réel du balayage qui complète la colonne sur une époque ancienne, à relever à la première ouverture en écriture de l'index Legifacile ;
+  - le coût réel du balayage qui complète la colonne sur une époque ancienne, à relever à la première ouverture en écriture de l'index du projet pilote ;
   - la tenue de `M` par tout nouveau chemin qui crée une époque ou écrit des passages : un `M` oublié certifie à tort un index en retard, ce qui est le risque le plus grave de cet ADR. Un test de propriété sur les transactions de génération (le marqueur avance si et seulement si des passages sont créés ou tués) est le garde-fou ;
   - la durée de la reconstruction à 8,58 M passages, à relever à la première occurrence (MES-06), et la cible de 60 s d'ADR-0047 pour le temps de démarrage ;
   - un index ancien resté en lecture seule : il garde la règle étroite jusqu'à sa première ouverture en écriture. Si l'exploitation finit par ne plus jamais ouvrir en écriture, il faudra une commande de réparation décidée, comme le note ADR-0087.

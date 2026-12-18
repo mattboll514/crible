@@ -20,7 +20,7 @@
   pas au repos (moyenne de charge 2,95 à 4,45 sur 8 cœurs ; Arc, opencode et
   Ollama actifs), mais cette mesure est **déterministe** : elle ne dépend pas de
   la charge. Aucun autre travail lourd n'a été lancé par la campagne.
-- Jeu de données : `data/legifacile-sample/`, 515 Mio, six lots et
+- Jeu de données : `data/pilot-sample/`, 515 Mio, six lots et
   **257 626 passages** (205 261 documents) dont les vecteurs fp16 sont les
   vecteurs de production recopiés de pgvector. `queries.jsonl` porte 300 requêtes
   réelles, SHA-256
@@ -215,7 +215,7 @@ Ce que la mesure **ne couvre pas** :
 
 - **aucun encodage MPS ou CUDA n'a été exécuté ici** ; la machine n'a pas de GPU
   exploitable par cette campagne. La provenance des vecteurs de l'échantillon
-  (pgvector `halfvec`, produit par le pipeline Legifacile en natif sur MPS et en
+  (pgvector `halfvec`, produit par le pipeline du projet pilote en natif sur MPS et en
   campagne sur CUDA) est documentée, pas réexécutée ;
 - aucun graphe ONNX fp16 n'est mesuré : la référence est fp32 CPU contre des
   vecteurs fp16 déjà produits ;
@@ -255,10 +255,10 @@ agrégats.
 
   ```sh
   ./target/release/crible index create --data data \
-      --config data/legifacile-sample/configs/<structure>.json
+      --config data/pilot-sample/configs/<structure>.json
   ./target/release/crible attach --data data --models data/models \
       --index <structure> \
-      data/legifacile-sample/batches/legifacile-sample-<structure>-v1
+      data/pilot-sample/batches/pilot-sample-<structure>-v1
   ```
 
   L'attache a accepté les six lots (recette fp32 comprise).

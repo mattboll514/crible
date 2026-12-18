@@ -15,7 +15,7 @@
 //! The lifecycle-equivalence tests (`INV-08`, `INV-09`) share the rest of the
 //! module: the query and answer types, the small JSON readers, the exact-search
 //! runner of one generation, the comparison of two answers, the `synth-small`
-//! and Legifacile sample fixtures, and the Parquet writer of a batch. One copy
+//! and pilot sample fixtures, and the Parquet writer of a batch. One copy
 //! serves both files, so a comparison rule or an error message cannot drift
 //! between them.
 //!
@@ -164,21 +164,21 @@ pub const SYNTH_BATCHES: [(&str, u64); 3] = [("l1", 1), ("l2", 2), ("l3", 3)];
 /// documents replaced, 150 documents deleted (`tools/gen_synth.py`).
 pub const SYNTH_LIVE_PASSAGES: u64 = 9_750;
 
-/// Number of results asked of a Legifacile query.
-pub const LEGIFACILE_K: usize = 100;
+/// Number of results asked of a pilot query.
+pub const PILOT_K: usize = 100;
 
-/// The structures of the Legifacile sample, in the order of its batches: one
-/// index each, and one batch `legifacile-sample-<structure>-v1`.
-pub const LEGIFACILE_STRUCTURES: [&str; 6] =
+/// The structures of the pilot sample, in the order of its batches: one
+/// index each, and one batch `pilot-sample-<structure>-v1`.
+pub const PILOT_STRUCTURES: [&str; 6] =
     ["dole", "articles", "jorf", "titres", "sarde", "decisions"];
 
 /// Command that generates the synthetic dataset.
 pub const SYNTH_DATASET_COMMAND: &str =
     "cd tools && uv sync && uv run python gen_synth.py --out ../data/synth-small";
 
-/// Command that builds the Legifacile sample and its model (gitignored).
-pub const LEGIFACILE_SAMPLE_COMMAND: &str = "build data/legifacile-sample/ as \
-     data/legifacile-sample/README.md, section \"Reproduire\", describes (production \
+/// Command that builds the pilot sample and its model (gitignored).
+pub const PILOT_SAMPLE_COMMAND: &str = "build data/pilot-sample/ as \
+     data/pilot-sample/README.md, section \"Reproduire\", describes (production \
      read-only), then:\n  cd tools && uv sync --group export && uv run python export_onnx.py \
      --out ../data/models/mdenseon --overwrite";
 
@@ -446,13 +446,13 @@ pub fn synth_queries(root: &Path, index: &IndexConfig) -> Vec<Query> {
         .collect()
 }
 
-// --- The Legifacile sample ---
+// --- The pilot sample ---
 
 pub fn repository_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Paths of the Legifacile sample the ignored tests read.
+/// Paths of the pilot sample the ignored tests read.
 #[derive(Debug)]
 pub struct SamplePaths {
     /// Directory of the sample, holding `queries.jsonl` and `configs/`.
@@ -467,10 +467,29 @@ impl SamplePaths {
         self.directory.join(format!("configs/{structure}.json"))
     }
 
-    /// Batch of one structure: `batches/legifacile-sample-<structure>-v1`.
+    /// Batch of one structure: the one directory of `batches/` whose name ends
+    /// with `-<structure>-v1`, whatever prefix the producer of the sample gave
+    /// it; `batches/pilot-sample-<structure>-v1` when there is none, so the
+    /// check of the prerequisites names a path.
     pub fn batch(&self, structure: &str) -> PathBuf {
-        self.directory
-            .join(format!("batches/legifacile-sample-{structure}-v1"))
+        let batches = self.directory.join("batches");
+        let suffix = format!("-{structure}-v1");
+        let mut found: Vec<PathBuf> = fs::read_dir(&batches)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name.ends_with(&suffix))
+            })
+            .collect();
+        if found.len() == 1 {
+            found.remove(0)
+        } else {
+            batches.join(format!("pilot-sample{suffix}"))
+        }
     }
 }
 
@@ -479,15 +498,15 @@ impl SamplePaths {
 ///
 /// `test_name` is the `#[ignore]`d test the message blocks, so the reader knows
 /// which file to run once the data exists.
-pub fn legifacile_sample_paths(root: &Path, test_name: &str) -> Result<SamplePaths, String> {
-    let sample = root.join("data/legifacile-sample");
+pub fn pilot_sample_paths(root: &Path, test_name: &str) -> Result<SamplePaths, String> {
+    let sample = root.join("data/pilot-sample");
     let paths = SamplePaths {
         directory: sample,
         models: root.join("data/models"),
     };
     let model_json = paths.models.join("mdenseon/model.json");
     let mut required = Vec::new();
-    for structure in LEGIFACILE_STRUCTURES {
+    for structure in PILOT_STRUCTURES {
         required.push(paths.config(structure));
         required.push(paths.batch(structure).join("manifest.json"));
     }
@@ -497,7 +516,7 @@ pub fn legifacile_sample_paths(root: &Path, test_name: &str) -> Result<SamplePat
         if !required.is_file() {
             return Err(format!(
                 "{} is missing, so {test_name} cannot run; build the gitignored data with:\n  \
-                 {LEGIFACILE_SAMPLE_COMMAND}",
+                 {PILOT_SAMPLE_COMMAND}",
                 required.display()
             ));
         }
@@ -570,7 +589,7 @@ pub fn path(path: &Path) -> &str {
 /// This is the path of `crible search --query`: the same `QueryEncoder`, the same
 /// `DEFAULT_QUERY_PRECISION` (fp32, ADR-0052) and the same `query: ` prompt. One
 /// encoder serves every structure, since they share the model.
-pub fn legifacile_encoder(sample: &SamplePaths, index: &IndexConfig) -> QueryEncoder {
+pub fn pilot_encoder(sample: &SamplePaths, index: &IndexConfig) -> QueryEncoder {
     let directory = sample.models.join(&index.model);
     QueryEncoder::new(
         &directory,
@@ -580,7 +599,7 @@ pub fn legifacile_encoder(sample: &SamplePaths, index: &IndexConfig) -> QueryEnc
 }
 
 /// The queries of one structure, encoded from their question.
-pub fn legifacile_queries(
+pub fn pilot_queries(
     sample: &SamplePaths,
     structure: &str,
     index: &IndexConfig,
@@ -610,8 +629,8 @@ pub fn legifacile_queries(
             "query {label} must encode to a non-empty vector"
         );
         queries.push(Query {
-            label: format!("legifacile#{label}"),
-            k: LEGIFACILE_K,
+            label: format!("pilot#{label}"),
+            k: PILOT_K,
             vector: encoded.vector,
             filter: filter.clone(),
         });

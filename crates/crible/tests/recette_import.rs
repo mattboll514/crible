@@ -25,9 +25,9 @@
 //! | `inv_12_a_batch_announcing_another_model_is_rejected_without_any_effect` | INV-12 and third acceptance criterion: a manifest announcing another model is refused with `incompatible_model`, before any acceptance check and without any effect |
 //! | `inv_12_the_acceptance_sample_is_deterministic_per_batch_id` | The sample is drawn from a seed derived from `batch_id`: the same `batch_id` samples the same passage, two `batch_id`s do not always sample the same one |
 //! | `inv_12_an_external_model_has_no_acceptance_check` | Fourth deliverable: an `external` model has no recipe, so a batch of arbitrary vectors is accepted and the report carries no acceptance statistics |
-//! | `inv_12_the_legifacile_sample_passes_the_acceptance_check` | First acceptance criterion on real data: the Legifacile sample (`data/legifacile-sample/`) with the real model (`data/models/mdenseon/`) passes the check |
+//! | `inv_12_the_pilot_sample_passes_the_acceptance_check` | First acceptance criterion on real data: the pilot sample (`data/pilot-sample/`) with the real model (`data/models/mdenseon/`) passes the check |
 //! | `inv_12_the_reference_batch_acceptance_statistics_are_unchanged` | `ACCELERER-RECETTE` (ADR-0067) and INV-12: the `sample`, `min_cosine`, `p1` and `p50` of the reference batch are pinned to the values of the current re-encoding, to 1e-6 |
-//! | `inv_12_the_legifacile_sample_test_fails_without_its_prerequisites` | ADR-0057: the sample test fails, with the command that builds its data, instead of returning silently when the gitignored data is absent |
+//! | `inv_12_the_pilot_sample_test_fails_without_its_prerequisites` | ADR-0057: the sample test fails, with the command that builds its data, instead of returning silently when the gitignored data is absent |
 //! | `the_no_prompt_fixture_vector_falls_below_the_acceptance_threshold` | Premise of the refusal test: the vector of the fake model encoded without the prompt really is under 0.999 |
 //! | `the_determinism_fixture_vectors_stay_above_the_threshold_and_differ` | Premise of the determinism test: the sixteen perturbed vectors are distinct and still above 0.999 |
 //!
@@ -1308,17 +1308,17 @@ fn inv_12_an_external_model_has_no_acceptance_check() {
 /// Command that builds the gitignored data of the sample test.
 ///
 /// The sample itself is exported with the owner, in read-only access to the
-/// production database (`data/legifacile-sample/README.md`, "Reproduire"); the
+/// production database (`data/pilot-sample/README.md`, "Reproduire"); the
 /// model is the export of ADR-0050. An `#[ignore]` test launched explicitly
 /// without this data must fail with this command (docs/08, "Sauts de test").
-const LEGIFACILE_SAMPLE_COMMAND: &str = "cd \"$PROD_REPO\" && uv run --no-project --with \
+const PILOT_SAMPLE_COMMAND: &str = "cd \"$PROD_REPO\" && uv run --no-project --with \
      \"$CRIBLE_PYTHON\" --with tokenizers --with lxml --with numpy python3 \
      scripts/export_crible_sample.py --structure dole  (full procedure and the .env.prod \
-     variables: data/legifacile-sample/README.md, section \"Reproduire\", with the owner, \
+     variables: data/pilot-sample/README.md, section \"Reproduire\", with the owner, \
      production read-only), then:\n  cd tools && uv sync --group export && uv run python \
      export_onnx.py --out ../data/models/mdenseon --overwrite";
 
-/// Paths of the Legifacile sample the ignored test reads.
+/// Paths of the pilot sample the ignored test reads.
 #[derive(Debug)]
 struct SamplePaths {
     config: PathBuf,
@@ -1327,11 +1327,11 @@ struct SamplePaths {
 }
 
 /// Returns the paths of the sample, or the missing file and the command.
-fn legifacile_sample_paths(root: &Path) -> Result<SamplePaths, String> {
-    let sample = root.join("data/legifacile-sample");
+fn pilot_sample_paths(root: &Path) -> Result<SamplePaths, String> {
+    let sample = root.join("data/pilot-sample");
     let paths = SamplePaths {
         config: sample.join("configs/dole.json"),
-        batch: sample.join("batches/legifacile-sample-dole-v1"),
+        batch: sample.join("batches/pilot-sample-dole-v1"),
         models: root.join("data/models"),
     };
     let manifest = paths.batch.join("manifest.json");
@@ -1339,8 +1339,8 @@ fn legifacile_sample_paths(root: &Path) -> Result<SamplePaths, String> {
     for required in [&paths.config, &manifest, &model_json] {
         if !required.is_file() {
             return Err(format!(
-                "{} is missing, so inv_12_the_legifacile_sample_passes_the_acceptance_check \
-                 cannot run; build the gitignored data with:\n  {LEGIFACILE_SAMPLE_COMMAND}",
+                "{} is missing, so inv_12_the_pilot_sample_passes_the_acceptance_check \
+                 cannot run; build the gitignored data with:\n  {PILOT_SAMPLE_COMMAND}",
                 required.display()
             ));
         }
@@ -1356,19 +1356,19 @@ fn legifacile_sample_paths(root: &Path) -> Result<SamplePaths, String> {
 /// test"; ADR-0057). A `return` here would make the sample test pass without
 /// proving anything.
 #[test]
-fn inv_12_the_legifacile_sample_test_fails_without_its_prerequisites() {
+fn inv_12_the_pilot_sample_test_fails_without_its_prerequisites() {
     let root = tempfile::tempdir()
         .unwrap_or_else(|error| panic!("a temporary directory must be creatable: {error}"));
 
-    let error = legifacile_sample_paths(root.path())
-        .expect_err("an empty root holds no Legifacile sample, so the check must fail");
+    let error = pilot_sample_paths(root.path())
+        .expect_err("an empty root holds no pilot sample, so the check must fail");
 
     assert!(
-        error.contains("data/legifacile-sample/configs/dole.json"),
+        error.contains("data/pilot-sample/configs/dole.json"),
         "the message must name the missing file: {error}"
     );
     assert!(
-        error.contains("data/legifacile-sample/README.md"),
+        error.contains("data/pilot-sample/README.md"),
         "the message must say where the sample is produced: {error}"
     );
     assert!(
@@ -1385,7 +1385,7 @@ fn inv_12_the_legifacile_sample_test_fails_without_its_prerequisites() {
 const REFERENCE_INDEX: &str = "dole";
 
 /// `batch_id` of the reference batch of the sample.
-const REFERENCE_BATCH_ID: &str = "legifacile-sample-dole-v1";
+const REFERENCE_BATCH_ID: &str = "pilot-sample-dole-v1";
 
 /// Creates the `dole` index of the sample and attaches its reference batch,
 /// which must pass the acceptance check, then returns the fixture and the data
@@ -1396,7 +1396,7 @@ const REFERENCE_BATCH_ID: &str = "legifacile-sample-dole-v1";
 /// `mdenseon` graph: it needs ONNX Runtime and the gitignored data.
 fn attach_reference_batch(label: &str) -> (Fixture, PathBuf) {
     let root = repository_root();
-    let paths = legifacile_sample_paths(&root).unwrap_or_else(|reason| panic!("{reason}"));
+    let paths = pilot_sample_paths(&root).unwrap_or_else(|reason| panic!("{reason}"));
 
     let fixture = prepare();
     let data = fixture.data_root(label);
@@ -1455,7 +1455,7 @@ fn reference_report(data: &Path) -> Value {
     })
 }
 
-/// The Legifacile sample passes the acceptance check with the real model: the
+/// The pilot sample passes the acceptance check with the real model: the
 /// `dole` batch (the smallest of the six) is attached, and the report's
 /// `min_cosine` is at or above 0.999.
 ///
@@ -1467,11 +1467,11 @@ fn reference_report(data: &Path) -> Value {
 /// command that builds it (ADR-0057, docs/08 "Sauts de test"): a `return` would
 /// turn a missing prerequisite into a green run that proves nothing.
 #[test]
-#[ignore = "needs data/legifacile-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test recette_import -- --ignored"]
-fn inv_12_the_legifacile_sample_passes_the_acceptance_check() {
+#[ignore = "needs data/pilot-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test recette_import -- --ignored"]
+fn inv_12_the_pilot_sample_passes_the_acceptance_check() {
     // The configuration of the sample is the one of the task: `dole` asks for
     // 200 sampled passages and the threshold of ADR-0052.
-    let (_fixture, data) = attach_reference_batch("legifacile");
+    let (_fixture, data) = attach_reference_batch("pilot");
 
     let report = reference_report(&data);
     let acceptance = acceptance(&report);
@@ -1519,11 +1519,11 @@ const REFERENCE_TOLERANCE: f64 = 1e-6;
 ///
 /// The values were read from the report of the current code on 2026-10-27
 /// (macOS arm64, ONNX Runtime 1.31.0, `mdenseon` fp32 of ADR-0050,
-/// `legifacile-sample-dole-v1`). The task measured the same order of magnitude
+/// `pilot-sample-dole-v1`). The task measured the same order of magnitude
 /// in MES-04 for the 600 passages of the sample: minimum 0.9999604, p1
 /// 0.9999935, median 0.9999983.
 #[test]
-#[ignore = "needs data/legifacile-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test recette_import -- --ignored"]
+#[ignore = "needs data/pilot-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test recette_import -- --ignored"]
 fn inv_12_the_reference_batch_acceptance_statistics_are_unchanged() {
     let (_fixture, data) = attach_reference_batch("reference");
 

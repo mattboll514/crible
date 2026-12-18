@@ -720,7 +720,7 @@ fn under_dedup_grouped_under_follows_the_content_before_the_document() {
 #[test]
 fn a_synthetic_fixture_explains_dense_rank_70_and_lexical_rank_2() {
     // ADR-0123, decision 11: the case of the fiche, proved without the model and
-    // without `data/legifacile-sample`. Sixty-nine passages score above the
+    // without `data/pilot-sample`. Sixty-nine passages score above the
     // target dense-wise, and one passage outscores it on the lexical side only.
     let mut docs: Vec<Doc> = Vec::with_capacity(70);
     // `A` is the lexical winner: a short text with the term twice. Its key sorts

@@ -28,7 +28,7 @@ MODELS_VOLUME=crible-p10-models
 PORT=55400
 CONTAINER=crible-p10
 
-# The exchange directory lives on the external SSD, outside the Legifacile
+# The exchange directory lives on the external SSD, outside the pilot
 # repository and outside the Crible data directory (ADR-0141, decision 1).
 SSD_EXCHANGE=/Volumes/MattCorp-SSD/crible-exchange
 REMOTE_SNAPSHOTS=$SSD_EXCHANGE/snapshots

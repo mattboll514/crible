@@ -1,13 +1,13 @@
-# Jeu de référence de Legifacile
+# Jeu de référence du projet pilote
 
 Ce document décrit le jeu de requêtes qui tranche la v1 de Crible sur la base réelle de
-Legifacile (`CONSTITUER-JEU-DE-REFERENCE`, P10, jalon J10), et qui sert ensuite au projet
-Legifacile, qui en garde la propriété après la passation (ADR-0129, décision 7). Il est le même
+Le projet pilote (`CONSTITUER-JEU-DE-REFERENCE`, P10, jalon J10), et qui sert ensuite au projet
+Le projet pilote, qui en garde la propriété après la passation (ADR-0129, décision 7). Il est le même
 pour pgvector et pour Crible : chaque requête porte un identifiant, un texte, un filtre Crible
 facultatif et les documents attendus, et chaque identifiant a exactement une ligne dans
 `mcp.jsonl`, l'appel équivalent du serveur MCP.
 
-Les fichiers sont dans `docs/legifacile/reference/` :
+Les fichiers sont dans `docs/pilote/reference/` :
 
 | Fichier | Index | Requêtes | Avec `expected` | Avec `filter` |
 |---|---|---:|---:|---:|
@@ -20,7 +20,7 @@ Les fichiers sont dans `docs/legifacile/reference/` :
 | **Total** | — | **97** | **97** | **35** |
 
 Chaque fichier est directement utilisable par
-`crible eval --data <dossier> --index <index> --queries docs/legifacile/reference/<index>.jsonl --models <dir> --out <dossier>`.
+`crible eval --data <dossier> --index <index> --queries docs/pilote/reference/<index>.jsonl --models <dir> --out <dossier>`.
 `--out` est **obligatoire** : la commande y écrit ses deux rapports, qu'elle n'écrase jamais.
 `--models` l'est aussi pour une campagne `dense`, le mode par défaut, sur un jeu textuel ; seule une
 campagne `lexical` s'en passe.
@@ -41,7 +41,7 @@ refuser la ligne par la commande, avec son numéro.
 - `query` est toujours textuel : aucune ligne ne porte de `vector`, pour que le jeu reste lisible
   et rejouable sans modèle enregistré.
 - `filter` suit la grammaire de `docs/05-api.md` et la correspondance de
-  `docs/legifacile/index-legifacile.md`. La forme `$or` y est celle de `partie_exclue`, et les
+  `docs/pilote/index-pilote.md`. La forme `$or` y est celle de `partie_exclue`, et les
   listes du MCP y sont des `in` ou des `nin` (ADR-0137).
 - `expected` est une liste de `doc_id` externes, jamais un `iid` ni une clé `doc_id#ord` : la
   qualité se mesure au document (ADR-0125, décision 4). Les `doc_id` ont la forme de l'index, par
@@ -65,7 +65,7 @@ de `params` — est fixé par ADR-0138, au même titre que le versionnement du f
 - `tool` vaut toujours `recherche_semantique` : c'est la branche que Crible remplace, et la seule
   que `COMPARER-AVEC-PGVECTOR` confronte à la recherche dense et hybride.
 - `perimetre` est le périmètre du MCP du tableau des périmètres de
-  `docs/legifacile/index-legifacile.md` : `droit_applicable`, `droit_en_vigueur`,
+  `docs/pilote/index-pilote.md` : `droit_applicable`, `droit_en_vigueur`,
   `droit_historique`, `jurisprudence`, `journal_officiel`, `index_thematique`,
   `dossiers_legislatifs` ou `titres`. Aucune ligne ne porte `corpus` : le périmètre suffit, et la
   forme experte mono-corpus n'aurait pas le même sens pour les deux périmètres multi-corpus.
@@ -86,7 +86,7 @@ utilisateur final. Les trois blocs sont les suivants.
 
 | Bloc | Requêtes | Source |
 |---|---:|---|
-| `Q01`–`Q58` | 57 | `docs/mcp/evaluation/questions.yaml@2026-08-07` du dépôt Legifacile, décrit par `docs/mcp/EVALUATION.md` ; jeu d'évaluation interne, rédigé par le propriétaire. Le texte est repris tel quel, et `expected` est le `src_id` de chaque attendu. `Q30` est la question non satisfiable, comptée à part. |
+| `Q01`–`Q58` | 57 | `docs/mcp/evaluation/questions.yaml@2026-08-07` du dépôt du projet pilote, décrit par `docs/mcp/EVALUATION.md` ; jeu d'évaluation interne, rédigé par le propriétaire. Le texte est repris tel quel, et `expected` est le `src_id` de chaque attendu. `Q30` est la question non satisfiable, comptée à part. |
 | `MES00-qNNNN` | 24 | Jeu de fidélité de MES-00 : les 24 `query_id` du fichier `MES-00-reference-pgvector.2026-10-20.fidelity-ef200.json`, trois par corpus. Le texte est le titre du document, et `expected` est son `source_id`, tous deux relus dans `data/mes00/queries.json`. |
 | Variantes composées | 16 | Formulées pour cette tâche, à partir d'une question existante et d'une valeur de filtre sourcée ; le tableau ci-dessous dit laquelle. |
 
@@ -103,7 +103,7 @@ utilisateur final. Les trois blocs sont les suivants.
 | `Q21-FONDS` | `Q21` | `fonds` | `JORF`, la seule valeur du fonds de l'index `jorf`. |
 | `Q13-SECTION` | `Q13` | `section` | `section` de l'attendu de `Q13`, `CASS`, qui est le `fonds` du MCP sur `decisions`. |
 | `Q13-JURIDICTION` | `Q13` | `juridiction` | `juridiction` de l'attendu de `Q13`, « Cour de cassation », qui est le `cle_domaine` du MCP. |
-| `Q13-PARTIE-EXCLUE-DEFAUT` | `Q13` | `partie` (`$or`) | Défaut du MCP `partie_exclue`, `moyens` et `faits` (`serveur_mcp/outils.py`, `PARTIE_EXCLUE_DEFAUT`), exprimé par la forme `$or` de `index-legifacile.md`. |
+| `Q13-PARTIE-EXCLUE-DEFAUT` | `Q13` | `partie` (`$or`) | Défaut du MCP `partie_exclue`, `moyens` et `faits` (`serveur_mcp/outils.py`, `PARTIE_EXCLUE_DEFAUT`), exprimé par la forme `$or` de `index-pilote.md`. |
 | `Q31-PARTIE-EXCLUE-DEFAUT` | `Q31` | `partie` (`$or`) | Même forme, sur une décision dont la motivation porte la réponse (`partie_attendue: motifs` du bloc PARTIE de `questions.yaml`). |
 | `Q25-THEME` | `Q25` | `theme` | `libelleparent` de l'attendu de `Q25`, qui est le `cle_domaine` de l'index `sarde`. |
 | `Q26-THEME` | `Q26` | `theme` | `libelleparent` de l'attendu de `Q26`. |
@@ -130,7 +130,7 @@ non comme une comparaison de même population ; le rapport de `COMPARER-AVEC-PGV
 
 ### Périmètres
 
-Les huit périmètres du MCP sont couverts, et chacun par l'index que `index-legifacile.md` lui
+Les huit périmètres du MCP sont couverts, et chacun par l'index que `index-pilote.md` lui
 associe.
 
 | Périmètre | Index | Requêtes |
@@ -147,7 +147,7 @@ associe.
 L'index `articles` porte les deux corpus `textes_vigueur` et `textes_hors_vigueur`, là où pgvector
 les partitionne. Le corpus d'une question y est donc exprimé par un filtre, celui du périmètre :
 `etat` avec les quatre valeurs `VIGUEUR*` pour `droit_en_vigueur`, et le `$or` de `etat nin` et de
-`etat exists: false` pour `droit_historique`. C'est la correspondance de `index-legifacile.md`,
+`etat exists: false` pour `droit_historique`. C'est la correspondance de `index-pilote.md`,
 appliquée telle quelle.
 
 Le périmètre `jurisprudence` suit la **fusion multi-corpus du MCP**. Les 45 requêtes de ce
@@ -158,7 +158,7 @@ et non la lecture de `juri_texte_integral` seul que faisait MES-00. La règle es
 décision du propriétaire du 2026-11-08, d'après l'action 3 de
 `docs/mesures/comparaison-pgvector-2026-11-06.md`. Elle ne change **aucune ligne** du jeu : les
 45 appels portaient déjà le périmètre `jurisprudence`, sans membre `corpus`. L'index `decisions`
-reste la cible physique du périmètre (`index-legifacile.md:319`, filtre ajouté « aucun »), parce
+reste la cible physique du périmètre (`index-pilote.md:319`, filtre ajouté « aucun »), parce
 qu'il réunit les deux corpus ; la fusion est le fait du MCP, pas un filtre d'index.
 
 ### Modes visés
@@ -187,7 +187,7 @@ ne reproduit pas),
 `EVALUATION.md` §18 mesure ce que le serveur **appelle**, et constate explicitement que les
 options d'un appel restent invisibles dans `mcp.appels_outil` : aucune fréquence de filtre n'existe
 dans les sources. Les filtres retenus sont donc ceux que le MCP **expose** et que
-`index-legifacile.md` désigne comme les filtres principaux de chaque index, plus les deux défauts
+`index-pilote.md` désigne comme les filtres principaux de chaque index, plus les deux défauts
 du serveur :
 
 - `cle_domaine` (nommé `code`, `nature`, `juridiction`, `theme` ou `type` selon l'index) : « le
@@ -218,7 +218,7 @@ ajoutée sans attendu.
 
 1. **`partie_exclue` et le garde-fou au niveau du document.** Quand tous les passages d'une
    décision tombent dans l'exclusion, le SQL du MCP laisse passer tous ses passages exclus pour ne
-   jamais retirer une décision entière (`index-legifacile.md`, écart 1). La grammaire des filtres
+   jamais retirer une décision entière (`index-pilote.md`, écart 1). La grammaire des filtres
    ne sait pas exprimer cette condition, qui porte sur le document. Les requêtes touchées sont les
    deux variantes qui portent `partie_exclue` (`Q13-PARTIE-EXCLUE-DEFAUT` et
    `Q31-PARTIE-EXCLUE-DEFAUT`), et, en pratique, tout appel sémantique sur `decisions` qui laisse
@@ -244,9 +244,9 @@ ajoutée sans attendu.
    l'exprimer ; c'est un manque du MCP, à trancher dans `BRANCHER-MCP`.
 6. **Le texte des requêtes est versionné.** ADR-0125, décision 16, range les fichiers d'entrée
    sous `data/`, gitignoré, et n'identifie les requêtes que par leur `id` dans les rapports. Le jeu
-   est versionné dans `docs/legifacile/reference/` **par exception**, tranchée par **ADR-0138**
+   est versionné dans `docs/pilote/reference/` **par exception**, tranchée par **ADR-0138**
    (« Versionner le jeu de référence de P10 »), parce que le propriétaire valide un contenu, que la
-   comparaison rejoue les mêmes lignes et que le projet Legifacile en garde la propriété après la
+   comparaison rejoue les mêmes lignes et que le projet pilote en garde la propriété après la
    passation (ADR-0129). L'exception ne couvre qu'un jeu sans requête d'utilisateur final : celui-ci
    ne contient que des questions d'évaluation écrites pour le projet, des titres de documents
    publics et des variantes de ces questions, et sa provenance est donnée plus haut. Le reste

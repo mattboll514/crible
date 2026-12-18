@@ -4,7 +4,7 @@
 #![allow(clippy::panic)]
 
 //! `INV-09`: "Compaction ⇒ mêmes résultats avant et après", checked on the 200
-//! queries of `synth-small` and on the queries of the Legifacile sample, as the
+//! queries of `synth-small` and on the queries of the pilot sample, as the
 //! task `VERIFIER-EQUIVALENCE-COMPACTION` (phase P3) requires.
 //!
 //! References: `docs/08-invariants-et-tests.md` (INV-09), the task sheet of
@@ -33,7 +33,7 @@
 //! store and the compaction (`crible-store`) together, plus the CLI that
 //! attaches a batch of an `onnx` index. The library path serves `synth-small`,
 //! whose model is `external` and needs no ONNX Runtime; the CLI path serves
-//! Legifacile, whose model is `mdenseon`, so the model resolution and the
+//! The pilot project, whose model is `mdenseon`, so the model resolution and the
 //! acceptance check stay those of `crible attach`.
 //!
 //! # Datasets
@@ -41,15 +41,15 @@
 //! | Test | Data | Runs by default |
 //! |---|---|---|
 //! | `inv_09_synth_small_200_queries_return_the_same_results_after_compaction` | `data/synth-small/` | yes |
-//! | `inv_09_the_legifacile_sample_test_fails_without_its_prerequisites` | none | yes |
-//! | `inv_09_legifacile_sample_queries_return_the_same_results_after_compaction` | `data/legifacile-sample/` + `data/models/mdenseon/` + ONNX Runtime | no, `#[ignore]` |
+//! | `inv_09_the_pilot_sample_test_fails_without_its_prerequisites` | none | yes |
+//! | `inv_09_pilot_sample_queries_return_the_same_results_after_compaction` | `data/pilot-sample/` + `data/models/mdenseon/` + ONNX Runtime | no, `#[ignore]` |
 //!
 //! `synth-small` holds three upsert batches which really replace and delete
 //! documents: `l2` replaces 300 documents and adds 100, `l3` deletes 150
 //! documents and updates 50 metadata-only (`tools/gen_synth.py`). Those are the
 //! "trois lots quotidiens simulés" of J3, and they leave tombstones to compact.
 //!
-//! The Legifacile sample holds one batch per structure and no replacement batch.
+//! The pilot sample holds one batch per structure and no replacement batch.
 //! The test attaches every structure of the sample, the way `RECETTE-IMPORT`
 //! does, and creates the tombstones the compaction needs with a batch of
 //! deletions attached through the CLI: the production path of a removed document
@@ -58,9 +58,9 @@
 //! compacts is one production really reaches. Nothing is written outside the
 //! temporary directory.
 //!
-//! # Queries of the Legifacile sample
+//! # Queries of the pilot sample
 //!
-//! `data/legifacile-sample/queries.jsonl` holds the query **question** and its
+//! `data/pilot-sample/queries.jsonl` holds the query **question** and its
 //! expected documents, no query vector. The questions are encoded here with
 //! `QueryEncoder`, the encoder `crible search --query` uses, in fp32 (the default
 //! of ADR-0052), so the exact search receives the vector a real query produces.
@@ -102,10 +102,10 @@ use serde_json::{Value, json};
 mod common;
 
 use crate::common::{
-    EXTERNAL_MODEL_JSON, LEGIFACILE_STRUCTURES, SYNTH_BATCHES, SYNTH_LIVE_PASSAGES, SamplePaths,
-    assert_answer_is_not_vacuous, assert_same_results, crible_ok, legifacile_encoder,
-    legifacile_queries, legifacile_sample_paths, path, read_file, repository_root, require_synth,
-    search_all, synth_queries, synth_root,
+    EXTERNAL_MODEL_JSON, PILOT_STRUCTURES, SYNTH_BATCHES, SYNTH_LIVE_PASSAGES, SamplePaths,
+    assert_answer_is_not_vacuous, assert_same_results, crible_ok, path, pilot_encoder,
+    pilot_queries, pilot_sample_paths, read_file, repository_root, require_synth, search_all,
+    synth_queries, synth_root,
 };
 
 /// INV-09 on `synth-small`: the 200 queries return the same keys, in the same
@@ -202,27 +202,27 @@ fn inv_09_synth_small_200_queries_return_the_same_results_after_compaction() {
     );
 }
 
-// --- The Legifacile sample ---
+// --- The pilot sample ---
 
 /// An `#[ignore]` test launched explicitly without its prerequisite fails,
 /// instead of passing while proving nothing (ADR-0057).
 #[test]
-fn inv_09_the_legifacile_sample_test_fails_without_its_prerequisites() {
+fn inv_09_the_pilot_sample_test_fails_without_its_prerequisites() {
     let root = tempfile::tempdir()
         .unwrap_or_else(|error| panic!("a temporary directory must be creatable: {error}"));
 
-    let error = legifacile_sample_paths(
+    let error = pilot_sample_paths(
         root.path(),
-        "inv_09_legifacile_sample_queries_return_the_same_results_after_compaction",
+        "inv_09_pilot_sample_queries_return_the_same_results_after_compaction",
     )
-    .expect_err("an empty root holds no Legifacile sample, so the check must fail");
+    .expect_err("an empty root holds no pilot sample, so the check must fail");
 
     assert!(
-        error.contains("data/legifacile-sample/configs/dole.json"),
+        error.contains("data/pilot-sample/configs/dole.json"),
         "the message must name the missing file: {error}"
     );
     assert!(
-        error.contains("data/legifacile-sample/README.md"),
+        error.contains("data/pilot-sample/README.md"),
         "the message must say where the sample is produced: {error}"
     );
     assert!(
@@ -230,7 +230,7 @@ fn inv_09_the_legifacile_sample_test_fails_without_its_prerequisites() {
         "the message must give the command that produces the model: {error}"
     );
     assert!(
-        error.contains("inv_09_legifacile_sample_queries_return_the_same_results_after_compaction"),
+        error.contains("inv_09_pilot_sample_queries_return_the_same_results_after_compaction"),
         "the message must name the test it blocks: {error}"
     );
 }
@@ -527,7 +527,7 @@ fn field_column(field_type: FieldType, value: &Value, name: &str) -> ArrayRef {
     }
 }
 
-/// INV-09 on the Legifacile sample: the queries of every structure return the
+/// INV-09 on the pilot sample: the queries of every structure return the
 /// same keys, in the same order, with the same scores within 1e-6, after a
 /// compaction that removes the tombstones.
 ///
@@ -536,12 +536,12 @@ fn field_column(field_type: FieldType, value: &Value, name: &str) -> ArrayRef {
 /// a document. The query vectors are encoded from the questions of the sample
 /// with the query encoder of the model, in fp32.
 #[test]
-#[ignore = "needs data/legifacile-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test inv_09_compaction_equivalence -- --ignored"]
-fn inv_09_legifacile_sample_queries_return_the_same_results_after_compaction() {
+#[ignore = "needs data/pilot-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test inv_09_compaction_equivalence -- --ignored"]
+fn inv_09_pilot_sample_queries_return_the_same_results_after_compaction() {
     let root = repository_root();
-    let sample = legifacile_sample_paths(
+    let sample = pilot_sample_paths(
         &root,
-        "inv_09_legifacile_sample_queries_return_the_same_results_after_compaction",
+        "inv_09_pilot_sample_queries_return_the_same_results_after_compaction",
     )
     .unwrap_or_else(|reason| panic!("{reason}"));
     assert!(
@@ -554,15 +554,15 @@ fn inv_09_legifacile_sample_queries_return_the_same_results_after_compaction() {
         .unwrap_or_else(|error| panic!("a temporary directory must be creatable: {error}"));
 
     // One encoder for the whole sample: every structure uses the same model.
-    let first_config = sample.config(LEGIFACILE_STRUCTURES[0]);
+    let first_config = sample.config(PILOT_STRUCTURES[0]);
     let first_raw = read_file(&first_config);
     let first_index = IndexConfig::from_json_str(&first_raw)
         .unwrap_or_else(|error| panic!("{} must be valid: {error}", first_config.display()));
-    let encoder = legifacile_encoder(&sample, &first_index);
+    let encoder = pilot_encoder(&sample, &first_index);
 
     let started = Instant::now();
     let mut compared = 0_usize;
-    for structure in LEGIFACILE_STRUCTURES {
+    for structure in PILOT_STRUCTURES {
         compared += check_structure(&sample, temp.path(), structure, &encoder);
     }
     assert_eq!(
@@ -570,9 +570,9 @@ fn inv_09_legifacile_sample_queries_return_the_same_results_after_compaction() {
         "the sample must hold the 300 queries of queries.jsonl, got {compared}"
     );
     eprintln!(
-        "INV-09: {compared} queries of the Legifacile sample compared over {} structure(s) in \
+        "INV-09: {compared} queries of the pilot sample compared over {} structure(s) in \
          {} s",
-        LEGIFACILE_STRUCTURES.len(),
+        PILOT_STRUCTURES.len(),
         started.elapsed().as_secs()
     );
 }
@@ -614,7 +614,7 @@ fn check_structure(
     let store = GenerationStore::open(&index_dir, &index.schema)
         .unwrap_or_else(|error| panic!("the attached index {structure} must open: {error}"));
 
-    let queries = legifacile_queries(sample, structure, &index, encoder);
+    let queries = pilot_queries(sample, structure, &index, encoder);
 
     let attached = store
         .state()
@@ -642,7 +642,7 @@ fn check_structure(
     let deletion_batch = write_deletion_batch(
         &batch.join("manifest.json"),
         &temp.join("batches"),
-        &format!("legifacile-sample-{structure}-deletions-v1"),
+        &format!("pilot-sample-{structure}-deletions-v1"),
         &index,
         &kept,
         &victims,

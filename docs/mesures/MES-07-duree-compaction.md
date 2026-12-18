@@ -1,4 +1,4 @@
-# MES-07 — Durée d'une compaction à l'échelle de Legifacile
+# MES-07 — Durée d'une compaction à l'échelle du projet pilote
 
 ## Campagne du 2026-10-25
 
@@ -22,7 +22,7 @@
   l'effet de cette charge n'est pas isolé : une répétition sur cinq porte une
   valeur aberrante (voir « Écarts au protocole »).
 - Jeux de données :
-  - `data/mes07/indexes/articles` : l'échantillon Legifacile, structure
+  - `data/mes07/indexes/articles` : l'échantillon pilote, structure
     `articles` — 50 000 passages, 42 417 documents, textes réels (1 167 octets en
     moyenne, médiane 655), vecteurs fp16 768 dimensions, un segment, modèle
     `mdenseon` (`onnx`). 4 242 documents supprimés par une attache de suppressions
@@ -128,13 +128,13 @@ Sortie de la compaction :
 | `articles` | 120 851 956 octets | 1 | 121 Mo |
 | `synth-large` | 15 253 970 556 octets | 8 | 15,25 Go |
 
-### Extrapolation à l'échelle de Legifacile
+### Extrapolation à l'échelle du projet pilote
 
 Deux extrapolations, toutes deux **linéaires en nombre de passages vivants**, et
 signalées comme telles.
 
 1. **Loi directe, depuis le point à 8,6 M.** `synth-large` compacte 7 740 000
-   passages vivants en 377,9 s, soit 48,8 µs par passage. Legifacile complet
+   passages vivants en 377,9 s, soit 48,8 µs par passage. Le projet pilote complet
    compte 8 580 000 passages ; au seuil de compaction par défaut (10 % de morts)
    il en reste 7 722 000 vivants, soit **0,23 % de moins** que le point mesuré :
    **≈ 377 s**. Compaction à zéro mort : 8 580 000 vivants, extrapolation
@@ -176,7 +176,7 @@ et le point à 8,6 M reste la référence.
 
 Ce que la mesure permet d'affirmer :
 
-1. **À l'échelle de Legifacile, une compaction dure environ 6 min 20 s**
+1. **À l'échelle du projet pilote, une compaction dure environ 6 min 20 s**
    (377,9 s p50 mesurés sur 7,74 M passages vivants à 8,6 M passages) ; à zéro
    mort, environ 7 min (419 s extrapolés). C'est **deux ordres de grandeur
    au-dessus** du coût d'un commit de génération mesuré par MES-15 sur un index de
@@ -198,7 +198,7 @@ Ce que la mesure permet d'affirmer :
    plus l'écriture de 15,25 Go de segments et la transaction SQLite.
 5. **Le gain du compresseur zstd réutilisé est confirmé** sur les textes de la
    compaction : 35 µs gagnées par texte réel (1 167 octets), 5,9 µs par texte
-   court. Rapporté aux 7,72 M passages vivants de Legifacile, par la loi linéaire
+   court. Rapporté aux 7,72 M passages vivants du projet pilote, par la loi linéaire
    en nombre de textes (extrapolation), la compression coûterait **≈ 49 s avec le
    compresseur réutilisé contre ≈ 322 s avant**, soit **≈ 273 s (4 min 33 s)
    gagnées** sur une compaction de textes réels. Sur `synth-large`, où les textes
@@ -250,7 +250,7 @@ Texte seulement : aucune mesure n'a été rejouée.
   index ne sont pas les mêmes fichiers : `synth-large` sert à cette campagne,
   `i-8580000-s10` à MES-15.
 
-## Campagne du 2026-11-06, échelle réelle Legifacile, conteneur
+## Campagne du 2026-11-06, échelle réelle le projet pilote, conteneur
 
 - **Tâche** : `IMPORTER-BASE-COMPLETE` (phase P10), passe B, mesure MES-07. Branche
   `tache/IMPORTER-BASE-COMPLETE`, commit `e059fdf9758092f47a19e858593c316770a3958a`. **Aucun code de

@@ -30,7 +30,7 @@
   cette mesure est **déterministe** : deux exécutions identiques rendent le même
   fichier, octet pour octet (contrôle au § 1). `ScanPool::new(0)`, donc un
   worker par cœur disponible, la convention de la CLI.
-- Jeu de données : `data/legifacile-sample/`, 515 Mio, six lots et
+- Jeu de données : `data/pilot-sample/`, 515 Mio, six lots et
   **257 626 passages** (205 261 documents), vecteurs `fp16` de production
   recopiés de pgvector. `queries.jsonl` porte 300 requêtes, SHA-256
   `fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6`. Les six
@@ -241,7 +241,7 @@ codes (voir MES-12). C'est la plus petite valeur mesurée qui atteint la cible
 dans **les deux campagnes** et dans chaque structure ; la filtrée l'atteint dès
 2000, mais la plus grande et la plus lourde (200 des 300 requêtes) non. La marge
 est de +0,0077 sur la campagne principale. Si MES-02 ou MES-03 montrent que
-5 000 candidats coûtent trop cher à l'échelle de Legifacile, la variante à
+5 000 candidats coûtent trop cher à l'échelle du projet pilote, la variante à
 examiner est le scoring asymétrique (centrage des documents sans centrage de la
 requête, MES-12 § 4), qui atteint 0,9970 à N = 2000 : cette piste demande un ADR
 et n'est pas codée.
@@ -252,7 +252,7 @@ Limites à retenir :
   production. À N = 5000, on rescore 10 % du plus grand pool mesuré. Rien ici ne
   prouve que 5 000 candidats suffisent à 8,58 M : la distribution des rangs de
   Hamming y est inconnue, et la confirmation est renvoyée à **P9**
-  (`legifacile-full`). Aucune extrapolation n'est faite ;
+  (`pilot-full`). Aucune extrapolation n'est faite ;
 - 200 des 300 requêtes portent sur `decisions` : la moyenne globale est dominée
   par cette structure, et c'est pourquoi le tableau par structure est donné ;
 - le jeu de requêtes n'est pas un journal d'utilisateurs (`README` de

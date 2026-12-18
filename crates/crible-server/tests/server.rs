@@ -71,7 +71,7 @@ models = "{models}"
 exchange = "{exchange}"
 
 [[auth.keys]]
-name = "legifacile-mcp"
+name = "pilot-mcp"
 role = "read"
 sha256 = "1111111111111111111111111111111111111111111111111111111111111111"
 

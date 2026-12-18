@@ -12,7 +12,7 @@
 
 Ces trois phrases ne disent pas **d'où vient** la valeur : reprise de l'appelant ou génération par le serveur. La question n'est pas cosmétique :
 
-- un client qui regroupe ses appels (le MCP de Legifacile) veut rapprocher sa trace de celle du serveur, donc fournir l'identifiant ;
+- un client qui regroupe ses appels (le MCP du projet pilote) veut rapprocher sa trace de celle du serveur, donc fournir l'identifiant ;
 - une valeur fournie est une donnée extérieure, de longueur et de contenu inconnus : la journaliser telle quelle ouvre la porte à une injection de ligne de log ou à une fuite de contenu arbitraire ;
 - un identifiant manquant priverait de traçabilité les réponses d'erreur produites avant tout traitement, `404`, `405`, `413` et `500` comprises.
 

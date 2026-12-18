@@ -18,7 +18,7 @@
   la campagne (`data/mes08/raw/conditions-start.txt` et `conditions-end.txt`).
   L'effet de cette charge n'est pas isolé.
 - Jeux de données mesurés :
-  - `data/mes07/indexes/articles` : l'échantillon Legifacile, structure
+  - `data/mes07/indexes/articles` : l'échantillon pilote, structure
     `articles` — 50 000 passages, 42 417 documents, textes réels (1 167 octets en
     moyenne), vecteurs fp16 768 dimensions, modèle `mdenseon` (`onnx`),
     `reference_precision` `fp16`, `acceptance_sample` 200. 44 890 passages vivants
@@ -41,7 +41,7 @@
   | `daily-synth-1000` | 1 000 | 905 | 1 132 octets | fp16 aléatoires normalisés | 2,1 Mo |
   | `daily-synth-3000` | 3 002 | 2 517 | 1 221 octets | fp16 aléatoires normalisés | 6,3 Mo |
 
-  Les textes sont de **vrais textes de l'échantillon Legifacile** (structure
+  Les textes sont de **vrais textes de l'échantillon pilote** (structure
   `articles`), pas des textes de synthèse : c'est ce qui rend le coût de
   compression comparable à la production. Les vecteurs des lots `synth-large` sont
   aléatoires mais de même taille que les vecteurs réels (768 × 2 octets) ; ils ne
@@ -179,11 +179,11 @@ de passage du schéma) n'est **pas isolé**. L'écart de comportement entre les 
 index n'est donc pas expliqué ; c'est une raison de plus de ne pas extrapoler cette
 étape depuis l'échantillon.
 
-### Extrapolation à l'échelle de Legifacile
+### Extrapolation à l'échelle du projet pilote
 
 Trois extrapolations, toutes signalées comme telles.
 
-1. **Attache quotidienne avec un modèle `external`, à l'échelle de Legifacile.**
+1. **Attache quotidienne avec un modèle `external`, à l'échelle du projet pilote.**
    L'étape `snapshot` est plate en taille de lot et croît avec le nombre de
    passages vivants (MES-15 : 350 ms à 1 M, 3 059 ms à 8,58 M). Appliquée
    linéairement au point mesuré ici (3 207 et 3 219 ms à 7,74 M vivants), la loi
@@ -202,11 +202,11 @@ Trois extrapolations, toutes signalées comme telles.
    quel que soit le lot (`acceptance_sample` 200, plafonné par le lot), soit
    ≈ 221 ms par passage ré-encodé. La part par passage (comptage de jetons et
    contrôles) n'est pas isolée. Ajoutée aux 3,2 à 3,7 s ci-dessus, l'attache
-   quotidienne à l'échelle de Legifacile coûterait **≈ 55 s pour 1 000 passages et
+   quotidienne à l'échelle du projet pilote coûterait **≈ 55 s pour 1 000 passages et
    ≈ 69 s pour 3 000**, dont 93 à 96 % de recette. Cette extrapolation suppose que
    la recette coûte le même prix à 8,58 M passages qu'à 44 890 : elle ne dépend que
    du lot et du modèle, pas de l'index, mais ce n'est pas mesuré à 8,58 M.
-3. **Gain du compresseur zstd réutilisé, à l'échelle de Legifacile.** À 32,7 à
+3. **Gain du compresseur zstd réutilisé, à l'échelle du projet pilote.** À 32,7 à
    38,7 µs par passage, un lot quotidien de 1 000 à 3 000 passages gagne **33 à
    116 ms** par attache. C'est le gain mesuré, sans extrapolation ; il ne dépend ni
    du modèle ni de la taille de l'index (les quatre points le confirment).
@@ -236,7 +236,7 @@ Trois extrapolations, toutes signalées comme telles.
 - **`synth-large` n'exécute pas la recette** (modèle `external`) : c'est ce qui
   permet d'y voir le commit seul, mais son étape `validation` (7 à 19 ms) n'est pas
   comparable à celle de l'échantillon.
-- **`articles` n'est qu'une des six structures** de l'échantillon Legifacile (même
+- **`articles` n'est qu'une des six structures** de l'échantillon pilote (même
   limite que MES-07) : sa densité (1,18 passage par document) est proche de celle
   de l'échantillon (1,2551, MES-13).
 - **Vecteurs aléatoires** dans les lots `synth-large` : même taille, contenu
@@ -247,7 +247,7 @@ Trois extrapolations, toutes signalées comme telles.
 
 Ce que la mesure permet d'affirmer :
 
-1. **À l'échelle de Legifacile, une attache quotidienne type dure quelques
+1. **À l'échelle du projet pilote, une attache quotidienne type dure quelques
    secondes, et c'est le commit de génération qui la paie.** Sur l'index de 8,6 M
    passages, 1 000 passages s'attachent en 3,26 s et 3 002 en 3,33 s (p50), dont
    **96,6 à 98,5 % dans l'étape `snapshot`** (3 207 et 3 219 ms). Le lot ne coûte
@@ -333,7 +333,7 @@ Recommandations, **à valider par le propriétaire** :
 
 Rejeu demandé par la fiche `BORNER-COUT-DU-COMMIT` (phase P3, hors plan) et par la
 décision 3 de l'ADR-0066, sur le même index et les mêmes lots que la campagne du
-2026-10-25. La partie « échantillon Legifacile avec `mdenseon` » n'est pas
+2026-10-25. La partie « échantillon pilote avec `mdenseon` » n'est pas
 demandée par la fiche et n'est pas rejouée : seule la mesure `synth-large` l'est.
 
 - Tâche : `BORNER-COUT-DU-COMMIT`, étape mesure.
@@ -465,7 +465,7 @@ Ce que la mesure permet d'affirmer :
 
 Ce que la mesure ne permet pas d'affirmer :
 
-- Rien sur l'échantillon Legifacile avec le modèle réel : la recette (`validation`,
+- Rien sur l'échantillon pilote avec le modèle réel : la recette (`validation`,
   51 à 66 s) n'est pas rejouée ici. L'extrapolation du 2026-10-25 (« ≈ 55 s pour
   1 000 passages et ≈ 69 s pour 3 000, dont 93 à 96 % de recette ») n'est pas
   infirmée, mais elle n'est pas vérifiée : sur `synth-large`, le modèle est

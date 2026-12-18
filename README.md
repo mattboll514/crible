@@ -11,11 +11,11 @@ Crible est un moteur de recherche **dense + BM25** pour données structurées.
 - **Débuggable par construction** : plan d'exécution, temps par étape, rang de chaque résultat dans chaque branche, `explain_ids`, journal de debug, éval par rejeu.
 - **Analytics d'usage sans aucune donnée d'entrée.**
 
-Premier cas réel : **Legifacile**, une recherche juridique sur l'open data de la DILA (9 600 105 passages et 6 660 239 documents sur six index, mDenseOn 768 dimensions). Sa migration depuis pgvector a validé la v1.
+Premier cas réel : **Le projet pilote**, une recherche juridique sur l'open data de la DILA (9 600 105 passages et 6 660 239 documents sur six index, mDenseOn 768 dimensions). Sa migration depuis pgvector a validé la v1.
 
 ## État
 
-**Version 1.2.1 (2026-12-18).** La 1.2.1 corrige les neuf constats de l'intégration de la 1.2.0 par CSA-AI : mémoire GPU rendue, compaction automatique, coupe du reranker signalée, liste des documents, conflit de lot dès la soumission, bornes du reranker (voir [`docs/versions/1.2.1.md`](docs/versions/1.2.1.md)). La 1.2.0 (2026-12-15) ajoute une image CUDA (DGX Spark), qui encode sur le GPU et porte un reranker ; l'image processeur ne change pas. La version 1.1.0 date du 2026-11-22 et la 1.0.0 est livrée le 2026-11-08. Le plan compte 11 phases, dans l'ordre P0 → … → P8 → P10 → P9 ; chacune des phases livrées est fermée par un jalon validé par le propriétaire, et la phase P9 (tableau de bord) est reportée après J10 (ADR-0136), reprise non planifiée (décision du propriétaire du 2026-11-08). Voir [`docs/suivi.md`](docs/suivi.md).
+**Version 1.2.1 (2026-12-18).** La 1.2.1 corrige les neuf constats de l'intégration de la 1.2.0 par le projet client : mémoire GPU rendue, compaction automatique, coupe du reranker signalée, liste des documents, conflit de lot dès la soumission, bornes du reranker (voir [`docs/versions/1.2.1.md`](docs/versions/1.2.1.md)). La 1.2.0 (2026-12-15) ajoute une image CUDA (DGX Spark), qui encode sur le GPU et porte un reranker ; l'image processeur ne change pas. La version 1.1.0 date du 2026-11-22 et la 1.0.0 est livrée le 2026-11-08. Le plan compte 11 phases, dans l'ordre P0 → … → P8 → P10 → P9 ; chacune des phases livrées est fermée par un jalon validé par le propriétaire, et la phase P9 (tableau de bord) est reportée après J10 (ADR-0136), reprise non planifiée (décision du propriétaire du 2026-11-08). Voir [`docs/suivi.md`](docs/suivi.md).
 
 ## Documentation et décisions
 

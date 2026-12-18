@@ -28,9 +28,9 @@ Trois faits du code rendent cette absence sensible :
 
 ### Les chiffres, et ce qui n'est pas mesuré
 
-MES-16 mesure **3,48 à 3,54 Ko par ligne**, soit 15,25 à 15,48 Mio pour environ 4 600 lignes, à `sample_rate = 1.0` sur un jeu synthétique de 50 000 passages (`docs/mesures/MES-16-charge-concurrente-analytics-et-journal.md:201-215`, `:338`). Le même rapport relève 49,7 ; 49,1 et 49,3 recherches par seconde en régime de repos (`:267`) et avertit que rien ne dit ce que vaudrait la taille d'une ligne sur Legifacile, dont les textes et les filtres sont réels (`:338-348`).
+MES-16 mesure **3,48 à 3,54 Ko par ligne**, soit 15,25 à 15,48 Mio pour environ 4 600 lignes, à `sample_rate = 1.0` sur un jeu synthétique de 50 000 passages (`docs/mesures/MES-16-charge-concurrente-analytics-et-journal.md:201-215`, `:338`). Le même rapport relève 49,7 ; 49,1 et 49,3 recherches par seconde en régime de repos (`:267`) et avertit que rien ne dit ce que vaudrait la taille d'une ligne sur le projet pilote, dont les textes et les filtres sont réels (`:338-348`).
 
-Les débits ci-dessous sont une **hypothèse de travail, non mesurée** : ils prennent 3,6 Ko par ligne, haut de la fourchette de MES-16, et `sample_rate = 1.0`, pire cas de configuration. Ils ne valent pas prévision pour Legifacile ; ils disent seulement l'ordre de grandeur du risque.
+Les débits ci-dessous sont une **hypothèse de travail, non mesurée** : ils prennent 3,6 Ko par ligne, haut de la fourchette de MES-16, et `sample_rate = 1.0`, pire cas de configuration. Ils ne valent pas prévision pour le projet pilote ; ils disent seulement l'ordre de grandeur du risque.
 
 | Débit supposé | Par jour | Sur 7 jours (`ttl_days`) |
 |---|---|---|
@@ -189,7 +189,7 @@ La tâche hors plan **`PLAFONNER-JOURNAL-DE-DEBUG`** est retenue, en P8, **avant
   - deux clés de configuration de plus, et deux surcharges `CRIBLE_*` de plus à documenter et à tester ;
   - le `warn` de plafond peut devenir régulier sur une instance très sollicitée : c'est un état normal, et un `warn` permanent use la vigilance qu'on lui demande.
 - **À surveiller** :
-  - la taille d'une ligne sur Legifacile : les 3,48 à 3,54 Ko de MES-16 sont synthétiques, et une ligne réelle plus grosse rend le couple 500 000 / 2 Gio effectivement plus court que 5,8 jours ;
+  - la taille d'une ligne sur le projet pilote : les 3,48 à 3,54 Ko de MES-16 sont synthétiques, et une ligne réelle plus grosse rend le couple 500 000 / 2 Gio effectivement plus court que 5,8 jours ;
   - le temps d'un vidage au plafond, avec trim et récupération : s'il approchait la seconde, le budget de pages de la décision 5 serait à revoir ;
   - `trimmed` qui croît sans interruption : il dit un plafond trop bas pour le trafic, ou un `sample_rate` laissé à 1.0 en production ;
   - la cohérence entre `bytes` et `file_bytes` : un écart durable dit des pages libres que la récupération ne rend pas, donc un `auto_vacuum` absent ou une récupération trop bornée ;

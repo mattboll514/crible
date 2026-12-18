@@ -1,6 +1,6 @@
 #!/bin/sh
 # ACCELERER-RECETTE (livrable a) — ventilate the `validation` step of an attach
-# on the Legifacile sample, post by post.
+# on the pilot sample, post by post.
 #
 # Run from anywhere, on a quiet machine:
 #

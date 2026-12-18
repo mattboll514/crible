@@ -11,23 +11,23 @@
 
 ### Le constat qui déclenche la tâche
 
-Le ticket 05 de `tickets-crible` (projet Legifacile, lecture seule,
-`/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md`) constate que la
+Le ticket 05 de `tickets-crible` (projet pilote, lecture seule,
+`/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md`) constate que la
 mémoire du conteneur ne redescend ni après une campagne d'attache, ni après la suppression des index
 jetables, et qu'un OOM pendant une attache `decisions` reste inexpliqué. Les chiffres du ticket sont
-ceux de **Legifacile** : **ADR-0026 de Legifacile** (budget mémoire de l'attache quotidienne,
-`/Users/mattboll/MattCorp/legifacile/docs/mesures/ADR-0026-memoire-attache-quotidienne.md`) et
-**MES-02 de Legifacile** (`MES-02-encodage-quotidien.md`). Leurs numéros recouvrent ceux de Crible et
+ceux du **projet pilote** : **ADR-0026 du projet pilote** (budget mémoire de l'attache quotidienne,
+`/Users/mattboll/MattCorp/pilote/docs/mesures/ADR-0026-memoire-attache-quotidienne.md`) et
+**MES-02 du projet pilote** (`MES-02-encodage-quotidien.md`). Leurs numéros recouvrent ceux de Crible et
 ne désignent pas les mêmes documents : 3,591 GiB au départ, 4,698 GiB de pic, 5,049 GiB de
-`memory.current` après la commande, 6,17 GiB au repos après la campagne MES-02 de Legifacile, et
-3,61 GiB après un redémarrage relevé en session le 2026-11-10, non archivé. Le budget de **Legifacile
+`memory.current` après la commande, 6,17 GiB au repos après la campagne MES-02 du projet pilote, et
+3,61 GiB après un redémarrage relevé en session le 2026-11-10, non archivé. Le budget du **projet pilote
 ADR-0026** est vérifié avec `docker stats`, donc cache de pages compris, et ce même rapport relève
 que `docker stats --no-stream` coûte environ 1,5 s par appel.
 
 ### Ce que Crible a déjà vu
 
 - **MES-09 de Crible** (`docs/mesures/MES-09-ram-reelle.md`, campagne en conteneur du 2026-11-06,
-  vers 433-446) a déjà observé, à l'échelle de Legifacile importée, « un delta de commit [qui] reste
+  vers 433-446) a déjà observé, à l'échelle du projet pilote importée, « un delta de commit [qui] reste
   en mémoire anonyme après une attache (10,55 GiB), et ne retombe qu'au redémarrage ». La campagne
   part donc chaque fois d'un serveur frais.
 - **ADR-0077, décision 5** fixe le RSS en trois états — index ouvert, après une passe de requêtes,
@@ -81,7 +81,7 @@ Trois chiffres sont en présence et ils ne mesurent pas la même chose. La règl
   faute : sous pression, le noyau les réclame. Un chiffre élevé de ce côté n'est pas une fuite et se
   déclare comme récupérable.
 - **`docker stats` ne fait pas foi.** Il affiche le même compteur de cgroup avec le cache compris, et
-  son échantillonnage coûte environ 1,5 s par appel (rapport de Legifacile ADR-0026). Quand il
+  son échantillonnage coûte environ 1,5 s par appel (rapport du projet pilote ADR-0026). Quand il
   s'écarte de `memory.current`, c'est `memory.current` qui a raison.
 - **La session ONNX ne se sépare que par différence au chargement.** Aucun compteur par session
   n'existe : `crible-encode` tient la `Session` sous un `Mutex` (`crates/crible-encode/src/model.rs`)
@@ -128,11 +128,11 @@ des précédentes.
   `/data` en **volume nommé** (décision 3), taille de page mesurée et déclarée (décision 7), aucune
   limite `--memory` posée sur le conteneur, la RAM de la VM faisant la borne (décision 5).
 - **Données** : **index jetables seulement**, et **la production n'est jamais touchée** (ADR-0032).
-  Le jeu est l'**échantillon Legifacile**, `data/legifacile-sample` : six lots réels, **205 261
+  Le jeu est l'**échantillon pilote**, `data/pilot-sample` : six lots réels, **205 261
   documents** et **257 626 passages**, **515 Mo** sur disque, avec le texte, les vecteurs fp16
   recopiés de la production et **300 requêtes** réelles, produit par la tâche
-  `CONSTITUER-ECHANTILLON-LEGIFACILE` et décrit par son `README.md` (le tableau des jeux de
-  `docs/08` le nomme `legifacile-sample`). Trois
+  `CONSTITUER-ECHANTILLON-PILOTE` et décrit par son `README.md` (le tableau des jeux de
+  `docs/08` le nomme `pilot-sample`). Trois
   raisons le retiennent contre `synth-large`. **Disque** : `synth-large` n'est plus dans `data/` ; le
   régénérer demande environ 13 Go de lots par `tools/gen_synth.py --large`, puis de l'ordre de 15 à
   17 Go d'index — MES-07 de Crible mesure 15,25 Go et 8 segments pour `synth-large` —, plus la copie
@@ -145,7 +145,7 @@ des précédentes.
   demande, et de voir la classe qui grandit à l'attache. **Limite assumée** : à la taille de
   l'échantillon, les volumes absolus sont petits ; le rapport conclut sur les **classes** de mémoire
   et leur évolution entre états, pas sur les volumes de production. La campagne en conteneur de
-  MES-09 (import Legifacile complet, 9 600 105 passages sur six index, volume `crible-p10-data`) reste
+  MES-09 (import du projet pilote complet, 9 600 105 passages sur six index, volume `crible-p10-data`) reste
   un point de comparaison **déclaré**, jamais rejouée.
 - **Campagne d'attache** : plusieurs lots tirés de l'échantillon, attachés à un **index jetable créé
   pour la mesure puis supprimé**, ce qui donne l'état « après le `DELETE` » et l'état après
@@ -252,19 +252,19 @@ reste vraie, et la liste de dépendances de `docs/07` reste fermée.
 | Ajouter la dépendance `procfs` | La lecture de `/proc` par `std::fs` suffit et `mounts.rs` en donne le précédent ; une dépendance nouvelle demande son ADR (ADR-0080, décision 3, et `docs/07`) |
 | Ajouter la dépendance `libc` pour `madvise` ou `mallopt` | Même raison, et `memmap2` expose déjà `Advice::DontNeed` ; le besoin n'est de toute façon pas établi |
 | Décharger les sessions ONNX à la suppression d'un index | ADR-0105, décision 2, les garde jusqu'au redémarrage. C'est un choix assumé qui se mesure, pas une erreur à corriger d'office |
-| Prendre `docker stats` pour chiffre de référence | Il affiche le même compteur de cgroup, cache compris, coûte environ 1,5 s par appel (rapport de Legifacile ADR-0026) et ne se ventile pas ; le budget de Legifacile se vérifie aujourd'hui avec lui, ce qui est précisément le problème |
-| Mesurer sur l'import Legifacile en conteneur, comme la campagne de MES-09 du 2026-11-06 | Les index de cet import ne sont pas jetables ; la campagne d'attache y est lourde et la production ne se touche jamais (ADR-0032). Il reste le point de comparaison déclaré, pas le jeu de la mesure |
+| Prendre `docker stats` pour chiffre de référence | Il affiche le même compteur de cgroup, cache compris, coûte environ 1,5 s par appel (rapport du projet pilote ADR-0026) et ne se ventile pas ; le budget du projet pilote se vérifie aujourd'hui avec lui, ce qui est précisément le problème |
+| Mesurer sur l'import du projet pilote en conteneur, comme la campagne de MES-09 du 2026-11-06 | Les index de cet import ne sont pas jetables ; la campagne d'attache y est lourde et la production ne se touche jamais (ADR-0032). Il reste le point de comparaison déclaré, pas le jeu de la mesure |
 | Prendre `synth-large` pour jeu de MES-17, comme la campagne native de MES-09 | Le jeu n'est plus dans `data/` : le régénérer demande environ 13 Go de lots puis 15 à 17 Go d'index (MES-07 de Crible), plus la copie dans le volume, pour 60 Gio libres sur la machine de développement. Il n'a que des vecteurs et le lexical désactivé, donc il ne charge ni le texte ni la recette ONNX que l'OOM du ticket met en cause |
 | Écrire la règle seulement dans ce rapport de mesure | Une mesure sans règle d'exploitation ne se lit pas deux mois plus tard : `docs/06` est l'endroit où l'exploitant cherche le chiffre qui compte, et il n'en avait aucun |
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md` (projet
-  Legifacile, lecture seule).
-- **Legifacile** : `/Users/mattboll/MattCorp/legifacile/docs/mesures/ADR-0026-memoire-attache-quotidienne.md`
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md` (projet
+  Le projet pilote, lecture seule).
+- **Le projet pilote** : `/Users/mattboll/MattCorp/pilote/docs/mesures/ADR-0026-memoire-attache-quotidienne.md`
   (budget mémoire, 3,591 / 4,698 / 4,671 / 5,049 GiB, coût de `docker stats`) et
-  `/Users/mattboll/MattCorp/legifacile/docs/mesures/MES-02-encodage-quotidien.md` (6,17 GiB au repos
-  après la campagne). Ces numéros sont ceux de **Legifacile** et ne désignent pas les ADR ni les
+  `/Users/mattboll/MattCorp/pilote/docs/mesures/MES-02-encodage-quotidien.md` (6,17 GiB au repos
+  après la campagne). Ces numéros sont ceux du **projet pilote** et ne désignent pas les ADR ni les
   mesures de Crible portant les mêmes numéros.
 - Crible : `docs/mesures/MES-09-ram-reelle.md` (vers 433-446 pour le delta anonyme de 10,55 GiB) ;
   `docs/02-architecture.md` (vers 226-243, mémoire possédée et pages `mmap` évinçables) ;
@@ -281,6 +281,6 @@ reste vraie, et la liste de dépendances de `docs/07` reste fermée.
   `crates/crible-server/src/indexes.rs` (les deux étapes de `delete_index`),
   `crates/crible-encode/src/model.rs` (la `Session` sous `Mutex`), `crates/crible-server/src/jobs.rs`
   (fin de job et ligne `attach durations`).
-- Outils et données : `data/legifacile-sample/README.md` (contenu, tailles et requêtes de
+- Outils et données : `data/pilot-sample/README.md` (contenu, tailles et requêtes de
   l'échantillon, jeu retenu) ; `tools/bench/mes02/` (harnais de MES-09) ; `tools/gen_synth.py
   --large` (lots de `synth-large`, jeu écarté par la décision 3).

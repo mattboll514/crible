@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit the ``expected`` documents of the reference game (ACTUALISER-JEU-DE-REFERENCE).
 
-For every line of ``docs/legifacile/reference/<index>.jsonl`` and every
+For every line of ``docs/pilote/reference/<index>.jsonl`` and every
 ``expected`` document it names, the script reads the document fields from the
 ``records.sqlite`` of the evaluated epoch (read-only connection) and reports:
 
@@ -118,7 +118,7 @@ def perimeter_admits(perimeter: str, fields: Mapping[str, Any]) -> bool:
     """Whether the MCP perimeter of the line admits the document.
 
     `droit_en_vigueur` and `droit_historique` follow the documented state
-    filters (`docs/legifacile/index-legifacile.md:317-318`), which carry no date
+    filters (`docs/pilote/index-pilote.md:317-318`), which carry no date
     clause; `is_current` is the in-force test, used by `current_versions`.
     """
 
@@ -269,7 +269,7 @@ def audit(reference_dir: Path, data: Path) -> list[dict[str, Any]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--reference-dir", default="docs/legifacile/reference"
+        "--reference-dir", default="docs/pilote/reference"
     )
     parser.add_argument("--data", default="/data")
     parser.add_argument("--output", required=True)

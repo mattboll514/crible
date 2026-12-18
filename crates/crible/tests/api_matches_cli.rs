@@ -7,7 +7,7 @@
 //! Continuous proof "API = CLI" of `ROUTE-RECHERCHE` (ADR-0109, decision 3 (b)).
 //!
 //! A small `external` index is built in one temporary instance, without the
-//! Legifacile sample and without ONNX Runtime: the model is `external`, so a
+//! pilot sample and without ONNX Runtime: the model is `external`, so a
 //! dense search takes its `vector` in the request and a lexical search scores
 //! the text with BM25 alone (`docs/04`, `docs/05:235`). The test then compares,
 //! for `dense` and `lexical`, the body of `POST /v1/indexes/{index}/search` with
@@ -22,7 +22,7 @@
 //!
 //! `hybrid` is not compared here: it needs an encoder for the dense branch,
 //! which an `external` index does not have. The local test (a) covers it on the
-//! Legifacile sample, with the real model.
+//! pilot sample, with the real model.
 //!
 //! ```text
 //! cargo test -p crible --test api_matches_cli

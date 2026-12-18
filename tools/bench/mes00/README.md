@@ -1,7 +1,7 @@
 # MES-00 — scripts de mesure de la référence pgvector
 
 Scripts de la tâche `MESURER-REFERENCE-PGVECTOR`. Ils mesurent la recherche
-actuelle de Legifacile sur le Mac mini de production : latence décomposée et
+actuelle du projet pilote sur le Mac mini de production : latence décomposée et
 fidélité HNSW contre recherche exacte. Le rapport est écrit dans
 `docs/mesures/MES-00-reference-pgvector.md` par `@mesureur`.
 
@@ -24,9 +24,9 @@ campagne, mais aucun fichier produit n'en contient.
   sortie, un rapport ou un commit. Ce README ne cite que les **noms** des
   variables : `$PROD_SSH`, `$PROD_REPO`, `$PROD_DB_CONTAINER`,
   `$PROD_PGOPTIONS`, `$PROD_DAILY_WINDOW`, `$PROD_SERVICES`.
-- **Rien n'est ajouté au dépôt Legifacile.** Les scripts sont copiés dans un
+- **Rien n'est ajouté au dépôt du projet pilote.** Les scripts sont copiés dans un
   dossier temporaire du Mac mini et exécutés avec l'environnement de
-  Legifacile. Aucun fichier **versionné** n'est modifié dans `$PROD_REPO`, et
+  Le projet pilote. Aucun fichier **versionné** n'est modifié dans `$PROD_REPO`, et
   aucun fichier n'est créé hors de `/tmp`. Le contrôle combine `git status
   --porcelain` (fichiers suivis), le `diff` des **entrées de répertoire**
   ignorées (`--ignored=matching -uall`, qui affiche un dossier mais pas son
@@ -35,8 +35,8 @@ campagne, mais aucun fichier produit n'en contient.
   modifiés depuis le début de la campagne. Seuls `ls-files` et `find` sont
   fichier par fichier ; le `diff` des entrées de répertoire ne détecte pas un
   fichier ajouté dans `logs/` ou `scripts/db/__pycache__/`.
-  Les scripts de Legifacile (`eval_recherche.py`, `froid_decomposition.py`)
-  écrivent leurs journaux dans `LEGIFACILE_LOG_DIR` ; la campagne le fixe à
+  Les scripts du projet pilote (`eval_recherche.py`, `froid_decomposition.py`)
+  écrivent leurs journaux dans `PILOT_LOG_DIR` ; la campagne le fixe à
   `/tmp/mes00/logs`. Sans cette variable, leur défaut reste `$PROD_REPO/logs/`.
 - **Aucune écriture hors de `/tmp`.** Chaque script vérifie que `--output` est
   un chemin absolu sous `/tmp` (ou sous un `--allow-root` explicitement passé
@@ -53,14 +53,14 @@ campagne, mais aucun fichier produit n'en contient.
 - **Pas de bytecode dans `$PROD_REPO`.** `latence_directe.py` et
   `vecteurs_requetes.py` posent `sys.dont_write_bytecode = True` et changent de
   répertoire courant vers le dossier de sortie **avant** d'importer les modules
-  de Legifacile.
+  du projet pilote.
 - **Requêtes en série.** Les scripts n'ont aucune option de parallélisme.
 - **Aucun redémarrage** de Postgres, de Docker ni des services
   `$PROD_SERVICES`. Jamais de mesure pendant `$PROD_DAILY_WINDOW`.
 - **`eval_recherche.py` toujours avec `--sortie /tmp/…` et
   `--dedupliquer document`.** Sans `--sortie`, il réécrit
   `docs/mcp/EVALUATION.md` dans `$PROD_REPO`. Son journal suit
-  `LEGIFACILE_LOG_DIR` ; la campagne le fixe à `/tmp/mes00/logs`, donc il ne
+  `PILOT_LOG_DIR` ; la campagne le fixe à `/tmp/mes00/logs`, donc il ne
   crée rien dans `$PROD_REPO`.
 
 ## Scripts
@@ -79,7 +79,7 @@ supprimé : son interface ne permet pas une mesure par requête. La
 contre-mesure indépendante reste l'appel direct à `froid_decomposition.py`
 documenté dans le rapport.
 
-## Contrat avec les scripts de Legifacile
+## Contrat avec les scripts du projet pilote
 
 L'interface exacte de `scripts/db/froid_decomposition.py` n'est pas décrite
 dans la documentation de Crible. Le harnais est donc paramétrable : il reçoit un
@@ -103,7 +103,7 @@ résultat partiel.
 **Hypothèses :**
 
 - la similarité exacte est le **cosinus** (vecteurs normalisés), comme le
-  `<=>` de pgvector utilisé par Legifacile ; le mode `sql` reprend l'opérateur
+  `<=>` de pgvector utilisé par le projet pilote ; le mode `sql` reprend l'opérateur
   fourni dans le gabarit ;
 - le froid de `latence_directe.py` est une période d'inactivité contrôlée, pas
   un vidage de cache : le script ne peut pas vider un cache de production en
@@ -116,7 +116,7 @@ une graine fixe. Il ne reprend jamais une question d'utilisateur. La sortie
 contient les requêtes et leurs métadonnées (graine, date, répartition par
 corpus, empreinte SHA-256).
 
-La requête SQL est fournie par l'opérateur, car le schéma de Legifacile n'est
+La requête SQL est fournie par l'opérateur, car le schéma du projet pilote n'est
 pas décrit dans Crible. Elle doit commencer par `SELECT` ou `WITH`, tenir en une
 seule instruction et renvoyer exactement les colonnes `id`, `corpus` et `text`
 (l'ancien nom `texte` est accepté). Le script refuse tout autre mot-clé
@@ -234,7 +234,7 @@ exclue des agrégats `perimeter`.
 `fidelite_hnsw.py` calcule le recall@10 par corpus :
 `|exact_top_10 ∩ hnsw_top_10| / |exact_top_10|`.
 
-Entrée : un JSON de vecteurs de requête, produit par l'encodeur de Legifacile
+Entrée : un JSON de vecteurs de requête, produit par l'encodeur du projet pilote
 (même modèle que la production). Aucun texte n'est nécessaire.
 
 `vecteurs_requetes.py` produit ce fichier : il garde les `--per-corpus` premières
@@ -388,7 +388,7 @@ python3 fidelite_hnsw.py \
 ```
 
 Le nom de table, la colonne de vecteur et le filtre de corpus doivent être
-adaptés au schéma de Legifacile. Le mode `sql` n'écrit rien et ne crée aucun
+adaptés au schéma du projet pilote. Le mode `sql` n'écrit rien et ne crée aucun
 index. Le corpus est validé par `[a-z0-9_]+` dans les deux modes, y compris
 avant son injection dans `psql -c`.
 
@@ -425,9 +425,9 @@ set -a; . "$HOME/.config/crible/prod.env"; set +a
 test -n "$PROD_REPO" && test -n "$PROD_PGOPTIONS" && test -n "$PROD_DB_CONTAINER"
 mkdir -p /tmp/mes00/out /tmp/mes00/logs
 chmod 700 /tmp/mes00 /tmp/mes00/out /tmp/mes00/logs
-export LEGIFACILE_LOG_DIR=/tmp/mes00/logs
+export PILOT_LOG_DIR=/tmp/mes00/logs
 # Optionnel, pour forcer un fichier unique :
-# export LEGIFACILE_LOG_FILE=/tmp/mes00/logs/legifacile.log
+# export PILOT_LOG_FILE=/tmp/mes00/logs/pilot.log
 date -u > /tmp/mes00/out/status-before.date
 # Début de campagne, pour le contrôle `find -newermt` de fin.
 date '+%Y-%m-%d %H:%M:%S' > /tmp/mes00/out/campaign-start.txt
@@ -524,7 +524,7 @@ test -s /tmp/mes00/out/latency-cold.json
   --max-queries 24 --k 10 --timeout 600 \
   --output /tmp/mes00/out/fidelity-ef200.json
 
-# [distant] contre-mesure indépendante avec le harnais de Legifacile
+# [distant] contre-mesure indépendante avec le harnais du projet pilote
 "$PROD_REPO/.venv/bin/python" "$PROD_REPO/scripts/db/froid_decomposition.py" \
   --series 1 --repetitions 2 --attente-min 10 \
   --perimetres jurisprudence,droit_applicable --json /tmp/mes00/out/froid.json

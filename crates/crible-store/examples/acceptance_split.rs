@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Measurement driver of `ACCELERER-RECETTE` (livrable a): it splits the step
-//! `validation` of an attach into posts, on the Legifacile sample.
+//! `validation` of an attach into posts, on the pilot sample.
 //!
 //! This example is a **harness, not production code**. It changes nothing in
 //! the engine: it opens the batch with the production reader, reads the

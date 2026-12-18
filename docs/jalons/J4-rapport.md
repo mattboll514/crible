@@ -50,10 +50,10 @@ Exécuté sur `phase/P4-recherche-rapide`, au commit `b684db1`, le 2026-10-28.
 
 Précisions :
 
-- **24 ignorés** en configuration par défaut : les tests qui demandent ONNX Runtime ou les données locales de l'échantillon Legifacile, plus le processus enfant des tests de panne. Aucun test d'invariant n'est sauté.
+- **24 ignorés** en configuration par défaut : les tests qui demandent ONNX Runtime ou les données locales de l'échantillon pilote, plus le processus enfant des tests de panne. Aucun test d'invariant n'est sauté.
 - **25 ignorés sous `failpoints`** : les 24 précédents plus `crash_child_entry`, marqué `#[ignore]` par construction.
 - **Aucun `uv sync` n'a été lancé** : `uv run --no-sync` partout.
-- Les deux séries de tests ONNX Runtime couvrent les invariants INV-11 et INV-12 de la phase ; le test local de l'échantillon Legifacile d'INV-12 (`inv_12_the_legifacile_sample_passes_the_acceptance_check`) est passé.
+- Les deux séries de tests ONNX Runtime couvrent les invariants INV-11 et INV-12 de la phase ; le test local de l'échantillon pilote d'INV-12 (`inv_12_the_pilot_sample_passes_the_acceptance_check`) est passé.
 
 ## 3. Invariants de la phase
 
@@ -64,7 +64,7 @@ Les fiches de P4 citent INV-06 (PLANIFIER-STRATEGIE, UNIFIER-PARCOURS-SCAN, REDU
 | INV-06 — un pool sous le seuil exact donne le résultat exact | `inv_06_dense_exact_synth` (13), `planifier_strategie` (17), `dense_exact` (17), `reduire_cout_des_cles` (11), `grouper_lectures_vecteurs` (5) ; dont `inv_06_synth_small_200_queries_match_the_numpy_reference`, `inv_06_synth_small_200_queries_forced_exact_match_the_p1_reference`, `inv_06_pool_below_the_threshold_returns_the_exact_result`, `inv_06_exact_requested_above_the_threshold_returns_the_exact_result`, `inv_06_binary_rescoring_of_a_filtered_pool_returns_the_exact_result`, `inv_06_multi_segment_pool_fully_rescored_returns_the_exact_result`, `inv_06_ties_are_broken_by_ascending_key` | **63 passés, 0 échoué** au total sur les cinq fichiers ciblés |
 | INV-07 — les filtres évalués par bitmap valent l'évaluation SQLite | `inv_07_filter_bitmap_matches_sql` (2) et `inv_07_filter_semantics` (5) | **7 passés, 0 échoué** |
 | INV-11 — la longueur d'un passage ne dépend pas des autres | `inv_11_the_token_count_of_a_passage_does_not_depend_on_the_other_passages`, `inv_11_the_real_model_token_count_of_the_reference_texts_is_pinned` (ONNX Runtime) ; plus les tests `inv_11_*` de `controler_longueurs` dans la série workspace | **2 passés, 0 échoué** en `--release` avec ONNX Runtime ; **5 passés** pour `controler_longueurs` dans la série workspace |
-| INV-12 — un lot incompatible est refusé, la recette garde son contrat | `recette_import.rs` : 8 tests `inv_12_*`, dont `inv_12_the_legifacile_sample_passes_the_acceptance_check` et `inv_12_the_reference_batch_acceptance_statistics_are_unchanged` | **11 passés, 0 échoué** en `--release` avec ONNX Runtime (296,33 s) |
+| INV-12 — un lot incompatible est refusé, la recette garde son contrat | `recette_import.rs` : 8 tests `inv_12_*`, dont `inv_12_the_pilot_sample_passes_the_acceptance_check` et `inv_12_the_reference_batch_acceptance_statistics_are_unchanged` | **11 passés, 0 échoué** en `--release` avec ONNX Runtime (296,33 s) |
 | INV-15 — les codes binaires et les formats versionnés restent valides | `inv_15_codes_bin` (14), `inv_15_codes_rebuild_crash` (1, sous `failpoints`), `inv_15_segment_vectors` (8), `inv_15_records_format_version` (5) ; plus 3 tests `inv_15_*` unitaires ou de restauration dans la série workspace | **28 passés, 0 échoué** sur les quatre fichiers ciblés ; **31 noms `inv_15_*`** au total, tous verts dans la série workspace |
 
 Le jalon demande explicitement **INV-06** : il est vert, et le rejeu de la démo le montre aussi sur `synth-small` (pool 9750 sous le seuil 20 000, résultat identique à `--exact` au bit près).
@@ -88,7 +88,7 @@ Aucune mesure de la phase n'est manquante. Le seul écart de budget est le pool 
 
 Aucun `docs/jalons/J4-demo.md` n'existait : les commandes ci-dessous ont été **construites puis exécutées** sur la branche de phase le 2026-10-28, dans l'ordre, et les sorties citées sont celles observées. Elles montrent les points de démonstration du jalon : stratégie EXACT/BINARY et INV-06, `group_by`, `dedup`, puis le test d'invariant.
 
-**Prérequis** : `data/synth-small/` (lots `l1`, `l2`, `l3` et `queries.jsonl`), `data/models/synthetic-external/`, et les paquets Python du client (`clients/python`). Tout est gitignoré et déjà présent sur cette machine. La démo crée ses propres données sous `data/j4-demo/` et ne touche ni `data/legifacile-sample/`, ni les index de mesure conservés.
+**Prérequis** : `data/synth-small/` (lots `l1`, `l2`, `l3` et `queries.jsonl`), `data/models/synthetic-external/`, et les paquets Python du client (`clients/python`). Tout est gitignoré et déjà présent sur cette machine. La démo crée ses propres données sous `data/j4-demo/` et ne touche ni `data/pilot-sample/`, ni les index de mesure conservés.
 
 **Préambule — état propre et binaire.**
 
@@ -348,7 +348,7 @@ Attendu : **13 passés, 0 échoué**, 9,09 s, dont les 200 requêtes de `synth-s
 rm -rf data/j4-demo /tmp/j4
 ```
 
-Seuls ces chemins sont retirés ; `data/synth-small/`, `data/legifacile-sample/`, `data/models/` et les index de mesure conservés restent en place.
+Seuls ces chemins sont retirés ; `data/synth-small/`, `data/pilot-sample/`, `data/models/` et les index de mesure conservés restent en place.
 
 **Bilan de la démo** : les dix blocs ont été exécutés dans l'ordre, sans écart. La seule valeur variable est `took_ms`, absente des comparaisons.
 
@@ -382,10 +382,10 @@ Un point de forme reste ouvert pour le propriétaire : ADR-0078 a été accepté
 ## 7. Écarts, idées, risques
 
 - **Écarts à la conception** : aucune ligne P4 de la table « Écarts à la conception » n'est sans décision. Les écarts constatés pendant la phase ont tous été tranchés par un ADR `Accepté` (ADR-0069 à ADR-0084), y compris l'écart du 2026-10-28 sur la série froide `F_NOCACHE` de MES-03, **clos par ADR-0084**.
-- **Risque — fidélité à l'échelle** : MES-01 mesure des pools d'au plus 50 000 passages, contre 8,58 M en production. La confirmation de N = 5000 est renvoyée à P9 (`legifacile-full`) ; aucune extrapolation n'est faite ici.
+- **Risque — fidélité à l'échelle** : MES-01 mesure des pools d'au plus 50 000 passages, contre 8,58 M en production. La confirmation de N = 5000 est renvoyée à P9 (`pilot-full`) ; aucune extrapolation n'est faite ici.
 - **Risque — budget du scan sur un pool dispersé** : à 1 M de passages dispersés, MES-02 mesure 11,8 ms p50 et 14,1 ms p95, au-dessus de « quelques ms ». Le pool complet reste dans la fourchette 20 à 80 ms. Le sujet appartient à P8 (conteneur) et à la revue du budget de `docs/03`, pas à J4.
 - **Risque — froid du rescoring** : le froid publié est partiel (résidence moyenne 0,78 à 0,80 des pages à N = 5000) et la série `F_NOCACHE` n'est pas rejouable sur le moteur en P4 : la vérification blake3 à l'ouverture réchauffe le fichier. ADR-0084 le déclare et renvoie le froid vrai, sous Linux, à P8.
-- **Risque — mémoire** : les chiffres de MES-09 valent pour `synth-large` (10 colonnes de valeurs, aucun index lexical). Un index multi-segments, compacté ou lexical n'est pas mesuré ; le coût des colonnes (34 Mo par colonne à 8,58 M) est le premier facteur à recalculer pour Legifacile.
+- **Risque — mémoire** : les chiffres de MES-09 valent pour `synth-large` (10 colonnes de valeurs, aucun index lexical). Un index multi-segments, compacté ou lexical n'est pas mesuré ; le coût des colonnes (34 Mo par colonne à 8,58 M) est le premier facteur à recalculer pour le projet pilote.
 - **Points à décider par le propriétaire** :
   1. confirmer le **mécanisme** d'ADR-0078 (défaut documentaire et de gabarit, clé obligatoire, aucune migration), la valeur 5000 étant déjà décidée ;
   2. décider du sort des données de mesure conservées à la validation de J4 (`data/mes02`, copies multi-segments, `data/ab-old`, `data/reduire-cles`, `data/mes03`, `data/grouper-vecteurs`, `data/mes01`, `data/mes13` à `mes15`), comme la table « Données de mesure conservées » l'indique ;

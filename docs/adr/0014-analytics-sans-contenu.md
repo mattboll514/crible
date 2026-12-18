@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Le propriétaire veut des chiffres concrets d'usage : temps de requête, erreurs, index les plus interrogés. Il veut aussi pouvoir débugger. Or les requêtes de Legifacile viennent d'une avocate et peuvent être sensibles. Un hash ne protège pas une requête courte, car « article 1240 » se retrouve avec un dictionnaire.
+Le propriétaire veut des chiffres concrets d'usage : temps de requête, erreurs, index les plus interrogés. Il veut aussi pouvoir débugger. Or les requêtes du projet pilote viennent d'une avocate et peuvent être sensibles. Un hash ne protège pas une requête courte, car « article 1240 » se retrouve avec un dictionnaire.
 
 ## Décision
 

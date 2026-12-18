@@ -7,7 +7,7 @@
   "k": 10,
   "prompt": "query: ",
   "sample": {
-    "name": "legifacile-sample",
+    "name": "pilot-sample",
     "queries_sha256": "fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6",
     "structures": {
       "articles": 50000,

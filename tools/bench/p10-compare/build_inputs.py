@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--reference-dir",
-        default="docs/legifacile/reference",
+        default="docs/pilote/reference",
         help="folder holding the six <index>.jsonl files and mcp.jsonl",
     )
     parser.add_argument(

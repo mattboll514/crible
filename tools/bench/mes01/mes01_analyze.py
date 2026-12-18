@@ -205,10 +205,10 @@ def header(arguments: argparse.Namespace, measure: str) -> dict:
         "ns": arguments.ns,
         "k": metrics.K,
         "datasets": {
-            "sample": "data/legifacile-sample",
+            "sample": "data/pilot-sample",
             "queries": {
-                "path": "data/legifacile-sample/queries.jsonl",
-                "sha256": sha256(ROOT / "data/legifacile-sample/queries.jsonl"),
+                "path": "data/pilot-sample/queries.jsonl",
+                "sha256": sha256(ROOT / "data/pilot-sample/queries.jsonl"),
                 "main": len(read_json_lines(arguments.data / "queries-main.jsonl")),
                 "filtered": len(read_json_lines(arguments.data / "queries-filtered.jsonl")),
             },

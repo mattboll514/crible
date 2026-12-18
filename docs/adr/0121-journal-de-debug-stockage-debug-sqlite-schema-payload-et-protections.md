@@ -20,7 +20,7 @@ Cet ADR traite le **stockage** : fichier, schéma, contenu et protections. L'**e
 
 `docs/02-architecture.md:60-62` place `debug.sqlite` à la racine du dossier de données, à côté d'`instance.json`, `analytics.sqlite` et `jobs.sqlite`. `docs/06-observabilite.md:5-11` oppose les deux composants : analytics toujours actifs, sans contenu, conservés 90 jours ; journal à la demande, avec la requête complète, conservé 7 jours ; les deux fichiers sont lus par un `admin`.
 
-`docs/06:80-85` fixe le contenu : `request_id`, horodatage, index et client ; la requête complète, texte et filtre ; le plan et les temps par étape ; le top 20 (clé et score de chaque branche) ; la génération et l'erreur éventuelle. `docs/06:88` donne la raison des protections : les requêtes de Legifacile peuvent être sensibles, donc le journal est désactivé par défaut, sa durée de vie est courte, et il n'est lisible que par un admin.
+`docs/06:80-85` fixe le contenu : `request_id`, horodatage, index et client ; la requête complète, texte et filtre ; le plan et les temps par étape ; le top 20 (clé et score de chaque branche) ; la génération et l'erreur éventuelle. `docs/06:88` donne la raison des protections : les requêtes du projet pilote peuvent être sensibles, donc le journal est désactivé par défaut, sa durée de vie est courte, et il n'est lisible que par un admin.
 
 `docs/05-api.md:76` déclare `GET /v1/debug/queries` avec le rôle `admin`, et `:270` dit que `debug` alimente le journal quand il est activé, l'écriture appartenant à JOURNAL-DE-DEBUG (ADR-0119, décision 13). `docs/07-stack-et-deploiement.md:89-92` fixe les trois clés de configuration et leurs défauts : `enabled = false`, `sample_rate = 0.0`, `ttl_days = 7`.
 

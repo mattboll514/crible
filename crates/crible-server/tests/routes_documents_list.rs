@@ -14,7 +14,7 @@
 //! | `a_removed_document_leaves_the_list` | the list follows the published generation |
 //! | `the_parameters_are_checked_before_any_read` | unknown parameter, `limit` outside 1 to 1 000, unknown index |
 //! | `every_role_reads_the_list` | role `read`, included by `write` and `admin` |
-//! | `a_method_a_path_does_not_serve_is_the_same_404_for_every_key` | ticket 04 of CSA-AI: no `403` for a route that does not exist |
+//! | `a_method_a_path_does_not_serve_is_the_same_404_for_every_key` | ticket 04 of the client project: no `403` for a route that does not exist |
 //!
 //! ```text
 //! cargo test -p crible-server --test routes_documents_list

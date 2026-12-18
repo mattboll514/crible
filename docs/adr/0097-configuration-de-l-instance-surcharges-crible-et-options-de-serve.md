@@ -44,7 +44,7 @@ Le raisonnement est celui d'ADR-0031 : une faute de frappe ne doit pas passer sa
 | `CRIBLE_CRASH_BATCH` | Identifiant du lot des tests de panne (même fichier) |
 | `CRIBLE_CRASH_INDEX` | Index des tests de panne (même fichier) |
 
-Toute autre variable `CRIBLE_*` inconnue est une faute et fait échouer le démarrage. Une variable de cette liste présente dans l'environnement du serveur est ignorée sans erreur. `CRIBLE_DEPOT`, cité par une note de `docs/suivi.md` (`CONSTITUER-ECHANTILLON-LEGIFACILE`), n'est lu par aucun script aujourd'hui : il n'est pas dans la liste.
+Toute autre variable `CRIBLE_*` inconnue est une faute et fait échouer le démarrage. Une variable de cette liste présente dans l'environnement du serveur est ignorée sans erreur. `CRIBLE_DEPOT`, cité par une note de `docs/suivi.md` (`CONSTITUER-ECHANTILLON-PILOTE`), n'est lu par aucun script aujourd'hui : il n'est pas dans la liste.
 
 **Commande et chemin du fichier.** `crible serve [--config <chemin>]`, chemin par défaut `/etc/crible/crible.toml`. Un fichier absent ou illisible fait échouer le démarrage, avec un code de sortie non nul : le serveur ne démarre jamais sur des valeurs par défaut implicites. Les chemins `data`, `models` et `exchange` viennent de la section `[paths]` ; ils ne sont pas déduits de l'emplacement du fichier, et il n'y a pas d'option de ligne de commande pour les remplacer.
 

@@ -106,14 +106,14 @@ Le harnais **n'ajoute aucune dépendance** : il utilise `crible.AsyncClient` et 
 
 - prérequis et build ;
 - configuration et clés ;
-- création des index de l'échantillon Legifacile (`data/legifacile-sample`, modèle ONNX réel) ;
+- création des index de l'échantillon pilote (`data/pilot-sample`, modèle ONNX réel) ;
 - le scénario J6 via Swagger UI (`/docs`, bouton « Authorize ») et via le client Python : attacher, chercher en simple et en multi-index, patcher, compacter, exporter ;
 - les commandes exactes ;
 - un renvoi à MES-16 pour INV-02 sous charge.
 
 `@jalon` rejoue la démonstration et la cite **sans la réécrire**.
 
-**Conséquences.** Le jalon J6 a une démonstration exécutable et vérifiable, distincte de la mesure. Coût : la démonstration dépend de l'échantillon Legifacile et de l'environnement ONNX (ADR-0032, ADR-0057).
+**Conséquences.** Le jalon J6 a une démonstration exécutable et vérifiable, distincte de la mesure. Coût : la démonstration dépend de l'échantillon pilote et de l'environnement ONNX (ADR-0032, ADR-0057).
 
 ### Décision 9 — un échec ne relâche pas le critère
 

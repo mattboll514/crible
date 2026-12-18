@@ -135,7 +135,7 @@
   - les exemples du doc sont valides contre le schéma.
 
 ### CLIENT-PYTHON-HTTP
-- **Objectif** : le client utilisé par le MCP de Legifacile.
+- **Objectif** : le client utilisé par le MCP du projet pilote.
 - **Dépend de** : PUBLIER-OPENAPI
 - **Livrables** :
   - `crible.Client(base_url, api_key)` : `search`, `search_multi`, `get_document`, `attach_batch`, `upsert_documents`, `patch_documents`, `job`, `wait` ;

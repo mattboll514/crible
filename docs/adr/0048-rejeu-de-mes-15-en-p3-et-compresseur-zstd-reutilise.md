@@ -22,7 +22,7 @@ MES-15 a mesuré le coût d'un commit de génération et proposé trois remèdes
 | `COMMIT` SQLite | 1,4 à 1,5 ms, constant | § 4 |
 | Relecture d'un `segment.json` | 12,8 à 15,2 µs par segment | § 4 |
 
-La conclusion du § 6 est nette : le commit est en O(N) et en O(S) ; à l'échelle de Legifacile, **c'est la matérialisation des iid vivants qui porte le coût** (0,9 ms à 10 k passages, 62,7 ms à 1 M, 517,8 ms à 8,58 M), et la **transaction est dominée par la compression zstd d'une trame par passage**, alors que les mêmes textes avec un contexte réutilisé coûtent environ six millisecondes.
+La conclusion du § 6 est nette : le commit est en O(N) et en O(S) ; à l'échelle du projet pilote, **c'est la matérialisation des iid vivants qui porte le coût** (0,9 ms à 10 k passages, 62,7 ms à 1 M, 517,8 ms à 8,58 M), et la **transaction est dominée par la compression zstd d'une trame par passage**, alors que les mêmes textes avec un contexte réutilisé coûtent environ six millisecondes.
 
 **Le budget.** Il n'existe aucune cible chiffrée pour MES-08 ni pour MES-15 dans `docs/08`. Le seul budget écrit est celui du client : un job d'attache avec `?wait=true` attend au plus `wait_timeout_ms`, 60 s par défaut (`docs/05`). Le commit mesuré en consomme 0,1 à 0,6 s, soit 0,2 à 1 % (§ 6). La contrainte réelle n'est donc pas ce délai, mais la durée pendant laquelle l'écrivain unique de l'index est sérialisé, et la durée d'un import complet, où la compression se paie une fois par passage.
 

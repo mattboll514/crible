@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Crible est générique, réutilisable dans plusieurs projets, et publiable. Il doit être appelé par des clients en Python (le MCP de Legifacile) et par la CLI.
+Crible est générique, réutilisable dans plusieurs projets, et publiable. Il doit être appelé par des clients en Python (le MCP du projet pilote) et par la CLI.
 
 ## Décision
 

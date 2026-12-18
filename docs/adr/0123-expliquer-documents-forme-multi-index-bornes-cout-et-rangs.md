@@ -37,7 +37,7 @@ Les ADR voisins bornent le reste. ADR-0041 fixe `exists` (« la ligne `documents
 
 **Écart de coût — la citation d'ADR-0109.** `docs/05:340` justifie le scan exact en citant ADR-0109, qui ne parle pas d'`exact_rank` ; la fiche impose ce rang sous toute stratégie (`P7:93`). Le coût doit donc être fixé ici, et la citation corrigée (`:4` de l'analyse).
 
-**Écart de critère — le cas « rang 70 / rang 2 ».** Ce cas vient de l'anecdote d'ADR-0008 `:10` et d'ADR-0001 `:26` (article 1240) ; aucun document de conception ni `tools/` ne le définit. Sur l'échantillon, MES-10 (`docs/mesures/MES-10-qualite-fusion.md:124-159`) mesure le **même** article à rang dense 1 et lexical 5 pour la variante V3 ; le cas dense 70 / lexical 2 n'y existe pas. Un test sur `data/legifacile-sample` serait un **sixième** test local hors de la liste fermée des cinq exclus (`docs/07:148-150`, ADR-0057, ADR-0062, ADR-0063, ADR-0085, ADR-0109) (`:11` de l'analyse).
+**Écart de critère — le cas « rang 70 / rang 2 ».** Ce cas vient de l'anecdote d'ADR-0008 `:10` et d'ADR-0001 `:26` (article 1240) ; aucun document de conception ni `tools/` ne le définit. Sur l'échantillon, MES-10 (`docs/mesures/MES-10-qualite-fusion.md:124-159`) mesure le **même** article à rang dense 1 et lexical 5 pour la variante V3 ; le cas dense 70 / lexical 2 n'y existe pas. Un test sur `data/pilot-sample` serait un **sixième** test local hors de la liste fermée des cinq exclus (`docs/07:148-150`, ADR-0057, ADR-0062, ADR-0063, ADR-0085, ADR-0109) (`:11` de l'analyse).
 
 **Points non couverts.** Multi-index (forme de la requête et de la réponse, `:2`) ; bornes (nombre d'ids, doublons, id vide, `:3`) ; échelle et définition des rangs dense exact, binaire, lexical et fusionné, et contenu de `grouped_under` (`:5`) ; contenu fermé de l'explication lexicale, à la place de l'`Explanation` tantivy brut (`:6`) ; forme d'`excluded_by` sous `$or` et `$not` (`:7`) ; interaction avec le journal et les analytics (`:8`) ; confidentialité (`:9`) ; CLI (`:10`).
 
@@ -182,7 +182,7 @@ Précisions :
 
 Précisions :
 
-- la fixture fixe les scores ou les textes pour que le rang dense exact vaille 70 et le rang lexical 2, sans dépendre du modèle ni de `data/legifacile-sample` ; elle tourne donc dans le job Rust, sans ONNX Runtime ;
+- la fixture fixe les scores ou les textes pour que le rang dense exact vaille 70 et le rang lexical 2, sans dépendre du modèle ni de `data/pilot-sample` ; elle tourne donc dans le job Rust, sans ONNX Runtime ;
 - le cas « rang 70 / rang 2 » n'existe pas sur l'échantillon : MES-10 mesure l'article 1240 à rang dense 1 et lexical 5 (variante V3), et le cas d'ADR-0008 vient de l'anecdote ;
 - ajouter un sixième test local exclu contredirait la liste fermée des cinq `--skip` de `docs/07:148-150` (ADR-0057, ADR-0062, ADR-0063, ADR-0085, ADR-0109) ;
 - les cinq cas de la fiche (`:97`) restent couverts par des tests unitaires ou d'intégration ordinaires, en CI.
@@ -239,7 +239,7 @@ Précisions :
 | Nommer dans `excluded_by` le nœud `$or` qui échoue | Un nœud combinatoire ne dit pas quelle feuille a exclu le document ; la fiche demande chaque clause évaluée séparément (`P7:92`) |
 | Écrire l'explication dans `debug.sqlite` ou les analytics | La liste du payload d'ADR-0121 est fermée et exclut `explain_ids` ; INV-13 interdit les termes et valeurs dans les analytics |
 | Ajouter `--explain` à la CLI | La fiche ne le demande pas ; ADR-0119, décision 12, a refusé `--debug` pour la même raison, et `COMMANDE-EVAL` porte l'outil de validation |
-| Prouver « rang 70 / rang 2 » sur `data/legifacile-sample` | L'échantillon ne présente pas ce cas (MES-10 : dense 1, lexical 5) et un test local exclu serait le sixième de la liste fermée de `docs/07:148-150` |
+| Prouver « rang 70 / rang 2 » sur `data/pilot-sample` | L'échantillon ne présente pas ce cas (MES-10 : dense 1, lexical 5) et un test local exclu serait le sixième de la liste fermée de `docs/07:148-150` |
 | Rouvrir ADR-0079 pour le départage `PassageKey::Ord` | Le départage textuel est déjà décidé (`:50`, `:117`) ; le rouvrir pour un diagnostic n'apporte rien |
 
 ## Complément du 2026-11-01 (relecture, tour 1)

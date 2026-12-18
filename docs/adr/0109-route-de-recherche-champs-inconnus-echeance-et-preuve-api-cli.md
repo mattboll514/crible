@@ -36,9 +36,9 @@ La question est plus large qu'un point de départ, parce qu'une recherche n'est 
 
 ### 4. La preuve « API = CLI »
 
-Le critère `docs/phases/P6:108` demande que « les résultats de l'API sont identiques à ceux de la CLI sur les requêtes de l'échantillon ». L'échantillon est `data/legifacile-sample` : 300 questions étiquetées dans `queries.jsonl`, jeu gitignoré qui dérive de la production (ADR-0032). La CI ne peut donc pas l'exécuter, et le critère n'aurait aucune preuve continue.
+Le critère `docs/phases/P6:108` demande que « les résultats de l'API sont identiques à ceux de la CLI sur les requêtes de l'échantillon ». L'échantillon est `data/pilot-sample` : 300 questions étiquetées dans `queries.jsonl`, jeu gitignoré qui dérive de la production (ADR-0032). La CI ne peut donc pas l'exécuter, et le critère n'aurait aucune preuve continue.
 
-Par ailleurs, la CI nommait, avant application de cet ADR, **quatre** tests locaux exclus un par un (`docs/07-stack-et-deploiement.md:147` et `:150`, `docs/08-invariants-et-tests.md:48`) : ils viennent d'ADR-0057, d'ADR-0062, d'ADR-0063 et d'ADR-0085. ADR-0062, décision 3, pose la règle : « Aucun autre test n'est exclu, et aucune règle générale d'exclusion n'est créée » (`docs/adr/0062-second-test-local-de-l-echantillon-legifacile-exclu-de-la-ci-par-son-nom.md:99`). ADR-0085 la reprend et prévoit ce cas : « si un cinquième test de l'échantillon apparaît, ne pas improviser : rouvrir cet ADR plutôt que d'ajouter une exclusion sans décision » (`docs/adr/0085-quatrieme-test-local-de-l-echantillon-legifacile-exclu-de-la-ci-par-son-nom.md:103`). Le cinquième test demandé par la fiche demande donc une décision : c'est l'ECART du verdict, et l'objet de la décision 3.
+Par ailleurs, la CI nommait, avant application de cet ADR, **quatre** tests locaux exclus un par un (`docs/07-stack-et-deploiement.md:147` et `:150`, `docs/08-invariants-et-tests.md:48`) : ils viennent d'ADR-0057, d'ADR-0062, d'ADR-0063 et d'ADR-0085. ADR-0062, décision 3, pose la règle : « Aucun autre test n'est exclu, et aucune règle générale d'exclusion n'est créée » (`docs/adr/0062-second-test-local-de-l-echantillon-pilote-exclu-de-la-ci-par-son-nom.md:99`). ADR-0085 la reprend et prévoit ce cas : « si un cinquième test de l'échantillon apparaît, ne pas improviser : rouvrir cet ADR plutôt que d'ajouter une exclusion sans décision » (`docs/adr/0085-quatrieme-test-local-de-l-echantillon-pilote-exclu-de-la-ci-par-son-nom.md:103`). Le cinquième test demandé par la fiche demande donc une décision : c'est l'ECART du verdict, et l'objet de la décision 3.
 
 ## Décision
 
@@ -59,7 +59,7 @@ L'authentification et le décodage du corps précèdent la prise du jeton, donc 
 
 **Décision 3 — la preuve « API = CLI ».**
 
-**(a) Un cinquième test local**, `#[ignore]`, nommé **`api_and_cli_return_the_same_results_on_the_legifacile_sample`** — nom à reprendre tel quel, comme les quatre autres. Sur `data/legifacile-sample`, pour **chaque question étiquetée** de `queries.jsonl` et pour les modes `dense`, `lexical` et `hybrid` à `k = 10`, il compare la réponse de la route et la sortie JSON de `crible search` (`--format json`, `crates/crible/src/commands.rs:855-875`) : mêmes clés, même ordre, mêmes scores **au bit près**, même `generation`, même `truncated_query`. `took_ms` et `request_id` sont hors de la comparaison : le premier est une durée par construction différente, le second n'existe que dans l'API (`docs/05:263-265`).
+**(a) Un cinquième test local**, `#[ignore]`, nommé **`api_and_cli_return_the_same_results_on_the_pilot_sample`** — nom à reprendre tel quel, comme les quatre autres. Sur `data/pilot-sample`, pour **chaque question étiquetée** de `queries.jsonl` et pour les modes `dense`, `lexical` et `hybrid` à `k = 10`, il compare la réponse de la route et la sortie JSON de `crible search` (`--format json`, `crates/crible/src/commands.rs:855-875`) : mêmes clés, même ordre, mêmes scores **au bit près**, même `generation`, même `truncated_query`. `took_ms` et `request_id` sont hors de la comparaison : le premier est une durée par construction différente, le second n'existe que dans l'API (`docs/05:263-265`).
 
 Le test demande ONNX Runtime et le vrai modèle. Il rejoint les quatre exclus par leur nom dans le job `rust-onnx`, qui porte alors **cinq** `--skip`. Il vit dans `crates/crible/tests/`, le seul paquet qui dépend à la fois de `crible-server` et de la CLI (`crates/crible/Cargo.toml`) ; il n'ajoute aucun crate (`docs/07`).
 
@@ -92,7 +92,7 @@ Ce qui n'est pas décidé ici :
   - les phrases qui comptent les tests exclus vieillissent encore une fois ; un ADR accepté n'est pas réécrit, et c'est celui-ci qui fait foi pour les cinq noms.
 - **À surveiller** :
   - `docs/07:147` décrit la cible à cinq `--skip` ; `ci.yml:140` en porte encore quatre tant que le test n'existe pas. La cinquième ligne doit être ajoutée **dans le même commit** que le test, sinon la documentation décrit autre chose que ce que la CI exécute ;
-  - le nom `api_and_cli_return_the_same_results_on_the_legifacile_sample` est un **contrat** : le renommer sans son `--skip` le ferait exécuter en CI, où `data/legifacile-sample` manque ;
+  - le nom `api_and_cli_return_the_same_results_on_the_pilot_sample` est un **contrat** : le renommer sans son `--skip` le ferait exécuter en CI, où `data/pilot-sample` manque ;
   - si (b) finit par demander ONNX Runtime alors qu'il a été placé dans le job Rust, c'est le test qui change de job, pas le job qui gagne ONNX ;
   - la part des `504` due à l'encodage : si elle domine, une échéance séparée pour l'encodage redevient une question, à trancher par un ADR ;
   - la fréquence des `400` pour `debug` en P6 : un client légitime qui en envoie dirait que P7 est à avancer, pas que la règle est à changer ;
@@ -126,7 +126,7 @@ Sont **non modifiés** : `.github/workflows/ci.yml` (la cinquième ligne `--skip
 | Réduire le critère à `synth-small` | La fiche nomme « les requêtes de l'échantillon » (`docs/phases/P6:108`) ; `synth-small` n'a ni questions étiquetées ni les structures de production. Réduire le critère serait un écart à la fiche, pas une simplification. |
 | Un test local seulement, sans preuve en CI | L'échantillon ne peut pas entrer en CI (ADR-0032) : le critère n'aurait aucune preuve continue, et une régression de l'égalité API/CLI ne serait vue qu'au passage local, ou jamais. |
 | Un test en CI seulement, sans le test local | Il ne prouverait l'égalité que sur un index construit par le test, pas sur les données réelles que la fiche cite ; la comparaison sur l'échantillon est ce que `@jalon` rejoue. |
-| Un motif commun d'exclusion pour les tests de l'échantillon | Déjà écarté par ADR-0062, ADR-0063 et ADR-0085 : `--skip` filtre par sous-chaîne, un tel motif exclurait aussi `inv_12_the_legifacile_sample_test_fails_without_its_prerequisites` et ferait un saut silencieux (`docs/08:43`, `:48`). |
+| Un motif commun d'exclusion pour les tests de l'échantillon | Déjà écarté par ADR-0062, ADR-0063 et ADR-0085 : `--skip` filtre par sous-chaîne, un tel motif exclurait aussi `inv_12_the_pilot_sample_test_fails_without_its_prerequisites` et ferait un saut silencieux (`docs/08:43`, `:48`). |
 
 ## Complément du 2026-10-30 (relecture de ROUTE-RECHERCHE)
 
@@ -221,6 +221,6 @@ Le **code et les tests** ne sont pas dans `ROUTE-RECHERCHE` : ils sont **report�
 - `docs/08-invariants-et-tests.md:43` (`#[ignore]` seul mécanisme de saut, échec franc sans prérequis), `:48` (exclusion nommée un par un).
 - `docs/04-donnees-et-ingestion.md:119` — modèle `kind: "external"` : pas d'encodeur, pas de recette, `vector` obligatoire par requête.
 - `crates/crible/src/commands.rs:662-688` (`query_inputs` : refus de `--vector-file` avec un mode qui exécute la branche lexicale, `hybrid` compris) ; `:721-732` (commentaire de `crible search`, « `took_ms` is the total, from the entry of the command »), `:843` (`started.elapsed()`), `:855-875` (forme JSON de la réponse de la CLI) ; `crates/crible/Cargo.toml` (dépendances vers `crible-server` et la CLI) ; `crates/crible-server/Cargo.toml` (pas de client HTTP en dépendance).
-- `data/legifacile-sample/queries.jsonl` — 300 questions étiquetées, jeu local (ADR-0032, ADR-0062).
+- `data/pilot-sample/queries.jsonl` — 300 questions étiquetées, jeu local (ADR-0032, ADR-0062).
 - ADR-0031 (clé inconnue d'un `PATCH`, `invalid_request` nommant le chemin) ; ADR-0051 (cache des requêtes) ; ADR-0057 (ONNX Runtime et vrai modèle en CI, modèle de test) ; ADR-0062 (second `--skip` explicite, décision 3 : aucun autre test exclu) ; ADR-0063 (troisième `--skip`) ; ADR-0074 (planification de la stratégie dense) ; ADR-0075 (regroupement) ; ADR-0085 (quatrième `--skip`, note de renvoi) ; ADR-0090 (`alpha` et fusion `relative_score`) ; ADR-0100 (clés d'API) ; ADR-0101 (corps d'erreur) ; ADR-0102 (limites, échéance, jeton) ; ADR-0108 (forme des décisions de la même série).
 - Verdicts de `@architecte` du 2026-10-29 sur la fiche `ROUTE-RECHERCHE` : deux `NON-COUVERT` (champ inconnu du corps de recherche, `debug`/`explain_ids` en P6 ; périmètre de `timeout_ms` et du jeton) et un `ECART` (critère « API = CLI » et cinquième test local).

@@ -3,14 +3,14 @@
 - **Statut** : Accepté (décision du propriétaire le 2026-11-11)
 - **Date** : 2026-11-11
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, tâche `T14-IDENTIFIANTS-NUS-LEXICAL` (v1.1), sur la base du verdict de `@architecte` du 2026-11-11 et du ticket 14 de Legifacile
+- **Proposé par** : agent `@greffier`, tâche `T14-IDENTIFIANTS-NUS-LEXICAL` (v1.1), sur la base du verdict de `@architecte` du 2026-11-11 et du ticket 14 du projet pilote
 - **Remplace** : ADR-0094, en reprenant telle quelle sa décision sur les élisions (V1 écartée, effet nul mesuré)
 
 ## Contexte
 
 ### Le ticket et son critère
 
-Le ticket 14 de Legifacile (`../legifacile/tickets-crible/14-identifiants-nus-en-lexical.md`) porte sur Crible 1.0.0 et sur des mesures du 2026-11-10 faites en production et lues par `explain_ids`. Son critère d'acceptation est unique et mesurable : **`10-13.625` envoyé en `lexical` sur l'index `decisions` rend `JURITEXT000023607955` dans le top 3**. C'est ce critère qui lève la régression déclarée par l'ADR-0037 **de Legifacile**, dont la décision 4 a été confirmée par le propriétaire le 2026-11-11 : la recherche plein texte de Legifacile ne repose plus que sur le lexical de Crible.
+Le ticket 14 du projet pilote (`../pilote/tickets-crible/14-identifiants-nus-en-lexical.md`) porte sur Crible 1.0.0 et sur des mesures du 2026-11-10 faites en production et lues par `explain_ids`. Son critère d'acceptation est unique et mesurable : **`10-13.625` envoyé en `lexical` sur l'index `decisions` rend `JURITEXT000023607955` dans le top 3**. C'est ce critère qui lève la régression déclarée par l'ADR-0037 **du projet pilote**, dont la décision 4 a été confirmée par le propriétaire le 2026-11-11 : la recherche plein texte du projet pilote ne repose plus que sur le lexical de Crible.
 
 La cause est le découpage. La chaîne d'ADR-0086 commence par `SimpleTokenizer`, qui coupe sur tout caractère non alphanumérique (`crates/crible-store/src/lexical/analyzer.rs:60-66`). `10-13.625` devient donc les trois jetons `10`, `13` et `625`, trois nombres très fréquents : le document est trouvé, mais au rang lexical 234 et au rang hybride 468. `81-70.489` subit le même découpage et sort au rang 9, ce qui ne contredit pas le constat : cette décision est courte. Le NOR `SANP0422530D` est déjà un jeton unique et sort au rang 2. Ce n'est donc pas l'identifiant qui coûte, c'est la ponctuation.
 
@@ -68,11 +68,11 @@ La mesure est le **rejeu de Q-04** qu'ADR-0094 prévoyait et qui n'a pas eu lieu
 
 Deux raisons de refuser la réplique, toutes deux écrites. MES-11 réserve 6 dit que la réplique a son propre tokenizer et son propre filtre, et que la fusion y est recalculée (`docs/mesures/MES-11-analyse-francaise.md:130`) ; sa réserve finale dit qu'un gain mesuré en réplique ne vaut qu'après modification de l'analyseur (`:117`). Et le critère est un **rang absolu** sur l'index `decisions` complet : un échantillon de 258 071 passages a d'autres statistiques de termes, donc un autre `idf`, donc un autre classement, et ne peut pas prouver un top 3 sur 3 589 776 passages.
 
-L'échantillon est donc écarté pour les rangs. L'import est **natif**, par la même voie que la campagne P10, `POST /v1/indexes/{index}/batches?wait=true` (`docs/mesures/import-legifacile-2026-11-06.md:171-175`), depuis les six lots assemblés de `data/legifacile-full/`.
+L'échantillon est donc écarté pour les rangs. L'import est **natif**, par la même voie que la campagne P10, `POST /v1/indexes/{index}/batches?wait=true` (`docs/mesures/import-pilote-2026-11-06.md:171-175`), depuis les six lots assemblés de `data/pilot-full/`.
 
 ### Données, espace et durées attendues
 
-Les six index complets s'importent depuis `data/legifacile-full/` : environ **25 Go** d'index attachés, plus environ **4 Go** d'espace de travail temporaire à l'attache de `decisions`, libérés à l'arrêt (`docs/mesures/import-legifacile-2026-11-06.md:229-236`, `:248-255`). Somme des durées d'attache mesurées en P10 : environ 2 000 s de jobs, soit **45 min à 1 h** pour une passe complète, modèle et démarrage compris (`:177-184`).
+Les six index complets s'importent depuis `data/pilot-full/` : environ **25 Go** d'index attachés, plus environ **4 Go** d'espace de travail temporaire à l'attache de `decisions`, libérés à l'arrêt (`docs/mesures/import-pilote-2026-11-06.md:229-236`, `:248-255`). Somme des durées d'attache mesurées en P10 : environ 2 000 s de jobs, soit **45 min à 1 h** pour une passe complète, modèle et démarrage compris (`:177-184`).
 
 Les rangs se mesurent sur les index qui les portent : `decisions` complet (critère du ticket), `articles` complet (formes d'article), `sarde` complet (NOR). `titres` ne sert pas aux rangs, puisque le gabarit `titre_seul` n'y met pas le numéro dans le texte et que la piste 1 ne peut rien y faire ; il sert aux durées et aux tailles. Les durées de reconstruction lexicale et les tailles de `lexical/` se mesurent **sur les six**, sans extrapolation : c'est un chiffre qui entrera dans la note de version, et ADR-0143 exige des durées **mesurées par index** (`:94`).
 
@@ -82,7 +82,7 @@ Les rangs du ticket, mesurés en production le 2026-11-10 (234, 79, 183, 9), ne 
 
 ### Questions
 
-Les **97 questions** du jeu de référence versionné de `docs/legifacile/reference/` sont **inchangées** : c'est la référence de la montée, et la modifier invaliderait la comparaison (ADR-0138, ADR-0143 `:108`). Deux d'entre elles portent déjà un pourvoi dans un texte long (`decisions.jsonl:40` pour `81-70.489`, `:43` pour `10-13.625`).
+Les **97 questions** du jeu de référence versionné de `docs/pilote/reference/` sont **inchangées** : c'est la référence de la montée, et la modifier invaliderait la comparaison (ADR-0138, ADR-0143 `:108`). Deux d'entre elles portent déjà un pourvoi dans un texte long (`decisions.jsonl:40` pour `81-70.489`, `:43` pour `10-13.625`).
 
 S'y ajoute un **complément déclaré** de questions à identifiant nu, **hors des 97** et compté à part, sur le modèle du complément déclaré de MES-11 (`docs/mesures/MES-11-analyse-francaise.md:24`) :
 
@@ -102,7 +102,7 @@ Sont rapportés aussi, **sans être bloquants** : le rang hybride de l'attendu d
 
 ### Résultats
 
-**La campagne.** Six index complets réimportés depuis `data/legifacile-full/`, soit 9 600 105 passages et 0 mort, avec des comptes égaux à ceux de la campagne d'import du 2026-11-06. La machine est celle du développement, **en natif** et non en conteneur. Une passe `"none"` (réglage absent, vérifié : la clé est absente des six `index.json`), puis une passe `"v1"`. Toutes les valeurs ci-dessous sont celles du rapport de mesure, sans arrondi nouveau.
+**La campagne.** Six index complets réimportés depuis `data/pilot-full/`, soit 9 600 105 passages et 0 mort, avec des comptes égaux à ceux de la campagne d'import du 2026-11-06. La machine est celle du développement, **en natif** et non en conteneur. Une passe `"none"` (réglage absent, vérifié : la clé est absente des six `index.json`), puis une passe `"v1"`. Toutes les valeurs ci-dessous sont celles du rapport de mesure, sans arrondi nouveau.
 
 #### Les rangs du complément déclaré
 
@@ -356,10 +356,10 @@ Aucun de ces documents n'est modifié avant l'acceptation.
 
 ## Références
 
-- Ticket : `../legifacile/tickets-crible/14-identifiants-nus-en-lexical.md` (critère d'acceptation, constat, « Quel champ porte quel identifiant », pistes 1 à 4, données). Ses ADR non qualifiés sont ceux de Legifacile : ADR-0037 de Legifacile (décisions 3 et 4, filtre `num` et régression du pourvoi nu).
+- Ticket : `../pilote/tickets-crible/14-identifiants-nus-en-lexical.md` (critère d'acceptation, constat, « Quel champ porte quel identifiant », pistes 1 à 4, données). Ses ADR non qualifiés sont ceux du projet pilote : ADR-0037 du projet pilote (décisions 3 et 4, filtre `num` et régression du pourvoi nu).
 - Verdict de `@architecte` du 2026-11-11, questions 1 à 7 (piste retenue, spécification S1 à S7, réglage, empreinte, invariants), et son complément du même jour : A, données de mesure, qui corrige la question 5 du premier verdict ; B, matérialisation de la clé. Non versionnés, cités par la tâche `T14-IDENTIFIANTS-NUS-LEXICAL`.
 - Suivi : `docs/suivi.md:175` (ligne `T14`, classe « reconstruction ou migration »), `:642-651` (travail en amont, mesure avant décision, ADR du ticket), `:639` et `:649` (l'empreinte d'ADR-0106 à trancher).
-- Mesures : `docs/mesures/MES-11-identifiants-2026-11-11.md` (campagne du 2026-11-11 : rangs du complément `:103-110`, ancrage de la passe 1.0 `:116-120`, fréquences documentaires `:128-135`, forme citée `:137-146`, 97 questions `:152-167`, budget `:180-212`, passages retokenisés `:216-224`, écarts `:274-301`, réserves `:303-330`) et son JSON `docs/mesures/MES-11-identifiants-2026-11-11.json` ; `docs/mesures/MES-11-analyse-francaise.md:38` (V2), `:80-87` (passages retokenisés), `:94` et `:100` (rangs et contrôle négatif), `:117` et `:130` (réplique et réserves), `:24` (complément déclaré) ; `docs/mesures/import-legifacile-2026-11-06.md:171-175` (attache par l'API), `:177-184` (durées), `:229-236` et `:248-255` (tailles et espace).
+- Mesures : `docs/mesures/MES-11-identifiants-2026-11-11.md` (campagne du 2026-11-11 : rangs du complément `:103-110`, ancrage de la passe 1.0 `:116-120`, fréquences documentaires `:128-135`, forme citée `:137-146`, 97 questions `:152-167`, budget `:180-212`, passages retokenisés `:216-224`, écarts `:274-301`, réserves `:303-330`) et son JSON `docs/mesures/MES-11-identifiants-2026-11-11.json` ; `docs/mesures/MES-11-analyse-francaise.md:38` (V2), `:80-87` (passages retokenisés), `:94` et `:100` (rangs et contrôle négatif), `:117` et `:130` (réplique et réserves), `:24` (complément déclaré) ; `docs/mesures/import-pilote-2026-11-06.md:171-175` (attache par l'API), `:177-184` (durées), `:229-236` et `:248-255` (tailles et espace).
 - Conception : `docs/03-recherche.md:83` (texte indexé), `:84-91` (chaîne d'analyse, positions, requête en OU), `:96` (reconstruction) ; `docs/04-donnees-et-ingestion.md:49` et `:55` (réglages modifiables et job), `:360` (restauration, `index.json` identique) ; `docs/05-api.md:86`, `:104`, `:137` (configuration rendue, `PATCH`, job) ; `docs/02-architecture.md:69` (`index.json` sans `format_version`), `:218` (restauration) ; `docs/08-invariants-et-tests.md:12`, `:13`, `:17`, `:23`, `:24` (INV-04, INV-05, INV-09, INV-15, INV-16).
 - ADR : ADR-0020 (texte BM25 égal à l'entrée encodeur), ADR-0031 (clé inconnue refusée), ADR-0065 (instantané, `index.json` identique), ADR-0086 (chaîne d'analyse, domaine de `lexical.language`, `:68` ce qu'il ne tranche pas), ADR-0087 (ouverture en lecture seule), ADR-0088 (charge utile, état indécidable), ADR-0092 (protocole de MES-11, décisions 5 et 6), ADR-0094 (analyseur inchangé, **remplacé par le présent ADR**), ADR-0105 (job de `PATCH`), ADR-0106 (empreinte de la chaîne, décisions 1 à 3, alternative `:79`), ADR-0123 (`explain_ids`), ADR-0142 (durées de reconstruction acceptées), ADR-0143 (politique de version, décisions 1 à 4 et 7).
 - Code : `crates/crible-store/src/lexical/analyzer.rs:60-66` (chaîne) et `:106` (helper `tokens` des tests) ; `crates/crible-store/src/lexical/mod.rs:37-40` (charge utile d'un dérivé), `:96` (`TOKENIZER_NAME`), `:145` (`AnalysisChain`), `:396` et `:509-527` (`OtherChain` et comparaison), `:835` (`PAYLOAD_VERSION`), `:842-850` (`payload`), `:873-880` (contrôle de version) ; `crates/crible-search/src/lexical.rs:475-481` (OU de termes) ; `crates/crible-core/src/config.rs:475-483` (`LexicalConfig::from_value`), `:696-703` (`to_value`), `:742` (`materialised_json`) ; `crates/crible-server/src/state.rs:883-885` (création par l'API), `:1082-1092` (lecture d'`index.json`) ; `crates/crible-server/src/lifecycle.rs:376-385` (échec de démarrage) ; `crates/crible-store/src/snapshot.rs:692-733` (comparaison d'`index.json`) et `:737` (`first_difference`).

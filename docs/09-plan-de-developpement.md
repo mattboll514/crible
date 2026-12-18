@@ -69,7 +69,7 @@ Les sous-agents ne s'appellent pas entre eux : c'est l'orchestrateur qui enchaî
 |---|---|---|---|
 | P0 | `phases/P0-fondations.md` | Workspace, CI, types de base, config d'index, format de lot, référence pgvector | **J0** : CI verte ; configs et manifestes validés par des tests ; MES-00 consignée ; cibles fixées |
 | P1 | `phases/P1-stockage-et-recherche-exacte.md` | Écrire des lots en Python, les attacher, filtrer, chercher en exact (vecteur fourni) | **J1** : sur `synth-small`, la CLI crée un index, attache des lots, filtre et cherche ; résultats identiques à la référence numpy ; INV-07 et INV-10 verts |
-| P2 | `phases/P2-encodeur-et-recette.md` | Modèle ONNX, encodage des requêtes, recette, longueurs, mode en ligne, échantillon Legifacile | **J2** : recherche par texte sur l'échantillon Legifacile ; recette qui refuse un lot corrompu ; MES-04 et MES-05 |
+| P2 | `phases/P2-encodeur-et-recette.md` | Modèle ONNX, encodage des requêtes, recette, longueurs, mode en ligne, échantillon pilote | **J2** : recherche par texte sur l'échantillon pilote ; recette qui refuse un lot corrompu ; MES-04 et MES-05 |
 | P3 | `phases/P3-cycle-de-vie.md` | Métadonnées, compaction, export, instantanés, reprise après panne | **J3** : trois lots quotidiens, compaction, aller-retour par export, arrêt brutal et reprise ; INV-03, 04, 08, 09, 14 verts |
 | P4 | `phases/P4-recherche-rapide.md` | Codes binaires, SIMD, scan du pool, rescoring, stratégie, regroupement | **J4** : MES-01 (fidélité ≥ cible), MES-02, MES-03, MES-09 ; N par défaut choisi (5000, ADR-0078) |
 | P5 | `phases/P5-lexical-et-hybride.md` | tantivy, analyse française, BM25 dans le pool, fusion | **J5** : hybride sur l'échantillon (cas « article 1240 ») ; MES-06, 10, 11 ; fusion par défaut choisie |
@@ -77,14 +77,14 @@ Les sous-agents ne s'appellent pas entre eux : c'est l'orchestrateur qui enchaî
 | P7 | `phases/P7-observabilite.md` | Analytics, journal, debug, explain, stats, éval | **J7** : `crible eval` produit un rapport ; `explain_ids` explique un document absent ; INV-13 et INV-17 verts |
 | P8 | `phases/P8-docker-et-deploiement.md` | Image multi-arch, volumes, arrêt propre, compose, mesures en conteneur sur la machine de développement | **J8** : l'image tourne sur la machine de développement (arm64) et se construit en amd64 ; MES-02, MES-05 et MES-09 refaites en conteneur, à titre indicatif ; arrêt propre vérifié (`VERIFIER-ARRET-PROPRE`) |
 | P9 | `phases/P9-tableau-de-bord.md` | **Reportée après J10 (ADR-0136), hors de la v1** ; fiches à réécrire à la reprise. Tableau de bord visuel en lecture seule, intégré à `crible serve` sous `/ui` : parcourir les données, tester une recherche, voir les analytics ; HTML/CSS/JS sans framework ni build, sans dépendance nouvelle (ADR-0130, dont l'application est suspendue) | **J9** : après J10. `/ui` servi sans clé avec la CSP et sans hôte externe ; clé `read` pour parcourir index et documents et pour le bac à sable (`dense`, `lexical`, `hybride`, mono et multi-index, `debug` et `explain`) ; analytics avec `admin`, message explicite avec `read` ; aucun id interne à l'écran ni dans le DOM ; `cargo build` suffit, CI sans étape nouvelle (ADR-0130, décision 13 ; critères à réécrire avec le contenu à la reprise) |
-| P10 | `phases/P10-validation-a-l-echelle-reelle.md` | Six index Legifacile, export de migration, import complet, jeu de référence, comparaison avec pgvector, mesure sur le Mac mini, bilan | **J10** : critères de la décision 7 d'ADR-0129. **J10 est la fin de la v1, pas la fin du plan** : P9 et J9 viennent après (ADR-0136) |
+| P10 | `phases/P10-validation-a-l-echelle-reelle.md` | Six index du projet pilote, export de migration, import complet, jeu de référence, comparaison avec pgvector, mesure sur le Mac mini, bilan | **J10** : critères de la décision 7 d'ADR-0129. **J10 est la fin de la v1, pas la fin du plan** : P9 et J9 viennent après (ADR-0136) |
 
 ## Dépendances entre phases
 
 ```
 P0 → P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 → P10 → P9
-              ├── l'échantillon Legifacile (P2) sert à P4, P5 et P7
-              └── le jeu de référence de P10 sert au projet Legifacile (nouveau dépôt)
+              ├── l'échantillon pilote (P2) sert à P4, P5 et P7
+              └── le jeu de référence de P10 sert au projet pilote (nouveau dépôt)
 ```
 
 L'ordre reste strictement séquentiel, pour garder une seule phase ouverte à la fois. **Depuis ADR-0136, la validation à l'échelle réelle (P10) passe avant le tableau de bord (P9)** : P10 dépend du jalon J8, et P9 est reportée après J10. ADR-0129 décidait l'inverse (P9 avant P10) ; c'est cette conclusion qui tombe, pas la règle « une seule phase ouverte ».

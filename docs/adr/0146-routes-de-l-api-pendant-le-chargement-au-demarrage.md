@@ -3,14 +3,14 @@
 - **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-11-11, confirmé par le propriétaire le 2026-11-11)
 - **Date** : 2026-11-11
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, tâche `T06-LISTE-INDEX-AU-DEMARRAGE` (v1.1), sur la base du verdict de `@architecte` du 2026-11-11 et du ticket 06 du projet Legifacile
+- **Proposé par** : agent `@greffier`, tâche `T06-LISTE-INDEX-AU-DEMARRAGE` (v1.1), sur la base du verdict de `@architecte` du 2026-11-11 et du ticket 06 du projet pilote
 - **Remplace** : — (complète ADR-0099 et ADR-0105 sans modifier leur corps)
 
 ## Contexte
 
 ### Le ticket et ce qu'il constate
 
-Le ticket 06 de Legifacile (`../legifacile/tickets-crible/06-demarrage-index-vides.md`) rapporte un fait mesuré sur l'image 1.0.0 : pendant la reprise, `/health` rend `200`, `/ready` rend `503`, et `GET /v1/indexes` rend `200 {"indexes":[]}`. Un client qui ne consulte que cette route conclut à une base vide, puis peut relancer une création, une attache ou une alerte.
+Le ticket 06 du projet pilote (`../pilote/tickets-crible/06-demarrage-index-vides.md`) rapporte un fait mesuré sur l'image 1.0.0 : pendant la reprise, `/health` rend `200`, `/ready` rend `503`, et `GET /v1/indexes` rend `200 {"indexes":[]}`. Un client qui ne consulte que cette route conclut à une base vide, puis peut relancer une création, une attache ou une alerte.
 
 **Le serveur se lie au port avant le chargement**, et c'est décidé : ADR-0099 ouvre le service sur `/health` dès la liaison, pendant que les modèles se chargent et que chaque index s'ouvre en écriture avec sa reprise (`docs/02-architecture.md:144-159`). `/ready` reste `503` jusqu'à la publication du dernier instantané. La fenêtre entre la liaison et cette publication est donc normale, et elle peut durer : la reprise d'un index reconstruit le lexical et les `codes.bin` manquants (ADR-0088, ADR-0069, ADR-0142).
 
@@ -163,7 +163,7 @@ C'est ce cas qui borne le correctif : la modification ne change que l'état « p
 
 ## Références
 
-- Ticket : `../legifacile/tickets-crible/06-demarrage-index-vides.md` (lecture seule, projet Legifacile).
+- Ticket : `../pilote/tickets-crible/06-demarrage-index-vides.md` (lecture seule, projet pilote).
 - Suivi : `docs/suivi.md:167` (`T06-LISTE-INDEX-AU-DEMARRAGE`, classe « correction de comportement »), `:616` et `:629` (ordre de traitement de la v1.1), `:618-638` (audit et décisions attendues de la v1.1).
 - Conception : `docs/05-api.md:35` (corps d'erreur commun), `:38-52` (liste close des codes), `:50` (`overloaded`), `:56-78` (tableau des routes, référence d'ADR-0111), `:77` (`/health`, `/ready`), `:398` (ordre des validations d'ADR-0110) ; `docs/02-architecture.md:144-159` (reprise au démarrage), `:173` (registre d'index mutable).
 - ADR : ADR-0069 (`codes.bin` reconstruits à l'ouverture), ADR-0087 (décision 3, `overloaded` pour une ressource momentanément indisponible), ADR-0098 (`x-request-id`), ADR-0099 (liaison au port d'abord, `/health`, `/ready`, instance sans index prête), ADR-0100 (authentification avant la route), ADR-0101 (corps d'erreur, `details: {}`), ADR-0103 (décision 9, `Retry-After: 1` au rendu, décision 5, table des jobs ouverte au chargement), ADR-0104 (drainage d'arrêt, lectures continues), ADR-0105 (décisions 1 et 2, registre mutable et création synchrone), ADR-0110 (ordre des validations), ADR-0111 (spécification OpenAPI), ADR-0112 (client Python, `OverloadedError`), ADR-0118 (analytics ouvertes au chargement), ADR-0122 (journal de debug, `enabled: false`), ADR-0142 (durées de reconstruction lexicale), ADR-0143 (décision 1, correction de comportement ; décision 4, note de version).

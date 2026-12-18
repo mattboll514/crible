@@ -13,7 +13,7 @@ La fiche de `MESURER-PARITE-ENCODEUR` demande deux choses avant le jalon J2 : «
 
 ### Ce que MES-04 mesure
 
-Sur 300 requêtes réelles de Legifacile, avec le `QueryEncoder` du moteur (prompt `query: `, aucune troncature) :
+Sur 300 requêtes réelles du projet pilote, avec le `QueryEncoder` du moteur (prompt `query: `, aucune troncature) :
 
 | Comparaison | Cosinus minimum | Médiane | Moyenne |
 |---|---:|---:|---:|

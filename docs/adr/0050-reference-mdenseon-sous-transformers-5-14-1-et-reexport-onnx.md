@@ -3,18 +3,18 @@
 - **Statut** : Accepté (décision du propriétaire le 2026-10-23)
 - **Date** : 2026-10-23 (proposition et acceptation)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent greffier, sur demande du propriétaire. Origine : `QUESTION-CONCEPTION` remontée par `@dev` pendant la tâche `CONSTITUER-ECHANTILLON-LEGIFACILE` (phase P2). Verdict de `@architecte` : **NON-COUVERT** par `docs/04` et les ADR acceptés ; les options « abaisser le seuil » et « accepter par exception » sont des **ECART** à `docs/04` et à INV-12.
+- **Proposé par** : agent greffier, sur demande du propriétaire. Origine : `QUESTION-CONCEPTION` remontée par `@dev` pendant la tâche `CONSTITUER-ECHANTILLON-PILOTE` (phase P2). Verdict de `@architecte` : **NON-COUVERT** par `docs/04` et les ADR acceptés ; les options « abaisser le seuil » et « accepter par exception » sont des **ECART** à `docs/04` et à INV-12.
 - **Remplace** : ADR-0049 (seulement la liste des paquets du groupe `export` de `tools/`, voir point 3)
 
 ## Contexte
 
 ### Ce que produisent les vecteurs de production
 
-Les vecteurs de production de Legifacile viennent de `lightonai/mDenseOn`, révision `a5fdb000f7a21da96c3bddde3a782ef777316df3`, avec le prompt `document: `, exécutés sous **transformers 5.14.1**. Un ré-encodage PyTorch sous cette même version retrouve ces vecteurs à un cosinus de **0,999996 à 0,999999**. Autrement dit, la référence est connue, elle est reproductible, et elle est fixée par la version de `transformers` employée.
+Les vecteurs de production du projet pilote viennent de `lightonai/mDenseOn`, révision `a5fdb000f7a21da96c3bddde3a782ef777316df3`, avec le prompt `document: `, exécutés sous **transformers 5.14.1**. Un ré-encodage PyTorch sous cette même version retrouve ces vecteurs à un cosinus de **0,999996 à 0,999999**. Autrement dit, la référence est connue, elle est reproductible, et elle est fixée par la version de `transformers` employée.
 
 ### Ce que produit l'ONNX de Crible
 
-`EXPORTER-MODELE-ONNX` (`tools/export_onnx.py`, commit `1669ee5`) a produit l'ONNX fp32 sous **transformers 4.57.6**, plafond imposé par `optimum-onnx`. Mesure faite sur l'échantillon réel, dans `data/legifacile-sample/README.md` (gitignoré), section « Limite connue » :
+`EXPORTER-MODELE-ONNX` (`tools/export_onnx.py`, commit `1669ee5`) a produit l'ONNX fp32 sous **transformers 4.57.6**, plafond imposé par `optimum-onnx`. Mesure faite sur l'échantillon réel, dans `data/pilot-sample/README.md` (gitignoré), section « Limite connue » :
 
 > l'ONNX fp32 exporté par `EXPORTER-MODELE-ONNX` (transformers 4.57.6) ne les retrouve qu'à 0,983–0,990 **avec** prompt (0,708–0,768 sans prompt) sur 10 passages par corpus.
 
@@ -24,13 +24,13 @@ Le critère de parité écrit dans la fiche d'`EXPORTER-MODELE-ONNX` (cosinus Py
 
 Fait vérifié par l'orchestrateur sur PyPI le 2026-10-23 : la dernière version d'`optimum-onnx` est la **0.1.0** (publiée le 2025-12-23), qui exige `transformers>=4.36,<4.58.0`. Aucune version publiée ne permet `transformers` 5. Le groupe `export` de `tools/` est donc bloqué sous 4.57.6 tant qu'`optimum` reste dans la chaîne.
 
-### Pourquoi Legifacile a déjà rencontré cet écart
+### Pourquoi le projet pilote a déjà rencontré cet écart
 
-Legifacile a heurté le même problème et l'a tranché : la version de `transformers` est entrée dans l'empreinte de définition de son corpus (`legifacile-sandbox/docs/MDENSEON.md`, début et §5), après un refus de recette à un cosinus de 0,988. `docs/04` cite déjà ce précédent : « la recette de Legifacile, qui a déjà détecté un écart de version de transformers (cosinus 0,988) ». Crible n'a pas le même besoin : sa recette re-mesure **chaque lot** au moment de l'attache (contrôle 9), alors que Legifacile encode 8,58 M passages une fois puis les réconcilie. C'est ce qui permet à Crible de fonder son garde-fou sur une mesure plutôt que sur un identifiant.
+Le projet pilote a heurté le même problème et l'a tranché : la version de `transformers` est entrée dans l'empreinte de définition de son corpus (`pilot-sandbox/docs/MDENSEON.md`, début et §5), après un refus de recette à un cosinus de 0,988. `docs/04` cite déjà ce précédent : « la recette du projet pilote, qui a déjà détecté un écart de version de transformers (cosinus 0,988) ». Crible n'a pas le même besoin : sa recette re-mesure **chaque lot** au moment de l'attache (contrôle 9), alors que le projet pilote encode 8,58 M passages une fois puis les réconcilie. C'est ce qui permet à Crible de fonder son garde-fou sur une mesure plutôt que sur un identifiant.
 
 ### Ce qui casse si rien ne change
 
-- **La recette refuserait un lot correct.** Le contrôle 9 (`docs/04`, `acceptance_min_cosine: 0.999`, INV-12) ré-encode 200 passages en ONNX fp32, avec `prompt_document`, et compare aux vecteurs du lot. Un minimum de 0,983 à 0,990 est sous le seuil : `422 acceptance_failed`. Or la fiche `RECETTE-IMPORT` exige d'accepter ce lot, qui est le lot de référence de l'échantillon Legifacile. J2 devient inatteignable.
+- **La recette refuserait un lot correct.** Le contrôle 9 (`docs/04`, `acceptance_min_cosine: 0.999`, INV-12) ré-encode 200 passages en ONNX fp32, avec `prompt_document`, et compare aux vecteurs du lot. Un minimum de 0,983 à 0,990 est sous le seuil : `422 acceptance_failed`. Or la fiche `RECETTE-IMPORT` exige d'accepter ce lot, qui est le lot de référence de l'échantillon pilote. J2 devient inatteignable.
 - **Les requêtes ne seraient pas dans l'espace des documents.** Crible encoderait `query: …` avec un modèle qui diffère de celui des documents d'environ 0,988 de cosinus. Cela touche `ENCODER-REQUETES`, MES-04 et le rappel de toute la recherche dense.
 
 Le coût de correction est aujourd'hui nul en données : **aucun index n'existe encore**, aucun vecteur n'a été encodé par Crible.
@@ -51,10 +51,10 @@ Le coût de correction est aujourd'hui nul en données : **aucun index n'existe 
 
 4. **Le critère de fidélité de l'export est resserré à deux conditions, toutes deux obligatoires.**
    - **(i) Parité PyTorch-ONNX** : PyTorch sous transformers 5.14.1 contre ONNX fp32, cosinus ≥ 0,9999 sur les 100 textes de parité existants. Ce critère reste celui de la fiche `EXPORTER-MODELE-ONNX` ; il contrôle la qualité de la conversion, pas la fidélité au modèle de production.
-   - **(ii) Fidélité au modèle de production** : cosinus entre l'ONNX fp32, avec prompt de document, et les **vecteurs de production** de l'échantillon `data/legifacile-sample/`, ≥ **0,999** — le seuil de recette lui-même. Sur un tirage **déterministe** de 100 passages par structure, soit **600 passages**. C'est le critère qui n'existait pas et qui aurait détecté l'écart de 0,983–0,990.
+   - **(ii) Fidélité au modèle de production** : cosinus entre l'ONNX fp32, avec prompt de document, et les **vecteurs de production** de l'échantillon `data/pilot-sample/`, ≥ **0,999** — le seuil de recette lui-même. Sur un tirage **déterministe** de 100 passages par structure, soit **600 passages**. C'est le critère qui n'existait pas et qui aurait détecté l'écart de 0,983–0,990.
    - Le rapport de la tâche donne **minimum, p1 et médiane** pour les deux critères, et reverifie **`max_tokens` = 8192** après le ré-export.
 
-5. **Une nouvelle tâche hors plan porte ce travail** : `REEXPORTER-MODELE-TRANSFORMERS-5`, dans `docs/phases/P2-encodeur-et-recette.md`, placée juste avant `CHARGER-MODELE`. Elle dépend d'`EXPORTER-MODELE-ONNX` et de `CONSTITUER-ECHANTILLON-LEGIFACILE` ; `CHARGER-MODELE` dépend désormais d'elle, puisque le modèle chargé doit être celui de la référence. Si l'export par `torch.onnx.export` s'avère impossible pour ce modèle — opérateur non supporté, sortie instable, graphe non exécutable à 8 192 tokens —, la tâche **s'arrête** et remonte une `QUESTION-CONCEPTION` ; elle ne se rabat pas sur l'ONNX 4.57.6 en silence.
+5. **Une nouvelle tâche hors plan porte ce travail** : `REEXPORTER-MODELE-TRANSFORMERS-5`, dans `docs/phases/P2-encodeur-et-recette.md`, placée juste avant `CHARGER-MODELE`. Elle dépend d'`EXPORTER-MODELE-ONNX` et de `CONSTITUER-ECHANTILLON-PILOTE` ; `CHARGER-MODELE` dépend désormais d'elle, puisque le modèle chargé doit être celui de la référence. Si l'export par `torch.onnx.export` s'avère impossible pour ce modèle — opérateur non supporté, sortie instable, graphe non exécutable à 8 192 tokens —, la tâche **s'arrête** et remonte une `QUESTION-CONCEPTION` ; elle ne se rabat pas sur l'ONNX 4.57.6 en silence.
 
 6. **Aucun seuil de recette n'est touché.** `acceptance_min_cosine: 0.999`, `acceptance_sample: 200`, le contrôle 9 et INV-12 restent tels quels. Le problème n'était pas le seuil, c'était le modèle qu'on lui présentait.
 
@@ -144,9 +144,9 @@ C'est la seule modification permise sur cet ADR accepté, avec la correction de 
 
 ```
 ### REEXPORTER-MODELE-TRANSFORMERS-5
-- **Objectif** : ré-exporter l'ONNX de mDenseOn sous `transformers==5.14.1`, la version qui a produit les vecteurs de production de Legifacile, et prouver la fidélité contre ces vecteurs.
-- **Dépend de** : EXPORTER-MODELE-ONNX, CONSTITUER-ECHANTILLON-LEGIFACILE
-- **À lire** : `04-donnees-et-ingestion.md` (le modèle) ; `08-invariants-et-tests.md` (INV-12, MES-04) ; `adr/0050-reference-mdenseon-sous-transformers-5-14-1-et-reexport-onnx.md` ; `data/legifacile-sample/README.md` (« Limite connue »).
+- **Objectif** : ré-exporter l'ONNX de mDenseOn sous `transformers==5.14.1`, la version qui a produit les vecteurs de production du projet pilote, et prouver la fidélité contre ces vecteurs.
+- **Dépend de** : EXPORTER-MODELE-ONNX, CONSTITUER-ECHANTILLON-PILOTE
+- **À lire** : `04-donnees-et-ingestion.md` (le modèle) ; `08-invariants-et-tests.md` (INV-12, MES-04) ; `adr/0050-reference-mdenseon-sous-transformers-5-14-1-et-reexport-onnx.md` ; `data/pilot-sample/README.md` (« Limite connue »).
 - **Livrables** :
   - `tools/pyproject.toml` et `tools/uv.lock` : `optimum` retiré du groupe `export`, `transformers==5.14.1` épinglé, `onnx` et `onnxscript` ajoutés si l'exportateur les exige ;
   - `tools/export_onnx.py` adapté : export fp32 par `torch.onnx.export`, quantification INT8 dynamique par `onnxruntime.quantization` ; `model.json` porte le champ `export` (versions de `transformers`, `torch`, `onnxruntime`) ;
@@ -155,7 +155,7 @@ C'est la seule modification permise sur cet ADR accepté, avec la correction de 
   - les chiffres des deux critères, dans le rapport de la tâche.
 - **Critères d'acceptation** :
   - (i) sur les 100 textes de parité, cosinus PyTorch (transformers 5.14.1) contre ONNX fp32 ≥ 0,9999 ;
-  - (ii) sur un tirage déterministe de 100 passages par structure, soit 600 passages de `data/legifacile-sample/`, cosinus ONNX fp32 avec prompt de document contre les vecteurs de production ≥ 0,999 ; minimum, p1 et médiane dans le rapport ;
+  - (ii) sur un tirage déterministe de 100 passages par structure, soit 600 passages de `data/pilot-sample/`, cosinus ONNX fp32 avec prompt de document contre les vecteurs de production ≥ 0,999 ; minimum, p1 et médiane dans le rapport ;
   - `max_tokens` = 8192 vérifié sur le graphe ré-exporté ;
   - l'export est reproductible : même révision, mêmes hash fp32 ;
   - `tools/export_onnx.py` échoue proprement, sans `unwrap()` ni trace non interceptée, si le moteur d'export refuse le modèle.
@@ -170,10 +170,10 @@ C'est la seule modification permise sur cet ADR accepté, avec la correction de 
 - **Section « Écarts à la conception »**, ajouter la ligne :
 
 ```
-| 2026-10-23 | CONSTITUER-ECHANTILLON-LEGIFACILE (`QUESTION-CONCEPTION` de `@dev`, verdict `@architecte` NON-COUVERT) | L'ONNX fp32 exporté sous transformers 4.57.6 ne retrouve les vecteurs de production de l'échantillon (transformers 5.14.1) qu'à un cosinus de 0,983–0,990, sous `acceptance_min_cosine: 0.999` : la recette refuserait un lot correct, et les requêtes ne seraient pas dans l'espace des documents. `optimum-onnx` 0.1.0 plafonne `transformers` à `<4.58` | ADR-0050 | En attente |
+| 2026-10-23 | CONSTITUER-ECHANTILLON-PILOTE (`QUESTION-CONCEPTION` de `@dev`, verdict `@architecte` NON-COUVERT) | L'ONNX fp32 exporté sous transformers 4.57.6 ne retrouve les vecteurs de production de l'échantillon (transformers 5.14.1) qu'à un cosinus de 0,983–0,990, sous `acceptance_min_cosine: 0.999` : la recette refuserait un lot correct, et les requêtes ne seraient pas dans l'espace des documents. `optimum-onnx` 0.1.0 plafonne `transformers` à `<4.58` | ADR-0050 | En attente |
 ```
 
-- **Tableau des tâches** : passer `CONSTITUER-ECHANTILLON-LEGIFACILE` en `BLOQUE`, avec le renvoi à ADR-0050. Après acceptation, ajouter la ligne `REEXPORTER-MODELE-TRANSFORMERS-5` (P2, `A-FAIRE`, dépendances `EXPORTER-MODELE-ONNX` et `CONSTITUER-ECHANTILLON-LEGIFACILE`), et mettre à jour la fiche de `CHARGER-MODELE`.
+- **Tableau des tâches** : passer `CONSTITUER-ECHANTILLON-PILOTE` en `BLOQUE`, avec le renvoi à ADR-0050. Après acceptation, ajouter la ligne `REEXPORTER-MODELE-TRANSFORMERS-5` (P2, `A-FAIRE`, dépendances `EXPORTER-MODELE-ONNX` et `CONSTITUER-ECHANTILLON-PILOTE`), et mettre à jour la fiche de `CHARGER-MODELE`.
 - **Journal** : une ligne pour la question de conception, une pour l'acceptation éventuelle.
 
 ## Alternatives écartées
@@ -181,22 +181,22 @@ C'est la seule modification permise sur cet ADR accepté, avec la correction de 
 | Alternative | Pourquoi écartée |
 |---|---|
 | (b) Abaisser `acceptance_min_cosine`, ou ajouter une exception pour cet échantillon | C'est un **ECART** à `docs/04` (contrôle 9) et à INV-12, donc un affaiblissement du seul contrôle qui détecte une dérive de modèle. Et cela ne corrige rien : les requêtes resteraient encodées par un modèle distant des documents d'environ 0,988 de cosinus, donc le rappel dense resterait faux. Le seuil n'était pas trop haut ; le modèle présenté au seuil était le mauvais. |
-| (c) Accepter l'échantillon par décision explicite, sans changer le modèle | **ECART** à INV-12 et à la fiche `RECETTE-IMPORT`, qui exige que la recette accepte le lot correct. Une exception écrite pour un lot précis ne se généralise pas : le producteur Legifacile ré-encoderait ses 8,58 M passages sous 4.57.6, ou Crible resterait faux. |
-| Faire entrer la version de `transformers` dans l'empreinte du modèle | Change un **format persistant** (ADR-0028), pour un garde-fou que la recette assure déjà lot par lot. Conséquence concrète : une montée de bibliothèque rendrait `422 incompatible_model` sur des lots valides alors qu'aucun vecteur n'a changé, et imposerait un ré-encodage complet pour un simple changement de paquet. Legifacile a fait ce choix dans un autre contexte (encodage massif unique, 8,58 M passages, puis réconciliation) ; Crible re-mesure à chaque attache. La version est donc **enregistrée** (champ `export`), pas **hachée**. |
+| (c) Accepter l'échantillon par décision explicite, sans changer le modèle | **ECART** à INV-12 et à la fiche `RECETTE-IMPORT`, qui exige que la recette accepte le lot correct. Une exception écrite pour un lot précis ne se généralise pas : le producteur du projet pilote ré-encoderait ses 8,58 M passages sous 4.57.6, ou Crible resterait faux. |
+| Faire entrer la version de `transformers` dans l'empreinte du modèle | Change un **format persistant** (ADR-0028), pour un garde-fou que la recette assure déjà lot par lot. Conséquence concrète : une montée de bibliothèque rendrait `422 incompatible_model` sur des lots valides alors qu'aucun vecteur n'a changé, et imposerait un ré-encodage complet pour un simple changement de paquet. Le projet pilote a fait ce choix dans un autre contexte (encodage massif unique, 8,58 M passages, puis réconciliation) ; Crible re-mesure à chaque attache. La version est donc **enregistrée** (champ `export`), pas **hachée**. |
 | Attendre un `optimum-onnx` compatible transformers 5 | Rien n'est annoncé : la dernière version, 0.1.0 (2025-12-23), exige `transformers<4.58.0`. Attendre bloque P2 sans date, alors que le remède est connu et que le coût en données est nul aujourd'hui. |
-| Ré-encoder les 8,58 M passages de production sous transformers 4.57.6, pour rejoindre l'ONNX existant | Les vecteurs de production sont **déjà** conformes à la référence (0,999996–0,999999 sous 5.14.1). Les refaire coûterait un passage GPU complet pour se rapprocher d'une version plus ancienne, et ferait de la production Legifacile la variable dépendante d'un plafond de paquet dans Crible. |
+| Ré-encoder les 8,58 M passages de production sous transformers 4.57.6, pour rejoindre l'ONNX existant | Les vecteurs de production sont **déjà** conformes à la référence (0,999996–0,999999 sous 5.14.1). Les refaire coûterait un passage GPU complet pour se rapprocher d'une version plus ancienne, et ferait de la production du projet pilote la variable dépendante d'un plafond de paquet dans Crible. |
 | Garder `optimum` et patcher sa borne de version à la main | Une borne forcée laisserait `optimum-onnx` s'installer contre une version qu'il déclare incompatible : l'échec serait différé à l'exécution, hors de tout contrôle, et la CI ne verrait rien. Un ADR ne peut pas promettre qu'un contournement de dépendance reste correct. |
 
 ## Références
 
-- `docs/04-donnees-et-ingestion.md` : « Le modèle » (`model.json`, empreinte, `max_tokens`), « Contrôles et recette, dans l'ordre » (contrôle 3, contrôle 9, `acceptance_min_cosine: 0.999`) et la phrase sur la recette de Legifacile (cosinus 0,988).
+- `docs/04-donnees-et-ingestion.md` : « Le modèle » (`model.json`, empreinte, `max_tokens`), « Contrôles et recette, dans l'ordre » (contrôle 3, contrôle 9, `acceptance_min_cosine: 0.999`) et la phrase sur la recette du projet pilote (cosinus 0,988).
 - `docs/07-stack-et-deploiement.md`, section « Côté Python » (ligne à modifier).
 - `docs/08-invariants-et-tests.md` : INV-11, INV-12 ; MES-04 (parité de l'encodeur).
 - `docs/09-plan-de-developpement.md` : règles 3 à 5 bis, format d'une fiche de tâche.
-- `docs/phases/P2-encodeur-et-recette.md` : fiches `EXPORTER-MODELE-ONNX`, `CONSTITUER-ECHANTILLON-LEGIFACILE`, `CHARGER-MODELE` (à modifier), `RECETTE-IMPORT`, `MESURER-PARITE-ENCODEUR`.
+- `docs/phases/P2-encodeur-et-recette.md` : fiches `EXPORTER-MODELE-ONNX`, `CONSTITUER-ECHANTILLON-PILOTE`, `CHARGER-MODELE` (à modifier), `RECETTE-IMPORT`, `MESURER-PARITE-ENCODEUR`.
 - `tools/export_onnx.py`, `tools/pyproject.toml` (groupe `export`), `tools/uv.lock`, `tools/README.md`.
-- `data/legifacile-sample/README.md` (gitignoré), section « Limite connue : modèle ONNX et seuil de recette » : cosinus 0,999996–0,999999 sous 5.14.1 ; 0,983–0,990 avec prompt et 0,708–0,768 sans prompt pour l'ONNX 4.57.6, sur 10 passages par corpus.
-- `legifacile-sandbox/docs/MDENSEON.md` : début (« L'import a eu lieu le 2026-08-06/07… », recette avant écriture) et §5 (« Ce que l'empreinte couvre — et ce qu'elle a laissé passer » : `transformers.__version__` dans l'empreinte, refus à 0,988, torch hors empreinte à 0,999976 minimum sur 500 passages).
+- `data/pilot-sample/README.md` (gitignoré), section « Limite connue : modèle ONNX et seuil de recette » : cosinus 0,999996–0,999999 sous 5.14.1 ; 0,983–0,990 avec prompt et 0,708–0,768 sans prompt pour l'ONNX 4.57.6, sur 10 passages par corpus.
+- `pilot-sandbox/docs/MDENSEON.md` : début (« L'import a eu lieu le 2026-08-06/07… », recette avant écriture) et §5 (« Ce que l'empreinte couvre — et ce qu'elle a laissé passer » : `transformers.__version__` dans l'empreinte, refus à 0,988, torch hors empreinte à 0,999976 minimum sur 500 passages).
 - PyPI, `optimum-onnx` 0.1.0 (2025-12-23), `Requires-Dist: transformers<4.58.0,>=4.36` — vérifié le 2026-10-23.
 - ADR-0028 (forme canonique de l'empreinte du modèle : champs hashés, format persistant) ; ADR-0021 (tracer les décisions par des ADR) ; ADR-0049 (liste des paquets du groupe `export`, remplacée ici) ; ADR-0034 (précédent de forme : dépendance Python nommée dans `docs/07`).
-- Tâche `EXPORTER-MODELE-ONNX` (P2, `FAIT`, commit `1669ee5`) ; tâche `CONSTITUER-ECHANTILLON-LEGIFACILE` (P2, origine de la question).
+- Tâche `EXPORTER-MODELE-ONNX` (P2, `FAIT`, commit `1669ee5`) ; tâche `CONSTITUER-ECHANTILLON-PILOTE` (P2, origine de la question).

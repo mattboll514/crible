@@ -1,10 +1,10 @@
-# Passation — projet Legifacile
+# Passation — projet pilote
 
-**Objet** : les fiches de mise en service du projet Legifacile, sorties du plan de Crible le **2026-11-02** (ADR-0129, décisions 7 et 8), et le contrat que Crible garantit à ce projet.
+**Objet** : les fiches de mise en service du projet pilote, sorties du plan de Crible le **2026-11-02** (ADR-0129, décisions 7 et 8), et le contrat que Crible garantit à ce projet.
 
-**Ce document est hors du plan de Crible.** Il n'a ni phase ni jalon dans `docs/09-plan-de-developpement.md`, et l'orchestrateur de Crible ne le suit pas. Le projet Legifacile vit dans un **nouveau dépôt**, avec ses propres mécanismes, son authentification Firebase Auth et ses propres ADR. `legifacile-sandbox` est le dépôt **d'origine** du projet (backend pgvector, serveur MCP, migrations ; ADR-0129, décision 8) ; le nouveau dépôt prend le relais, et `legifacile-sandbox` va être arrêté (décision du propriétaire du 2026-11-08, `docs/suivi.md`). Les scripts de l'échantillon et celui de l'export complet vivaient dans ce dépôt. Crible reste **derrière le backend de Legifacile**, avec ses clés d'API : il n'est pas exposé aux utilisateurs.
+**Ce document est hors du plan de Crible.** Il n'a ni phase ni jalon dans `docs/09-plan-de-developpement.md`, et l'orchestrateur de Crible ne le suit pas. Le projet pilote vit dans un **nouveau dépôt**, avec ses propres mécanismes, son authentification Firebase Auth et ses propres ADR. `pilot-sandbox` est le dépôt **d'origine** du projet (backend pgvector, serveur MCP, migrations ; ADR-0129, décision 8) ; le nouveau dépôt prend le relais, et `pilot-sandbox` va être arrêté (décision du propriétaire du 2026-11-08, `docs/suivi.md`). Les scripts de l'échantillon et celui de l'export complet vivaient dans ce dépôt. Crible reste **derrière le backend du projet pilote**, avec ses clés d'API : il n'est pas exposé aux utilisateurs.
 
-**Ce qui a changé de main.** Les cinq fiches ci-dessous sont reprises **mot pour mot** de l'ancienne phase P9 de Crible. Chacune garde son texte ; la note qui la précède dit seulement ce qui a changé de main. Les tâches restées dans Crible — `DEFINIR-INDEX-LEGIFACILE`, `EXPORTER-BASE-LEGIFACILE`, `IMPORTER-BASE-COMPLETE`, `CONSTITUER-JEU-DE-REFERENCE`, `COMPARER-AVEC-PGVECTOR`, `MESURER-SUR-MAC-MINI`, `BILAN-V1` — vivent en P10 (`docs/phases/P10-validation-a-l-echelle-reelle.md`).
+**Ce qui a changé de main.** Les cinq fiches ci-dessous sont reprises **mot pour mot** de l'ancienne phase P9 de Crible. Chacune garde son texte ; la note qui la précède dit seulement ce qui a changé de main. Les tâches restées dans Crible — `DEFINIR-INDEX-PILOTE`, `EXPORTER-BASE-PILOTE`, `IMPORTER-BASE-COMPLETE`, `CONSTITUER-JEU-DE-REFERENCE`, `COMPARER-AVEC-PGVECTOR`, `MESURER-SUR-MAC-MINI`, `BILAN-V1` — vivent en P10 (`docs/phases/P10-validation-a-l-echelle-reelle.md`).
 
 ## Le contrat que Crible garantit
 
@@ -19,14 +19,14 @@ Le nouveau dépôt **épingle Crible à un tag**. Aucune promesse de compatibili
 
 ---
 
-### ADAPTER-PRODUCTEUR-LEGIFACILE
+### ADAPTER-PRODUCTEUR-PILOTE
 
-**Note de passation (ADR-0129).** La fiche change de main : elle était dans la phase P9 de Crible, elle appartient désormais au projet Legifacile. Son mode « migration » ne suit pas : il devient la tâche ponctuelle `EXPORTER-BASE-LEGIFACILE` de P10. Le texte est conservé mot pour mot.
+**Note de passation (ADR-0129).** La fiche change de main : elle était dans la phase P9 de Crible, elle appartient désormais au projet pilote. Son mode « migration » ne suit pas : il devient la tâche ponctuelle `EXPORTER-BASE-PILOTE` de P10. Le texte est conservé mot pour mot.
 
-- **Objectif** : le producteur de lots de Legifacile.
-- **Dépend de** : DEFINIR-INDEX-LEGIFACILE
+- **Objectif** : le producteur de lots du projet pilote.
+- **Dépend de** : DEFINIR-INDEX-PILOTE
 - **À lire** : `04-donnees-et-ingestion.md` (producteurs, format de lot).
-- **Livrables** : dans Legifacile, un module qui :
+- **Livrables** : dans le projet pilote, un module qui :
   - réutilise le compositeur et le découpeur actuels ;
   - écrit des lots avec `crible.BatchWriter` ;
   - gère deux modes : la migration (vecteurs pgvector existants, textes vérifiés contre `src_hash`) et le quotidien (encodage en natif sur MPS) ;
@@ -38,9 +38,9 @@ Le nouveau dépôt **épingle Crible à un tag**. Aucune promesse de compatibili
 
 ### BRANCHER-MCP
 
-**Note de passation (ADR-0129).** La fiche change de main : elle appartient au projet Legifacile. L'interrupteur `backend` reste le retour arrière du projet ; il ne conditionne plus J10. Le texte est conservé mot pour mot.
+**Note de passation (ADR-0129).** La fiche change de main : elle appartient au projet pilote. L'interrupteur `backend` reste le retour arrière du projet ; il ne conditionne plus J10. Le texte est conservé mot pour mot.
 
-- **Objectif** : le MCP de Legifacile interroge Crible.
+- **Objectif** : le MCP du projet pilote interroge Crible.
 - **Dépend de** : COMPARER-AVEC-PGVECTOR, CLIENT-PYTHON-HTTP
 - **Livrables** : dans `serveur_mcp`, un adaptateur `crible.Client` qui fait les conversions suivantes :
   - périmètres → `POST /v1/search` multi-index ;
@@ -56,7 +56,7 @@ Le nouveau dépôt **épingle Crible à un tag**. Aucune promesse de compatibili
 
 ### MODE-OMBRE
 
-**Note de passation (ADR-0129).** La fiche change de main : elle appartient au projet Legifacile, et la validation de son rapport revient au propriétaire du projet. Elle ne conditionne plus J10. Le texte est conservé mot pour mot.
+**Note de passation (ADR-0129).** La fiche change de main : elle appartient au projet pilote, et la validation de son rapport revient au propriétaire du projet. Elle ne conditionne plus J10. Le texte est conservé mot pour mot.
 
 - **Objectif** : comparer en conditions réelles avant de basculer.
 - **Dépend de** : BRANCHER-MCP
@@ -68,10 +68,10 @@ Le nouveau dépôt **épingle Crible à un tag**. Aucune promesse de compatibili
 
 ### BRANCHER-TACHE-QUOTIDIENNE
 
-**Note de passation (ADR-0129).** La fiche change de main : elle appartient au projet Legifacile. Les 14 jours de stabilité et MES-08 refaite à l'échelle réelle sont des critères de ce projet, et non plus de Crible (`docs/08-invariants-et-tests.md` renvoie MES-08 à cette passation). Le texte est conservé mot pour mot.
+**Note de passation (ADR-0129).** La fiche change de main : elle appartient au projet pilote. Les 14 jours de stabilité et MES-08 refaite à l'échelle réelle sont des critères de ce projet, et non plus de Crible (`docs/08-invariants-et-tests.md` renvoie MES-08 à cette passation). Le texte est conservé mot pour mot.
 
 - **Objectif** : les mises à jour quotidiennes passent par Crible.
-- **Dépend de** : ADAPTER-PRODUCTEUR-LEGIFACILE, MODE-OMBRE
+- **Dépend de** : ADAPTER-PRODUCTEUR-PILOTE, MODE-OMBRE
 - **Livrables** :
   - la tâche de 5 h 30 : synchronisation, lots `upsert` produits en natif (MPS), attache par l'API avec un `batch_id` daté (idempotent), puis vérification du rapport ;
   - une alerte en cas d'échec de la recette ou de l'attache ;
@@ -83,9 +83,9 @@ Le nouveau dépôt **épingle Crible à un tag**. Aucune promesse de compatibili
 
 ### BASCULER-PRODUCTION
 
-**Note de passation (ADR-0129).** La fiche change de main : la bascule appartient au projet Legifacile et ne conditionne plus J10. Côté Crible, la latence contraignante est mesurée **avant**, par `MESURER-SUR-MAC-MINI` en P10 ; l'arrêt de Legifacile et l'installation de Crible sur le Mac mini sont des gestes du **propriétaire**, qu'aucun agent n'exécute (ADR-0032, ADR-0129 décisions 2 et 9). Le texte est conservé mot pour mot.
+**Note de passation (ADR-0129).** La fiche change de main : la bascule appartient au projet pilote et ne conditionne plus J10. Côté Crible, la latence contraignante est mesurée **avant**, par `MESURER-SUR-MAC-MINI` en P10 ; l'arrêt du projet pilote et l'installation de Crible sur le Mac mini sont des gestes du **propriétaire**, qu'aucun agent n'exécute (ADR-0032, ADR-0129 décisions 2 et 9). Le texte est conservé mot pour mot.
 
-- **Objectif** : Crible devient la source de la recherche de Legifacile.
+- **Objectif** : Crible devient la source de la recherche du projet pilote.
 - **Dépend de** : BRANCHER-TACHE-QUOTIDIENNE
 - **Livrables** :
   - l'interrupteur positionné sur `crible` ;

@@ -59,7 +59,7 @@ def snapshot_database(root: Path, index: str) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference-dir", default="docs/legifacile/reference")
+    parser.add_argument("--reference-dir", default="docs/pilote/reference")
     parser.add_argument("--replay", default="data/p10-compare/replay.json")
     parser.add_argument("--runs", default="data/p10-compare/eval/runs")
     parser.add_argument("--counts-before", default="data/p10-compare/eval/counts-before.txt")

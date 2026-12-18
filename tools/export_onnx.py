@@ -19,7 +19,7 @@ applied by the producer and the engine, never by the graph, so the graph stays
 a plain transformer.
 
 The graph is exported by ``torch.onnx.export`` under ``transformers==5.14.1``
-(ADR-0050), the version that produced the production vectors of Legifacile,
+(ADR-0050), the version that produced the production vectors of the pilot project,
 with the sequence length left dynamic. The declared ``max_tokens`` (8192) is
 checked twice: against the model config, and by running the exported graph on an
 input of exactly that length. The second check belongs to the parity report, so
@@ -34,7 +34,7 @@ Three acceptance criteria are checked here:
   pooled vectors and the ONNX fp32 ones is at least 0.9999. The measured
   minimum and mean go to ``parity.json`` and to ``tools/README.md``;
 - fidelity: on a deterministic draw of 100 passages per structure of the
-  Legifacile sample, the cosine between the ONNX fp32 vectors, document prompt
+  pilot sample, the cosine between the ONNX fp32 vectors, document prompt
   included, and the production vectors is at least 0.999 (INV-12). It is
   measured when the export is given ``--fidelity-sample`` and recorded in
   ``parity.json``.
@@ -117,14 +117,15 @@ MIN_PARITY_COSINE = 0.9999
 #: Minimum cosine between the ONNX fp32 vectors and the production vectors,
 #: the acceptance threshold of ``docs/04`` (control 9, INV-12).
 MIN_FIDELITY_COSINE = 0.999
-#: Passages drawn from each structure of the Legifacile sample for criterion
+#: Passages drawn from each structure of the pilot sample for criterion
 #: (ii). ADR-0050 fixes the draw at 100 passages per structure.
 FIDELITY_PER_STRUCTURE = 100
 #: Versions of the export run recorded in ``model.json`` (ADR-0050, outside the
 #: fingerprint of ADR-0028).
 EXPORT_VERSION_KEYS = ("transformers", "torch", "onnxruntime")
-#: Prefix and suffix of a structure batch of the Legifacile sample.
-SAMPLE_BATCH_PREFIX = "legifacile-sample-"
+#: Marker and suffix of a structure batch of the pilot sample:
+#: ``<producer>-sample-<structure>-v1``, whatever prefix the producer gave it.
+SAMPLE_BATCH_MARKER = "-sample-"
 SAMPLE_BATCH_SUFFIX = "-v1"
 #: Truncation limit used to measure the real length of an input. Far above any
 #: passage of the sample, so the count is the untruncated one.
@@ -625,11 +626,12 @@ def onnx_vectors(model_path: Path, tokenizer, texts: list[str]) -> list[np.ndarr
 
 
 def batch_directories(sample_dir: str | Path) -> dict[str, Path]:
-    """Returns ``structure -> batch directory`` of a Legifacile sample.
+    """Returns ``structure -> batch directory`` of a pilot sample.
 
-    The layout is the one of ``data/legifacile-sample/``: one directory per
+    The layout is the one of ``data/pilot-sample/``: one directory per
     structure under ``batches/``, named
-    ``legifacile-sample-<structure>-v1`` (``data/legifacile-sample/README.md``).
+    ``<producer>-sample-<structure>-v1``, for example
+    ``pilot-sample-dole-v1`` (``data/pilot-sample/README.md``).
     """
     batches = Path(sample_dir) / "batches"
     if not batches.is_dir():
@@ -639,14 +641,14 @@ def batch_directories(sample_dir: str | Path) -> dict[str, Path]:
         name = entry.name
         if not entry.is_dir():
             continue
-        if not (name.startswith(SAMPLE_BATCH_PREFIX) and name.endswith(SAMPLE_BATCH_SUFFIX)):
+        if SAMPLE_BATCH_MARKER not in name or not name.endswith(SAMPLE_BATCH_SUFFIX):
             continue
-        structure = name[len(SAMPLE_BATCH_PREFIX) : len(name) - len(SAMPLE_BATCH_SUFFIX)]
+        structure = name[: len(name) - len(SAMPLE_BATCH_SUFFIX)].rsplit(SAMPLE_BATCH_MARKER, 1)[1]
         if structure:
             found[structure] = entry
     if not found:
         raise ValueError(
-            f"no '{SAMPLE_BATCH_PREFIX}*{SAMPLE_BATCH_SUFFIX}' batch under {batches}"
+            f"no '*{SAMPLE_BATCH_MARKER}*{SAMPLE_BATCH_SUFFIX}' batch under {batches}"
         )
     return found
 
@@ -940,7 +942,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--fidelity-sample",
         default=None,
         help=(
-            "Legifacile sample directory; measures criterion (ii), the cosine "
+            "pilot sample directory; measures criterion (ii), the cosine "
             "against its production vectors, and records it in parity.json"
         ),
     )

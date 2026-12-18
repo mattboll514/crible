@@ -9,7 +9,7 @@ other route than the one of ADR-0139, decision 5, point 4:
     POST /v1/indexes/{index}/batches?wait=true   { "directory": "<lot>" }
     GET  /v1/jobs/{id}                           until a terminal state
 
-It also creates the six indexes of `docs/legifacile/configs/` through
+It also creates the six indexes of `docs/pilote/configs/` through
 `POST /v1/indexes` (ADR-0105).
 
     python3 tools/bench/p10-import/import.py create
@@ -36,7 +36,7 @@ from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / "data" / "p10-import"
-CONFIGS = ROOT / "docs" / "legifacile" / "configs"
+CONFIGS = ROOT / "docs" / "pilote" / "configs"
 
 # The order of ADR-0139, decision 5, point 3: smallest first.
 LOTS = [

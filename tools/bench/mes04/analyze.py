@@ -4,7 +4,7 @@
 
 Reads the vectors written by the Rust harness (``measure_queries vectors``) and
 by the PyTorch reference (``torch_reference.py``), then ranks the passages of the
-Legifacile sample exactly with each query precision. Writes one JSON file next
+pilot sample exactly with each query precision. Writes one JSON file next
 to the report; the report itself is written by hand from that JSON.
 
 Run from ``tools/``::
@@ -26,7 +26,7 @@ import analysis
 
 #: Repository root, three levels above this file.
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_SAMPLE = ROOT / "data/legifacile-sample"
+DEFAULT_SAMPLE = ROOT / "data/pilot-sample"
 DEFAULT_QUERIES = DEFAULT_SAMPLE / "queries.jsonl"
 DEFAULT_DATA = ROOT / "data/mes04"
 
@@ -251,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
             "k": analysis.K,
             "prompt": "query: ",
             "sample": {
-                "name": "legifacile-sample",
+                "name": "pilot-sample",
                 "queries_sha256": hashlib.sha256(
                     arguments.queries.read_bytes()
                 ).hexdigest(),

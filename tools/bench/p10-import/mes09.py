@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""MES-09 at the scale of Legifacile, in the container: the three states of ADR-0077.
+"""MES-09 at the scale of the pilot project, in the container: the three states of ADR-0077.
 
 The measurement is taken on the server process, not in a separate harness: the
 question is what an *instance* owns when it serves. Each series starts from a

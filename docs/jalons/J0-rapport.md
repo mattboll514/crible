@@ -129,7 +129,7 @@ binaire ≥ 0,99.
 | ADR-0029 | Limites de filtre : comptage de la profondeur et des clauses | Accepté (2026-10-19) | Non |
 | ADR-0030 | Refuser un nom de champ déclaré aux deux niveaux | Accepté (2026-10-19) | Non |
 | ADR-0031 | Refuser une clé inconnue dans un `PATCH` de configuration | Accepté (2026-10-19) | Non |
-| ADR-0032 | Accès des agents à la production Legifacile : SSH, lecture seule, informations hors git | Accepté (2026-10-19) | Non |
+| ADR-0032 | Accès des agents à la production du projet pilote : SSH, lecture seule, informations hors git | Accepté (2026-10-19) | Non |
 | ADR-0033 | L'orchestrateur tourne dans Claude Code (Opus), les agents restent dans opencode | Accepté (2026-10-20) | Non |
 
 ADR-0021 à ADR-0025, acceptés avant l'ouverture de P0, encadrent aussi la phase

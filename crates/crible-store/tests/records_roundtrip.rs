@@ -78,7 +78,7 @@ fn document_fields_roundtrip_through_the_store() {
         "publie": true,
         "precision": 0.999,
         "annexe": null,
-        "meta": { "source": "legifacile", "rang": 3_i64 }
+        "meta": { "source": "pilot", "rang": 3_i64 }
     });
 
     let mut store = RecordStore::create(&path).expect("the database is created");

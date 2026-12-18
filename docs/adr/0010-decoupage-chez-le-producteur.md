@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Le découpage de Legifacile est un savoir métier :
+Le découpage du projet pilote est un savoir métier :
 - 1 024 tokens avec 15 % de chevauchement ;
 - les décisions découpées en parties (faits, moyens, motifs, dispositif), dans sa version 3 ;
 - l'en-tête de décision exclu ;
@@ -22,7 +22,7 @@ Ce découpage a déjà évolué, puisque la jurisprudence est passée de 2,0 M �
   - le document est l'unité de mise à jour, et il arrive toujours avec tous ses passages ;
   - le moteur vérifie les longueurs (INV-11) et trace le découpeur de chaque lot ;
   - il regroupe par document (`group_by`) et dédoublonne par contenu.
-- Pas de découpeur dans le moteur en v1. Le `decouper` générique de Legifacile pourra devenir un découpeur par défaut plus tard.
+- Pas de découpeur dans le moteur en v1. Le `decouper` générique du projet pilote pourra devenir un découpeur par défaut plus tard.
 
 ## Conséquences
 

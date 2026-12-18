@@ -1,4 +1,4 @@
-# Comparaison avec pgvector — jeu de référence Legifacile
+# Comparaison avec pgvector — jeu de référence du projet pilote
 
 ## Campagne du 2026-11-06
 
@@ -20,7 +20,7 @@ Aucune conclusion de J10 n'est tirée de la latence de ce rapport.
 - **Machine pgvector** : Mac mini de production (Apple M1, 8 cœurs, 16 Go), PostgreSQL 17 dans
   Docker Desktop, lecture seule, hors de `$PROD_DAILY_WINDOW`, entre 18:12:28Z et 18:15:03Z.
   Aucun redémarrage, aucune écriture, aucune valeur de production recopiée.
-- **Jeu de données** : les six fichiers `<index>.jsonl` de `docs/legifacile/reference/`, 97 lignes,
+- **Jeu de données** : les six fichiers `<index>.jsonl` de `docs/pilote/reference/`, 97 lignes,
   97 `expected`, 35 filtres, plus `mcp.jsonl` pour les périmètres et les paramètres. Empreinte des
   requêtes : SHA-256 `4da55cc1b034aee2b7f78c4c9f4ff8e5590d2b7cea5ebab12022f50f9df8c434`.
   Empreinte des 97 vecteurs de requête : SHA-256
@@ -417,9 +417,9 @@ cible, ni un ADR.
    le jeu et dans ADR-0140, et rejouer les deux côtés ; la version courante de `Q04` est au rang
    3 et `textes_vigueur` revient à 0,750. Si le `doc_id` est retenu, rafraîchir les `expected`
    périmés (`Q04`, et un audit des 35 lignes filtrées) puis rejouer.
-2. **Rafraîchir l'`expected` de `Q04` côté Legifacile.** L'`expected` de `Q04` n'est plus la
+2. **Rafraîchir l'`expected` de `Q04` côté projet pilote.** L'`expected` de `Q04` n'est plus la
    version courante : l'article a changé de version. C'est un travail de données du projet
-   Legifacile, pas une correction de Crible. `Q30` reste hors de cette action : le jeu le
+   Le projet pilote, pas une correction de Crible. `Q30` reste hors de cette action : le jeu le
    déclare non satisfaisable par construction, et le rafraîchir changerait la population
    satisfaisable (56 → 57) et la base de `textes_vigueur` (12 → 13), donc les cibles.
 3. **Fixer la forme du périmètre `jurisprudence`.** Le rejeu suit la fusion multi-corpus de
@@ -493,7 +493,7 @@ l'actualisation d'un `expected` ; aucune mesure de latence n'y est ajoutée.
 
 Un seul `expected` change : celui de `Q04`, remplacé par la version en vigueur du même article
 (`LEGIARTI000047381704` → `LEGIARTI000054716237`). La justification, les états et les dates sont
-dans la note datée de `docs/legifacile/jeu-de-reference.md`. Aucun autre `expected` n'est modifié :
+dans la note datée de `docs/pilote/jeu-de-reference.md`. Aucun autre `expected` n'est modifié :
 en particulier, `Q30` reste non satisfaisable par construction, et `Q01`, `Q02` et `Q06` désignent
 des documents en vigueur.
 

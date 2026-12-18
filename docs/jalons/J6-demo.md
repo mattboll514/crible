@@ -1,7 +1,7 @@
 # Démo J6 — serveur, API et charge concurrente
 
 Commandes exactes du jalon J6, à jouer depuis la racine du dépôt. La démo crée
-les six index de l'échantillon Legifacile, attache leurs lots, cherche en simple
+les six index de l'échantillon pilote, attache leurs lots, cherche en simple
 et en multi-index, patche un document, compacte puis exporte. Elle se joue deux
 fois : une fois via Swagger UI, une fois via le client Python. INV-02 sous
 charge est prouvé ailleurs, par MES-16.
@@ -17,7 +17,7 @@ ceux de la démo vivent sous `data/j6-demo/data/indexes/`.
 
 ## Prérequis
 
-- `data/legifacile-sample/` (gitignoré) : les six lots réels et `configs/` ;
+- `data/pilot-sample/` (gitignoré) : les six lots réels et `configs/` ;
 - `data/models/mdenseon/` : `model.json`, `tokenizer.json`, `model.onnx` et
   `model.int8.onnx` du ré-export d'ADR-0050 ;
 - ONNX Runtime, chargé dynamiquement par `crible-encode` : `ORT_DYLIB_PATH`
@@ -118,13 +118,13 @@ symbolique y est refusé (ADR-0107), donc on copie ; `-l` fait des liens durs et
 évite d'écrire 514 Mo de plus sur le disque.
 
 ```sh
-for batch in data/legifacile-sample/batches/*; do
+for batch in data/pilot-sample/batches/*; do
     cp -Rl "$batch" data/j6-demo/exchange/inbox/
 done
 ls data/j6-demo/exchange/inbox
 ```
 
-Attendu : les six noms `legifacile-sample-articles-v1`, `-decisions-v1`,
+Attendu : les six noms `pilot-sample-articles-v1`, `-decisions-v1`,
 `-dole-v1`, `-jorf-v1`, `-sarde-v1`, `-titres-v1`.
 
 ## Étape 3 — démarrer le serveur
@@ -161,15 +161,15 @@ Chaque opération ci-dessous se joue avec **Try it out** puis **Execute**. Les
 corps sont exactement ceux qui suivent.
 
 1. **Créer les six index** — `POST /v1/indexes`, une fois par fichier de
-   `data/legifacile-sample/configs/` (`articles.json`, `decisions.json`,
+   `data/pilot-sample/configs/` (`articles.json`, `decisions.json`,
    `dole.json`, `jorf.json`, `sarde.json`, `titres.json`). Coller le contenu du
    fichier comme corps. Attendu : `201` avec la configuration matérialisée et
    l'état `{ "generation": 0, "documents": 0, "live_passages": 0 }`.
 2. **Attacher les six lots** — `POST /v1/indexes/{index}/batches`, corps
-   `{ "directory": "legifacile-sample-<index>-v1" }`, par exemple :
+   `{ "directory": "pilot-sample-<index>-v1" }`, par exemple :
 
    ```json
-   { "directory": "legifacile-sample-dole-v1" }
+   { "directory": "pilot-sample-dole-v1" }
    ```
 
    Attendu : `202` avec un job `attach_batch`. L'attache dure de 12 s (`titres`)
@@ -237,7 +237,7 @@ from pathlib import Path
 from crible import AsyncClient
 
 URL = "http://127.0.0.1:8080"
-SAMPLE = Path("../data/legifacile-sample")
+SAMPLE = Path("../data/pilot-sample")
 ADMIN, READ, WRITE = (
     __import__("os").environ["CRIBLE_ADMIN_KEY"],
     __import__("os").environ["CRIBLE_READ_KEY"],
@@ -259,7 +259,7 @@ async def main() -> None:
             print(f"index {config['name']} created")
         for config in sorted((SAMPLE / "configs").glob("*.json")):
             index = json.loads(config.read_text(encoding="utf-8"))["name"]
-            job = await writer.attach_batch(index, f"legifacile-sample-{index}-v1")
+            job = await writer.attach_batch(index, f"pilot-sample-{index}-v1")
             job = await writer.wait(job, timeout=1800, poll_interval=1.0)
             print(f"attached {index}: generation {job['generation']}")
         answer = await reader.search("dole", query=QUESTION, mode="hybrid", k=3)
@@ -352,5 +352,5 @@ rm -rf data/j6-demo
 ```
 
 Seul ce dossier est retiré : il porte la configuration, les index de la démo,
-les liens durs de l'inbox et l'export. `data/legifacile-sample/` et
+les liens durs de l'inbox et l'export. `data/pilot-sample/` et
 `data/models/` restent en place.

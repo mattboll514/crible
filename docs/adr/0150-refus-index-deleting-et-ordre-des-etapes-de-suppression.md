@@ -3,7 +3,7 @@
 - **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-11-11, confirmé par le propriétaire le 2026-11-12)
 - **Date** : 2026-11-11 (proposition et acceptation anticipée)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, à la demande de l'orchestrateur du 2026-11-11, pour la tâche `T03-RECREATION-APRES-SUPPRESSION` de la v1.1, sur le verdict de `@architecte` du 2026-11-11 et sur le ticket 03 du projet Legifacile (`tickets-crible/03-suppression-index-asynchrone.md`, lecture seule)
+- **Proposé par** : agent `@greffier`, à la demande de l'orchestrateur du 2026-11-11, pour la tâche `T03-RECREATION-APRES-SUPPRESSION` de la v1.1, sur le verdict de `@architecte` du 2026-11-11 et sur le ticket 03 du projet pilote (`tickets-crible/03-suppression-index-asynchrone.md`, lecture seule)
 - **Remplace** : — (complète ADR-0105, décisions 2 et 6, sans modifier son corps)
 - **Décision** : confirmée par le propriétaire le 2026-11-12, sa réponse : « les adr sont accepté ».
 
@@ -159,7 +159,7 @@ Le client Python n'a **aucun** changement : il expose `details` tel quel (ADR-01
   - aucun état nouveau, aucun fichier, aucune migration : la table des jobs existait déjà, et rien n'est à réconcilier après un arrêt brutal ;
   - la course est fermée des deux côtés : rien ne se crée tant qu'un `delete_index` n'est pas terminal, et un `DELETE` ne peut pas apparaître pendant une création ;
   - l'ordre des étapes de `delete_index` devient un fait unique, écrit une fois, avec l'état intermédiaire prouvé par un test ;
-  - les deux harnais de mesure de Legifacile peuvent remplacer leur sondage jusqu'au `404` par la lecture du `job_id`.
+  - les deux harnais de mesure du projet pilote peuvent remplacer leur sondage jusqu'au `404` par la lecture du `job_id`.
 - **Négatives / coûts** :
   - une valeur de plus dans le vocabulaire fermé de `reason`, et un `details` qui n'est plus vide sur un refus `invalid_request` déjà connu : un client qui compare `details` à `{}` doit lire les clés ;
   - `create_index` dépend de la table des jobs : la création n'est plus une fonction pure du registre et du disque, et un test de création doit disposer d'une table de jobs ouverte ;
@@ -171,7 +171,7 @@ Le client Python n'a **aucun** changement : il expose `details` tel quel (ADR-01
   - le coût du contrôle : si la liste des jobs retenus croît (rétention portée au-delà de 30 jours, ADR-0103), une lecture par création pourrait se voir ; le signe serait une latence de `POST /v1/indexes` qui suit le nombre de jobs ;
   - une valeur de `reason` ajoutée sans documentation dans `docs/05` ni ADR : le signe serait un client qui découvre une valeur absente de la table ;
   - un `details` non vide sur un refus qui n'est pas `index_deleting` : le signe serait un client qui attend un job qui ne libérera pas le nom ;
-  - l'usage réel de `details.job_id` par Legifacile : le ticket 03 est clos quand ses deux harnais n'ont plus de boucle de sondage ;
+  - l'usage réel de `details.job_id` par le projet pilote : le ticket 03 est clos quand ses deux harnais n'ont plus de boucle de sondage ;
   - l'ordre des étapes : un futur remaniement de `delete_index` qui remettrait la désinscription en tête doit rouvrir cet ADR, parce que la panne ne laisserait plus le même état.
 
 ## Alternatives écartées
@@ -185,12 +185,12 @@ Le client Python n'a **aucun** changement : il expose `details` tel quel (ADR-01
 | Un marqueur persisté dans le registre ou sur disque | Ajoute un état à réconcilier au démarrage, donc une décision sur INV-04 et, si le marqueur vit dans un fichier versionné, un `format_version`. La table des jobs porte déjà l'information, sans écriture nouvelle. |
 | Rendre le `job_id` seul, sans `reason` | Un `details` non vide serait alors le seul discriminant, et un futur refus porterait aussi une clé sans son vocabulaire fermé : c'est exactement le `details` « seconde API » qu'ADR-0101, décision 3, et ADR-0145 écartent. |
 | Ajouter `path: "$.name"` | Aucun champ du corps n'est fautif ; `$.name` désigne déjà d'autres fautes de création (nom refusé, clé inconnue), donc le chemin ne discrimine rien et contredit la règle d'ADR-0145, décision 3. |
-| Modifier le message, par exemple « index is being deleted: '<nom>' » | Les clients lisent ce message depuis la 1.0, dont le MCP de Legifacile ; une prose reformulable n'est pas un discriminant, et deux messages à tenir pour un seul cas coûtent une ligne de table et une note de version. |
+| Modifier le message, par exemple « index is being deleted: '<nom>' » | Les clients lisent ce message depuis la 1.0, dont le MCP du projet pilote ; une prose reformulable n'est pas un discriminant, et deux messages à tenir pour un seul cas coûtent une ligne de table et une note de version. |
 | Garder l'ordre d'ADR-0105 (désinscription puis renommage) | Cet ordre est celui qu'aucun test n'exerce et qui rend l'index invisible avant d'être effacé : un échec du renommage laisserait un index sur disque hors du registre, non servi, jusqu'au redémarrage suivant. Le code, le test et `docs/suivi.md:111` font déjà l'inverse ; cet ADR aligne le texte sur le comportement éprouvé plutôt que de réécrire le comportement. |
 
 ## Références
 
-- Ticket : `tickets-crible/03-suppression-index-asynchrone.md` (projet Legifacile, lecture seule) — constat, reproduction, impact et contournements.
+- Ticket : `tickets-crible/03-suppression-index-asynchrone.md` (projet pilote, lecture seule) — constat, reproduction, impact et contournements.
 - Conception : `docs/05-api.md:35` (règle de `details`), `:39` (ligne `invalid_request`), `:66` (tableau des routes), `:90-92` (administration des index, `POST /v1/indexes`), `:140` (`DELETE` et ordre des étapes) ; `docs/suivi.md:111` (ordre livré par ROUTES-INDEX), `:164` (tâche et classe), `:632` (classement des tickets de la 1.1).
 - Code : `crates/crible-server/src/state.rs:866-879` (`create_index`), `crates/crible-server/src/indexes.rs:410-478` (`delete_index_inner`, ordre des étapes), `crates/crible-server/src/jobs.rs:58-71` (`JobView`), `:630-636` (`unfinished`), `crates/crible-server/src/error.rs:157-179` (rendu de `details`), `crates/crible-core/src/error.rs:101-121` (`ErrorReason`), `crates/crible-server/src/openapi.rs:70-90` (`ErrorBody.details`).
 - Tests : `crates/crible-server/tests/routes_indexes.rs:657-687` (`a_detail_read_between_the_rename_and_the_deregistration_is_a_404`), et les tests de suppression et de panne de quarantaine du même fichier.

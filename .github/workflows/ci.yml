@@ -201,17 +201,17 @@ jobs:
       # Eight tests stay local, excluded by name one by one, for two reasons.
       # Six read production-derived data (ADR-0032): the reranker token test
       # the_prompt_produces_the_tokens_of_the_export reads the parity.json of the
-      # reranker export, whose pairs come from Legifacile and are never published
-      # (ADR-0164, complement of 2026-12-16), and the five Legifacile sample tests:
-      # inv_12_the_legifacile_sample_passes_the_acceptance_check,
-      # inv_09_legifacile_sample_queries_return_the_same_results_after_compaction,
-      # inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import,
+      # reranker export, whose pairs come from the pilot project and are never published
+      # (ADR-0164, complement of 2026-12-16), and the five pilot sample tests:
+      # inv_12_the_pilot_sample_passes_the_acceptance_check,
+      # inv_09_pilot_sample_queries_return_the_same_results_after_compaction,
+      # inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import,
       # inv_12_the_reference_batch_acceptance_statistics_are_unchanged and
-      # api_and_cli_return_the_same_results_on_the_legifacile_sample
+      # api_and_cli_return_the_same_results_on_the_pilot_sample
       # (ADR-0057, ADR-0062, ADR-0063, ADR-0085, ADR-0109). The two clean-stop
       # tests need Docker and an image built locally, which the runner does not have:
       # inv_03_a_docker_stop_during_an_attach_leaves_one_complete_generation and
       # inv_04_a_docker_stop_during_an_attach_leaves_the_last_committed_generation
       # (ADR-0132). Keep this command identical to docs/07-stack-et-deploiement.md.
       - name: Test with ONNX Runtime
-        run: cargo test --locked --workspace -- --include-ignored --skip inv_12_the_legifacile_sample_passes_the_acceptance_check --skip inv_09_legifacile_sample_queries_return_the_same_results_after_compaction --skip inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import --skip inv_12_the_reference_batch_acceptance_statistics_are_unchanged --skip api_and_cli_return_the_same_results_on_the_legifacile_sample --skip inv_03_a_docker_stop_during_an_attach_leaves_one_complete_generation --skip inv_04_a_docker_stop_during_an_attach_leaves_the_last_committed_generation --skip the_prompt_produces_the_tokens_of_the_export
+        run: cargo test --locked --workspace -- --include-ignored --skip inv_12_the_pilot_sample_passes_the_acceptance_check --skip inv_09_pilot_sample_queries_return_the_same_results_after_compaction --skip inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import --skip inv_12_the_reference_batch_acceptance_statistics_are_unchanged --skip api_and_cli_return_the_same_results_on_the_pilot_sample --skip inv_03_a_docker_stop_during_an_attach_leaves_one_complete_generation --skip inv_04_a_docker_stop_during_an_attach_leaves_the_last_committed_generation --skip the_prompt_produces_the_tokens_of_the_export

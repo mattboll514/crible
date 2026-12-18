@@ -2,11 +2,11 @@
 
 """Build the two rejected batches of the J2 demo.
 
-``docs/jalons/J2-demo.md`` proves three points on the Legifacile sample: a text
+``docs/jalons/J2-demo.md`` proves three points on the pilot sample: a text
 query works, a batch whose vectors were encoded **without** the ``document: ``
 prompt is refused by the acceptance check (INV-12), and a passage longer than
 ``max_tokens`` is refused before any write (INV-11). The good batch of the demo
-is the sample lot itself (``data/legifacile-sample/batches/legifacile-sample-dole-v1``);
+is the sample lot itself (``data/pilot-sample/batches/pilot-sample-dole-v1``);
 this script builds the two faulty ones from the same lot, deterministically:
 
 =====================  =====================================================
@@ -29,7 +29,7 @@ Run from ``tools/`` with the ``export`` dependency group, which provides
 ```sh
 uv sync --group export
 uv run python demo_j2_batches.py \
-  --sample ../data/legifacile-sample --models ../data/models --out ../data/j2-demo
+  --sample ../data/pilot-sample --models ../data/models --out ../data/j2-demo
 ```
 
 The out directory must not hold either batch yet: the demo preamble removes
@@ -162,7 +162,7 @@ def encode(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--sample", type=Path, required=True, help="data/legifacile-sample"
+        "--sample", type=Path, required=True, help="data/pilot-sample"
     )
     parser.add_argument(
         "--models", type=Path, required=True, help="models root holding mdenseon/"
@@ -183,7 +183,10 @@ def main(argv: list[str] | None = None) -> int:
         model["files"]["tokenizer"]["blake3"],
     )
 
-    batch = args.sample / "batches" / "legifacile-sample-dole-v1"
+    batches = sorted((args.sample / "batches").glob("*-sample-dole-v1"))
+    if len(batches) != 1:
+        raise SystemExit(f"expected one '*-sample-dole-v1' batch under {args.sample / 'batches'}")
+    batch = batches[0]
     manifest = json.loads((batch / "manifest.json").read_text(encoding="utf-8"))
     index_config = json.loads(
         (args.sample / "configs" / "dole.json").read_text(encoding="utf-8")

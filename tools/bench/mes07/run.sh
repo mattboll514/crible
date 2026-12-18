@@ -7,7 +7,7 @@
 #
 # Two indexes are measured:
 #
-# - `data/mes07/indexes/articles`: the Legifacile sample, structure `articles`
+# - `data/mes07/indexes/articles`: the pilot sample, structure `articles`
 #   (50 000 passages, 42 417 documents, real texts and fp16 vectors), plus a
 #   deletions batch that tombstones about 10 % of the passages;
 # - `data/synth-large/indexes/synth-large`: the 8,6 M-passage latency dataset
@@ -37,7 +37,7 @@ DAY=$(date -u +%F)
 MACHINE="Apple M3 / 24 GB / macOS 15.7.7"
 ARTICLES="$DATA/indexes/articles"
 LARGE="$ROOT/data/synth-large/indexes/synth-large"
-SAMPLE="$ROOT/data/legifacile-sample"
+SAMPLE="$ROOT/data/pilot-sample"
 
 dead_passages() {
     epoch=$(cat "$1/CURRENT_EPOCH")
@@ -47,13 +47,13 @@ dead_passages() {
 
 prepare_articles() {
     if [ ! -d "$ARTICLES" ]; then
-        echo "== clone the Legifacile sample index (articles)"
-        # The base index is built from `data/legifacile-sample` by the proof of
+        echo "== clone the pilot sample index (articles)"
+        # The base index is built from `data/pilot-sample` by the proof of
         # reading of its README (`crible index create` + `crible attach` of
-        # `legifacile-sample-articles-v1`). `data/mes13/legifacile-articles` is
+        # `pilot-sample-articles-v1`). `data/mes13/pilot-articles` is
         # such an index, reused instead of rebuilt: same bytes, one attach less.
         mkdir -p "$DATA/indexes"
-        cp -cR "${BASE_ARTICLES:-$ROOT/data/mes13/legifacile-articles}" "$ARTICLES"
+        cp -cR "${BASE_ARTICLES:-$ROOT/data/mes13/pilot-articles}" "$ARTICLES"
     fi
     if [ ! -d "$DATA/batches/articles-deletions-v1" ]; then
         echo "== write the deletions batch of articles"

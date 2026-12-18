@@ -28,13 +28,13 @@ Python or Rust production code is touched.
 Examples::
 
     cd tools && uv run --no-sync python bench/mes08/make_batches.py daily \\
-        --config ../data/legifacile-sample/configs/articles.json \\
+        --config ../data/pilot-sample/configs/articles.json \\
         --model ../data/models/mdenseon/model.json \\
-        --text-source ../data/legifacile-sample/batches/legifacile-sample-articles-v1 \\
+        --text-source ../data/pilot-sample/batches/pilot-sample-articles-v1 \\
         --passages 1000 --out ../data/mes08/batches --batch-id daily-articles-1000
 
     cd tools && uv run --no-sync python bench/mes08/make_batches.py deletions \\
-        --config ../data/legifacile-sample/configs/articles.json \\
+        --config ../data/pilot-sample/configs/articles.json \\
         --model ../data/models/mdenseon/model.json \\
         --index-dir ../data/mes07/indexes/articles \\
         --fraction 0.10 --out ../data/mes07/batches --batch-id articles-deletions

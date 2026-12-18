@@ -1,4 +1,4 @@
-# ADR-0032 — Accès des agents à la production Legifacile : SSH, lecture seule, informations hors git
+# ADR-0032 — Accès des agents à la production du projet pilote : SSH, lecture seule, informations hors git
 
 - **Statut** : Accepté (décision du propriétaire le 2026-10-19)
 - **Date** : 2026-10-19
@@ -8,7 +8,7 @@
 ## Contexte
 
 - **La mesure de référence MES-00 doit se faire sur la production.**
-  - La copie locale de Legifacile est figée à la mi-août, sans le découpage des décisions en parties (2,02 M passages de jurisprudence contre 3,0 M en production). Elle a été mise de côté.
+  - La copie locale du projet pilote est figée à la mi-août, sans le découpage des décisions en parties (2,02 M passages de jurisprudence contre 3,0 M en production). Elle a été mise de côté.
   - La production tourne sur un Mac mini, joignable en SSH par une clé déjà configurée.
   - C'est aussi la machine sur laquelle la v1 de Crible sera jugée (J9).
 - **Les informations d'accès** (hôte, chemins, nom du conteneur) ne doivent pas être publiées. Le dépôt Crible est sur GitHub, sous licence Apache 2.0.
@@ -22,7 +22,7 @@
    - Les documents, rapports, ADR et commits ne citent que les **noms** des variables (`$PROD_SSH`…), jamais leurs valeurs.
 2. **Toute action d'un agent en production est en lecture seule** :
    - sessions Postgres avec `PGOPTIONS=-c default_transaction_read_only=on` (vérifié : `transaction_read_only = on`) ;
-   - aucune modification de schéma, d'index, de réglage, de données ni de fichier dans le dépôt Legifacile ;
+   - aucune modification de schéma, d'index, de réglage, de données ni de fichier dans le dépôt du projet pilote ;
    - aucun redémarrage ni arrêt de Postgres, de Docker ou des services de production ;
    - les mesures se font hors des heures d'usage, jamais pendant la fenêtre de la tâche quotidienne.
 3. **Garde-fous** :

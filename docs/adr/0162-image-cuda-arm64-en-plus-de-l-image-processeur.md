@@ -12,7 +12,7 @@ Crible est un serveur Rust **sur CPU** (ADR-0013, `docs/01`, `docs/07`). Son ima
 publiée pour `linux/arm64` et `linux/amd64`, avec la bibliothèque processeur d'ONNX Runtime 1.31.0
 tirée de la roue PyPI épinglée (ADR-0161).
 
-Le propriétaire a essayé Crible dans le projet CSA-AI, sur un NVIDIA DGX Spark (puce GB10,
+Le propriétaire a essayé Crible dans un projet client, sur un NVIDIA DGX Spark (puce GB10,
 aarch64, capacité de calcul 12.1, pilote 580, CUDA 13.0, mémoire unifiée partagée entre le
 processeur et le GPU). Tout y tournait sur le processeur : 1 117 passages encodés en 4,9 min, soit
 262 ms par passage. Il demande une version 1.2.0 avec une **image CUDA**, qui encode sur le GPU et

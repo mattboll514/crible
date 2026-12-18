@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Extraction of the 55 expected documents missing from the Legifacile sample.
+"""Extraction of the 55 expected documents missing from the pilot sample.
 
 MES-10 and MES-11 (protocol: ADR-0092) are measured on an enriched measurement
-set, `data/mes10/`: a copy of the Legifacile sample plus the documents the 57
+set, `data/mes10/`: a copy of the pilot sample plus the documents the 57
 labelled questions expect and the sample does not hold. This script reads those
 documents from production **read-only** (ADR-0032) and writes them as a batch
 in the format of the sample's batches.
 
 What it does:
 
-1. reads `data/legifacile-sample/queries.jsonl`, keeps the labelled questions
+1. reads `data/pilot-sample/queries.jsonl`, keeps the labelled questions
    (`Q01` … `Q58`, 57 lines, `Q40` absent), and takes every expected document;
 2. checks against the sample's `documents.parquet` which of them are already
    present, so that only the absent ones are extracted;
 3. asks production for the corpus and the passage count of each of them, in a
    single read-only `COPY … TO STDOUT` (binary), so the structure of a document
    comes from the database and not from a guess;
-4. reuses the export machinery of the Legifacile clone
+4. reuses the export machinery of the pilot clone
    (`scripts/export_crible_sample.py`, read from `PROD_REPO` of `.env.prod`) for
    the two points that must not drift: the text is recomposed with the current
    production composer and split with the current production splitter, and the
@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
-SAMPLE = ROOT / "data" / "legifacile-sample"
+SAMPLE = ROOT / "data" / "pilot-sample"
 QUERIES = SAMPLE / "queries.jsonl"
 DEFAULT_OUT = ROOT / "data" / "mes10"
 
@@ -66,7 +66,7 @@ DATE_LOT = "2026-10-28T00:00:00Z"
 
 
 def load_production(prod_repo: Path):
-    """The export script of the Legifacile clone, imported as a module.
+    """The export script of the pilot clone, imported as a module.
 
     Reusing it keeps the recomposition, the split and the controls identical to
     the ones that produced the sample: a second implementation would be a second
@@ -99,11 +99,11 @@ def sample_documents(path: Path) -> set[str]:
 
     present: set[str] = set()
     sample_batches = path / "batches"
-    for documents in sorted(sample_batches.glob("legifacile-sample-*-v1/documents.parquet")):
+    for documents in sorted(sample_batches.glob("pilot-sample-*-v1/documents.parquet")):
         table = pq.read_table(documents, columns=["doc_id"])
         present.update(table.column("doc_id").to_pylist())
     if not present:
-        raise SystemExit("the sample holds no document: is data/legifacile-sample/ built?")
+        raise SystemExit("the sample holds no document: is data/pilot-sample/ built?")
     return present
 
 
@@ -173,7 +173,7 @@ def extract(module, env: dict[str, str], structure: str, selection: list[tuple[s
     encoder = module.sync_vecteurs.Encodeur()
     encoder._moteur = (tokenizer, None, None, None)
 
-    batch_id = f"legifacile-mes10-{structure}-v1"
+    batch_id = f"pilot-mes10-{structure}-v1"
     writer = BatchWriter(
         module.config_index(structure, model),
         out / "batches",
@@ -183,7 +183,7 @@ def extract(module, env: dict[str, str], structure: str, selection: list[tuple[s
         module._chunker(corpus),
         module._gabarit(structure, corpus),
         created_at=DATE_LOT,
-        host="legifacile-mes10",
+        host="pilot-mes10",
     )
 
     stats: dict[str, Any] = {

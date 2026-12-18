@@ -5,7 +5,7 @@
 - Tâche : `MESURER-HYBRIDE`
 - Commit : `b9e0ea6` (le harnais et l'agrégateur de cette campagne ne sont pas encore commités ; le message proposé est en fin de compte rendu)
 - Machine : MacBook Air M3, 8 cœurs, 24 Go, macOS 15.7.7, natif (pas de Docker)
-- Jeu de données : `data/mes10/`, 1,8 Go, **258 071 passages** sur six index (257 626 passages de l'échantillon Legifacile plus 445 passages de 55 documents attendus extraits en lecture seule) ; `data/mes10/extraction.json` (SHA-256 `4aa4a1721c5047412ac0586a6c05b4cf39ddf54f09924384f45f2394e2b7eadb`)
+- Jeu de données : `data/mes10/`, 1,8 Go, **258 071 passages** sur six index (257 626 passages de l'échantillon pilote plus 445 passages de 55 documents attendus extraits en lecture seule) ; `data/mes10/extraction.json` (SHA-256 `4aa4a1721c5047412ac0586a6c05b4cf39ddf54f09924384f45f2394e2b7eadb`)
 - Vecteurs de requête : `data/mes10/query-vectors-2026-10-28.json`, fp32, SHA-256 `0a0348e670172fe1b800e53fec9af557434f7c4b507c64dc50510c38100ea482`
 - Configuration : chaîne d'analyse **répliquée hors du moteur**, un index tantivy de mesure par variante et par structure, construit en mémoire depuis les mêmes textes de passages ; requêtes encodées en fp32 avec `mdenseon` ; `k` = 10, `group_by: document` ; `rrf` à 60.
 

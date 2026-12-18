@@ -145,8 +145,8 @@ publication :
    savoir si la bibliothèque dépend de la version de Python ;
 5. **la construction des deux images**, `linux/arm64` et `linux/amd64` ;
 6. **dans l'image arm64 au moins** : `crible --version`, `/ready`, une recherche, et la recette
-   d'INV-12 sur l'échantillon `legifacile-sample`
-   (`inv_12_the_legifacile_sample_passes_the_acceptance_check`, ADR-0057 `:34`).
+   d'INV-12 sur l'échantillon `pilot-sample`
+   (`inv_12_the_pilot_sample_passes_the_acceptance_check`, ADR-0057 `:34`).
 
 Le point 6 est un **essai local de l'image**, hors de la CI, comme le veut ADR-0132 pour les essais
 en conteneur. Ce n'est **pas une mesure MES nouvelle** : aucun rapport de `docs/mesures/` n'est

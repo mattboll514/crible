@@ -2,7 +2,7 @@
 
 ## Configuration d'un index
 
-Exemple : l'index `decisions` de Legifacile. Les champs sont indicatifs ; le schéma définitif sort de `DEFINIR-INDEX-LEGIFACILE`.
+Exemple : l'index `decisions` du projet pilote. Les champs sont indicatifs ; le schéma définitif sort de `DEFINIR-INDEX-PILOTE`.
 
 ```json
 {
@@ -157,11 +157,11 @@ Un lot **déposé** est lu dans `<exchange>/inbox/<nom>/`, et non à un chemin q
 {
   "format": "crible-batch",
   "format_version": 1,
-  "batch_id": "legifacile-decisions-2026-10-19",
+  "batch_id": "pilot-decisions-2026-10-19",
   "index": "decisions",
   "mode": "upsert",
   "created_at": "2026-10-19T05:42:10Z",
-  "producer": { "name": "legifacile-sync", "version": "…", "host": "macmini" },
+  "producer": { "name": "pilot-sync", "version": "…", "host": "macmini" },
   "model": {
     "hf_id": "lightonai/mDenseOn", "revision": "…", "dims": 768,
     "pooling": "cls", "normalize": true, "prompt_document": "document: ",
@@ -223,7 +223,7 @@ La colonne `vector` est un `fixed_size_binary` de `dims × 2` octets en fp16 lit
    - on calcule le cosinus avec les vecteurs du lot ;
    - si le minimum est sous `acceptance_min_cosine` (0,999 : valeur fixée par ADR-0052, elle n'est plus provisoire ; domaine `]0, 1]`, ADR-0054), le lot est refusé : `422 acceptance_failed` (**INV-12**). Le rapport donne le minimum, le p1 et le p50.
 
-   C'est la généralisation de la recette de Legifacile, qui a déjà détecté un écart de version de transformers (cosinus 0,988).
+   C'est la généralisation de la recette du projet pilote, qui a déjà détecté un écart de version de transformers (cosinus 0,988).
 
    Un lot **sans aucun passage** — seulement des `deletions` — n'a rien à tirer au sort : son rapport porte `acceptance: null`, et c'est un fait du lot, pas un réglage (ADR-0054). `acceptance: null` n'a donc pas d'autre signification : `acceptance_sample` ne peut pas valoir `0`, et un lot qui contient des passages ne peut pas produire un rapport sans statistiques de recette.
 
@@ -317,11 +317,11 @@ Un patch passe la même file d'écriture que les autres écritures de l'index. C
   - `BatchWriter` (pyarrow) écrit le manifeste et les fichiers Parquet ;
   - il applique localement les mêmes contrôles (schéma, `ord`, normes, comptes) et calcule les checksums ;
   - le client HTTP arrive en phase 6.
-- **Producteur Legifacile**, dans le dépôt de Legifacile :
+- **Producteur du projet pilote**, dans le dépôt du projet pilote :
   - il réutilise le compositeur et le découpeur existants, et sort des lots grâce à `BatchWriter` ;
   - le quotidien tourne en natif sur le Mac (MPS), les campagnes sur OVH (CUDA) ;
   - pour la migration, il réutilise les vecteurs déjà dans pgvector, sans GPU. Les textes sont recomposés, puis vérifiés contre le sha256 `src_hash` existant.
-  - **Répartition après ADR-0129.** Le producteur quotidien appartient au **projet Legifacile** (nouveau dépôt), avec ses propres ADR : sa fiche part dans `docs/passation-legifacile.md`, hors du plan de Crible. Le **mode migration** ne reste pas dans ce producteur : il devient le script ponctuel `EXPORTER-BASE-LEGIFACILE` de la phase P10, écrit dans `legifacile-sandbox` avec le propriétaire, en lecture seule sur le Mac mini. Le découpage reste chez le producteur (ADR-0010) et Crible ne gagne aucun mode « import pgvector ».
+  - **Répartition après ADR-0129.** Le producteur quotidien appartient au **projet pilote** (nouveau dépôt), avec ses propres ADR : sa fiche part dans `docs/passation-pilote.md`, hors du plan de Crible. Le **mode migration** ne reste pas dans ce producteur : il devient le script ponctuel `EXPORTER-BASE-PILOTE` de la phase P10, écrit dans `pilot-sandbox` avec le propriétaire, en lecture seule sur le Mac mini. Le découpage reste chez le producteur (ADR-0010) et Crible ne gagne aucun mode « import pgvector ».
 - **Piste qualité, côté producteur** : répéter un en-tête court en tête de chaque passage (« Code civil, art. 1240 », « Cass. civ. 2e, 12/03/2020 — motifs »), puis le mesurer.
 
 ## Export, instantanés, restauration
@@ -386,6 +386,6 @@ Le manifeste d'un lot exporté suit le format public (`docs/format-lot-v1.md`, s
 | Encode les passages | Vérifie les longueurs et fait la recette |
 | Déclare `chunker` et `template` dans le manifeste | Trace le découpeur de chaque lot ; regroupe par document ; dédoublonne par contenu |
 
-Plus tard, le découpeur générique de Legifacile (`decouper` : 1 024 tokens, 15 % de chevauchement) pourra devenir le découpeur par défaut du moteur, pour les projets qui n'ont pas de pipeline à eux. Ce n'est pas prévu d'ici J10 (ADR-0129).
+Plus tard, le découpeur générique du projet pilote (`decouper` : 1 024 tokens, 15 % de chevauchement) pourra devenir le découpeur par défaut du moteur, pour les projets qui n'ont pas de pipeline à eux. Ce n'est pas prévu d'ici J10 (ADR-0129).
 
-L'export de migration de P10 (`EXPORTER-BASE-LEGIFACILE`) suit la même répartition : il **recompose** les textes avec le compositeur de Legifacile, les vérifie contre `src_hash`, reprend les vecteurs de pgvector et n'introduit aucun découpage dans le moteur (ADR-0010, ADR-0129).
+L'export de migration de P10 (`EXPORTER-BASE-PILOTE`) suit la même répartition : il **recompose** les textes avec le compositeur du projet pilote, les vérifie contre `src_hash`, reprend les vecteurs de pgvector et n'introduit aucun découpage dans le moteur (ADR-0010, ADR-0129).

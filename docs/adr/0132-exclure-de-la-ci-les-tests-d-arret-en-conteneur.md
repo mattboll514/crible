@@ -32,7 +32,7 @@ Sans ces prérequis, les deux tests **échouent** ; ils ne sautent pas. C'est la
 Avant cet ADR, le job `rust-onnx` lance, sur `ubuntu-latest` et à chaque push comme à chaque PR :
 
 ```
-cargo test --locked --workspace -- --include-ignored --skip inv_12_the_legifacile_sample_passes_the_acceptance_check --skip inv_09_legifacile_sample_queries_return_the_same_results_after_compaction --skip inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import --skip inv_12_the_reference_batch_acceptance_statistics_are_unchanged --skip api_and_cli_return_the_same_results_on_the_legifacile_sample
+cargo test --locked --workspace -- --include-ignored --skip inv_12_the_pilot_sample_passes_the_acceptance_check --skip inv_09_pilot_sample_queries_return_the_same_results_after_compaction --skip inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import --skip inv_12_the_reference_batch_acceptance_statistics_are_unchanged --skip api_and_cli_return_the_same_results_on_the_pilot_sample
 ```
 
 Cette commande est à `.github/workflows/ci.yml:184`, à l'étape « Test with ONNX Runtime », et recopiée à l'identique dans `docs/07-stack-et-deploiement.md:156` (la prose qui compte les exclusions est à `:159`). `--include-ignored` y fait donc tourner les deux nouveaux tests, sur un runner qui n'a **ni image, ni construction d'image** : `ci.yml` ne comporte aucune étape `buildx` ni `docker build`, et le workflow de publication de l'image est la tâche `PUBLIER-IMAGE`, pas encore faite (`docs/phases/P8-docker-et-deploiement.md:162-166`) ; la publication multi-arch est prévue sur un tag `v*` (`docs/07-stack-et-deploiement.md:161`). Le job `rust-onnx` échouerait donc sur les deux tests, à chaque push, sans qu'aucun défaut du moteur soit en cause.
@@ -41,13 +41,13 @@ Cette commande est à `.github/workflows/ci.yml:184`, à l'étape « Test with O
 
 Chaque exclusion nouvelle a demandé son propre ADR, et l'exclusion est entrée dans le même travail que le test :
 
-- ADR-0057, décision 4 : la règle anti-saut, et le premier test de l'échantillon Legifacile exclu par son nom ;
+- ADR-0057, décision 4 : la règle anti-saut, et le premier test de l'échantillon pilote exclu par son nom ;
 - ADR-0062 : deuxième `--skip` explicite ; sa décision 3, « Ce qui n'est pas décidé ici », écrit qu'« aucun autre test n'est exclu, et aucune règle générale d'exclusion n'est créée » ; sa décision 4 impose que l'exclusion entre dans le même travail que le test ;
 - ADR-0063 : troisième `--skip`, sur le même modèle, avec la même règle du même commit (décision 4) ;
 - ADR-0085 : quatrième `--skip` ;
 - ADR-0109 : cinquième `--skip`, et rappel que ces noms sont des **contrats** — les renommer sans leur `--skip` ferait exécuter un test local en CI.
 
-Le point bloquant est déjà connu du suivi : le journal de `VERIFIER-EQUIVALENCE-COMPACTION`, dans `docs/suivi.md`, le consigne pour cette tâche, où le test Legifacile aurait été exécuté par `--include-ignored` faute de `--skip`.
+Le point bloquant est déjà connu du suivi : le journal de `VERIFIER-EQUIVALENCE-COMPACTION`, dans `docs/suivi.md`, le consigne pour cette tâche, où le test du projet pilote aurait été exécuté par `--include-ignored` faute de `--skip`.
 
 ## Décision
 
@@ -58,7 +58,7 @@ Précisions :
 1. **Les deux noms sont ajoutés à la fin de la commande, dans cet ordre** : `inv_03_a_docker_stop_during_an_attach_leaves_one_complete_generation`, puis `inv_04_a_docker_stop_during_an_attach_leaves_the_last_committed_generation`. Le nombre de tests exclus par le job `rust-onnx` passe de **cinq à sept**.
 2. **Ces noms sont des contrats**, comme les cinq déjà exclus. Renommer un test sans renommer son `--skip` le ferait exécuter en CI, où l'image manque, et rougirait le job : l'oubli reste bruyant, ce qui est la propriété voulue par ADR-0057.
 3. **Aucune règle générale d'exclusion n'est créée**, et les deux motifs d'exclusion ne sont pas fusionnés. `--skip` filtre par sous-chaîne sur **tous** les tests de la commande, y compris non ignorés : un `--skip docker` exclurait en silence `the_docker_example_configuration_is_accepted` (`crates/crible-server/tests/example_config.rs`), qui n'est pas marqué `#[ignore]` et doit continuer de tourner en CI. C'est la raison déjà écrite par ADR-0062 et rappelée par ADR-0109.
-4. **Le commentaire du workflow distingue désormais deux motifs.** Le commentaire de `ci.yml:171-182` ne parle plus d'une seule famille : il nomme les cinq tests de l'échantillon Legifacile, dont les données dérivent de la production (ADR-0032), et les deux tests de l'arrêt propre, qui demandent Docker et une image construite localement (cet ADR).
+4. **Le commentaire du workflow distingue désormais deux motifs.** Le commentaire de `ci.yml:171-182` ne parle plus d'une seule famille : il nomme les cinq tests de l'échantillon pilote, dont les données dérivent de la production (ADR-0032), et les deux tests de l'arrêt propre, qui demandent Docker et une image construite localement (cet ADR).
 5. **Les deux `--skip` entrent dans le même commit que les tests** (ADR-0062, décision 4 ; ADR-0063, décision 4). Un commit qui ajoute les tests sans les exclusions fait échouer le job `rust-onnx` au push suivant.
 6. **C'est une règle d'attente, pas une exclusion accordée d'avance.** Un futur test `#[ignore]` qui exigera Docker — par exemple pour `COMPOSE-EXEMPLE` (`docs/phases/P8-docker-et-deploiement.md:156-160`) — demandera sa propre décision, comme chaque exclusion précédente.
 7. **Rien d'autre ne change dans le workflow** : ni `timeout-minutes`, ni le cache, ni le téléchargement de l'artefact du modèle, ni les étapes `failpoints`.

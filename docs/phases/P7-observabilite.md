@@ -3,7 +3,7 @@
 **But** : rendre Crible vérifiable sans lire le code. Cette phase couvre les analytics sans contenu, le journal de debug, le debug dans la réponse, `explain_ids`, les stats et l'éval.
 
 **Jalon J7** :
-- `crible eval` sur l'échantillon Legifacile produit un rapport complet : fidélité, qualité, latence, pour les trois modes ;
+- `crible eval` sur l'échantillon pilote produit un rapport complet : fidélité, qualité, latence, pour les trois modes ;
 - `explain_ids` sur un document absent des résultats dit pourquoi ;
 - `crible stats` montre le trafic de la démo ;
 - INV-13 et INV-17 sont verts.
@@ -96,7 +96,7 @@
 - **Critères d'acceptation** :
   - un test par cas : exclu par le filtre, mort, hors des N candidats binaires, rang lexical seul, absorbé par un regroupement ;
   - le cas « rang 70 en dense, rang 2 en lexical » est expliqué sur une fixture synthétique qui reproduit ce cas, verte en CI (ADR-0123 décision 11).
-- **Note du 2026-11-01** (ADR-0123, décision 11) : ce cas n'existe pas sur `data/legifacile-sample`, où MES-10 mesure l'article 1240 à rang dense 1 et lexical 5 ; le prouver sur l'échantillon demanderait un sixième test local exclu de la CI, hors de la liste fermée de `docs/07:148-150`. La fixture synthétique fixe le cas — rang dense exact 70, rang lexical 2 — sans modèle ni données de production.
+- **Note du 2026-11-01** (ADR-0123, décision 11) : ce cas n'existe pas sur `data/pilot-sample`, où MES-10 mesure l'article 1240 à rang dense 1 et lexical 5 ; le prouver sur l'échantillon demanderait un sixième test local exclu de la CI, hors de la liste fermée de `docs/07:148-150`. La fixture synthétique fixe le cas — rang dense exact 70, rang lexical 2 — sans modèle ni données de production.
 
 ### ROUTE-STATS
 - **Objectif** : lire les analytics.
@@ -128,7 +128,7 @@
 
 ### REUTILISER-LECTEURS-DENSES
 - **Origine** : hors plan initial, décision du propriétaire du 2026-11-01 sur recommandation de l'orchestrateur, en application de la décision 3 d'ADR-0120 (cache du `DenseSearcher` par génération retenu en principe). Le constat vient de REPONSE-DEBUG : chaque recherche dense ouvre ses lecteurs de segments (`DenseSearcher::open`), pour 0,6 ms à 4 000 passages et 2,3 ms à 20 000 passages, un coût qui croît avec le corpus ; `crates/crible-search/src/dense/exact.rs:148-153` dit pourtant les lecteurs « kept for every later query ». Ce coût n'est pas mesuré à 8,58 M passages.
-- **Objectif** : supprimer l'ouverture des lecteurs denses du chemin de chaque requête, si elle compte à l'échelle de Legifacile.
+- **Objectif** : supprimer l'ouverture des lecteurs denses du chemin de chaque requête, si elle compte à l'échelle du projet pilote.
 - **Dépend de** : REPONSE-DEBUG
 - **À lire** : `adr/0119-objet-debug-de-la-reponse-de-recherche-forme-rangs-temps-et-capture.md` (objet `debug`) ; `adr/0120-fin-de-took-ms-attribution-de-l-ouverture-des-lecteurs-et-rendu-hors-chronometre.md` (décisions 2 et 3 : attribution provisoire à `fetch`, cache cible) ; les ADR sur l'accès aux vecteurs et sur les générations ou époques : `adr/0080-acces-aux-vecteurs-fp16-au-rescoring.md`, `adr/0084-quel-froid-fait-foi-pour-le-rescoring-jusqua-p8.md`, `adr/0006-segments-pierres-tombales-compaction.md`, `adr/0017-compaction-suspend-les-ecritures.md`, `adr/0065-instantane-hors-ligne-epoque-de-restauration-et-retention.md` (rétention), `adr/0105-administration-des-index-par-l-api.md` (`Published`, configuration et instantané publiés ensemble), `adr/0108-coherence-de-l-epoque-apres-une-compaction-en-echec.md` ; `03-recherche.md:14` (clé `fetch`) ; `02-architecture.md` (générations et publication de l'instantané).
 - **Livrables** :
@@ -146,7 +146,7 @@
 - **Note du 2026-11-01 (application d'ADR-0126)** : le livrable 3 est précisé sans changer son but. Les lecteurs sont mis en cache **par segment**, clé `segment_id`, et le pool de charges utiles **par époque** ; « une fois par génération publiée » se lit donc comme « une fois par segment et par processus, publiés avec la génération ». Le sceau blake3 reste vérifié à chaque ouverture de lecteur, donc une fois par segment et par processus, pendant le remplissage. Le remplissage a lieu **avant** la publication de la génération, hors du verrou d'écriture : le critère « aucune ouverture sur le chemin d'une requête d'une génération déjà servie » se lit alors comme « aucune génération n'est servie sans ses lecteurs », et le cas de la première requête d'une génération non remplie n'existe pas. Le critère de rétention porte sur les **instantanés** : un lecteur lâché ne tient aucune `EpochLease`. Le critère de latence est prouvé par le **serveur** en `--release` sur `synth-large`, `k` et N fixes, au moins 300 requêtes à cache chaud, `debug: true`, p50/p95/p99 de `total` et de `fetch` avant/après, plus le temps de démarrage ; `crible eval` n'est pas l'outil de cette preuve (ADR-0125, décision 9), et le harnais reproductible est `crates/crible/examples/dense_latency.rs`.
 
 ### COUPER-TELEMETRIE-ONNX
-- **Origine** : hors plan, 2026-11-02, préparation de J7. La série locale `cargo test --release -- --include-ignored` s'est bloquée deux fois sur deux sur `api_and_cli_return_the_same_results_on_the_legifacile_sample` : un `crible search` fini tourne indéfiniment dans `exit()`, sur le client de télémétrie 1DS embarqué par ONNX Runtime 1.31.0. Le verdict de `@architecte` est `NON-COUVERT` : la conception ne prévoit ni n'interdit cette télémétrie, qui envoie des données d'usage à un tiers, production comprise.
+- **Origine** : hors plan, 2026-11-02, préparation de J7. La série locale `cargo test --release -- --include-ignored` s'est bloquée deux fois sur deux sur `api_and_cli_return_the_same_results_on_the_pilot_sample` : un `crible search` fini tourne indéfiniment dans `exit()`, sur le client de télémétrie 1DS embarqué par ONNX Runtime 1.31.0. Le verdict de `@architecte` est `NON-COUVERT` : la conception ne prévoit ni n'interdit cette télémétrie, qui envoie des données d'usage à un tiers, production comprise.
 - **Objectif** : couper la télémétrie d'ONNX Runtime partout où Crible le charge, pour débloquer la sortie de processus et supprimer l'envoi à un tiers, sans changer les résultats de recherche.
 - **Dépend de** : —
 - **À lire** : `adr/0128-couper-la-telemetrie-d-onnx-runtime.md` (décisions 1 à 10) ; `adr/0057-onnx-runtime-et-vrai-modele-mdenseon-en-integration-continue.md` (job `rust-onnx`, `--include-ignored`) ; `docs/07-stack-et-deploiement.md:54` et `:59` (chargement d'ORT), `:116-123` (image Docker) ; `docs/06-observabilite.md:8` et `:36-40` (INV-13) ; la fiche `CONSTRUIRE-IMAGE-DOCKER` de `docs/phases/P8-docker-et-deploiement.md` ; `tools/README.md`.
@@ -161,7 +161,7 @@
   2. `ORT_DISABLE_TELEMETRY=1` posée au début de `main`, avec `// SAFETY:` et un test ;
   3. `with_telemetry(false)` sur l'environnement ORT ;
   4. `.cargo/config.toml` `[env]` en place ;
-  5. résultats de recherche inchangés et `api_and_cli_return_the_same_results_on_the_legifacile_sample` vert en local sans variable posée à la main ;
+  5. résultats de recherche inchangés et `api_and_cli_return_the_same_results_on_the_pilot_sample` vert en local sans variable posée à la main ;
   6. `docs/07`, `docs/06`, fiche P8 et `tools/README.md` à jour selon ADR-0128 (déjà appliqués par `@greffier` à l'acceptation : la tâche vérifie, ne réécrit pas).
 
   `cargo fmt`, `clippy -D warnings` et `cargo test` verts.

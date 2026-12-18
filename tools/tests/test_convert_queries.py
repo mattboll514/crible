@@ -17,7 +17,7 @@ import pytest
 
 from bench import convert_queries
 
-SAMPLE = Path(__file__).resolve().parents[2] / "data" / "legifacile-sample" / "queries.jsonl"
+SAMPLE = Path(__file__).resolve().parents[2] / "data" / "pilot-sample" / "queries.jsonl"
 
 
 def question(identifier: str, text: str = "une question", structure: str = "articles", expected=None):
@@ -139,7 +139,7 @@ def test_the_games_are_written_under_the_output_directory(tmp_path: Path):
 def test_the_sample_of_the_repository_converts_to_one_index_per_structure():
     """The real sample: one game per structure, and no other member."""
     if not SAMPLE.is_file():
-        pytest.skip("data/legifacile-sample/queries.jsonl is absent")
+        pytest.skip("data/pilot-sample/queries.jsonl is absent")
     games = convert_queries.convert(convert_queries.read_rows(SAMPLE))
     assert sorted(games) == ["articles", "decisions", "dole", "jorf", "sarde", "titres"]
     assert sum(len(lines) for lines in games.values()) == 300

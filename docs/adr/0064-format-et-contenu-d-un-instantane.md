@@ -60,7 +60,7 @@ Les quatre points étaient **séparables** : en rejeter un laissait les trois au
 ```json
 {
   "format_version": 1,
-  "index": "legifacile",
+  "index": "pilot",
   "epoch": 3,
   "generation": 412,
   "files": [
@@ -121,13 +121,13 @@ Sont exclus : `cache/`, `codes.bin` et tout fichier dérivé, reconstructibles (
   - le contenu est déterministe, donc deux prises de la même époque sont comparables octet pour octet ;
   - un dossier final n'existe que complet : la copie n'est visible qu'après le renommage, comme pour l'export.
 - **Négatives / coûts** :
-  - le hachage relit toute l'époque une seconde fois, vecteurs compris : à l'échelle de Legifacile, les vecteurs de référence fp16 pèsent à eux seuls environ 13,2 Go (`docs/02:195`). La durée n'est pas mesurée, et cet ADR n'avance aucun chiffre ;
+  - le hachage relit toute l'époque une seconde fois, vecteurs compris : à l'échelle du projet pilote, les vecteurs de référence fp16 pèsent à eux seuls environ 13,2 Go (`docs/02:195`). La durée n'est pas mesurée, et cet ADR n'avance aucun chiffre ;
   - le refus d'un fichier en trop est strict : une note ajoutée à la main, ou un `.DS_Store` déposé par macOS, rend l'instantané inutilisable ;
   - tout fichier ajouté un jour à une époque — tantivy en P5, un futur dérivé qui devrait survivre — doit entrer à la fois dans la copie et dans `snapshot.json`, sinon des instantanés légitimes deviennent irrestaurables ;
   - `snapshot.json` ne porte pas d'horodatage, et le nom du dossier n'en porte pas non plus : rien ne dit quand la copie a été prise ;
   - un format de plus à versionner (INV-15) et une cause de plus pour `invalid_request`.
 - **À surveiller** :
-  - le coût du hachage, à relever à la première prise sur l'échantillon Legifacile ; s'il domine la copie, la question d'un contrôle plus léger pour les vecteurs demandera une décision, pas un contournement ;
+  - le coût du hachage, à relever à la première prise sur l'échantillon pilote ; s'il domine la copie, la question d'un contrôle plus léger pour les vecteurs demandera une décision, pas un contournement ;
   - P5 : le dossier `lexical/` doit entrer dans la liste, sinon la restauration d'une époque tantivy sera refusée ;
   - si un opérateur a besoin de la date de prise, l'absence d'`created_at` se rouvre ; le champ n'est pas ajouté ici.
 

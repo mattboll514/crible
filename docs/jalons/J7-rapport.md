@@ -75,7 +75,7 @@ Le test `json_examples_conform_to_the_specification` est vert sur ce commit, ce 
 
 ## 3. Invariants de la phase
 
-Les fiches de P7 citent INV-13 (`TESTER-ANALYTICS-SANS-CONTENU`), INV-17 (`AGREGER-ANALYTICS`, `JOURNAL-DE-DEBUG`) et INV-02 (`REUTILISER-LECTEURS-DENSES`, puisque le cache a été fait). Tous ces tests sont dans la suite ordinaire ou sous `failpoints` ; aucun ne demande l'échantillon Legifacile ni ONNX Runtime, donc aucun n'a été laissé à la série `--release --include-ignored`.
+Les fiches de P7 citent INV-13 (`TESTER-ANALYTICS-SANS-CONTENU`), INV-17 (`AGREGER-ANALYTICS`, `JOURNAL-DE-DEBUG`) et INV-02 (`REUTILISER-LECTEURS-DENSES`, puisque le cache a été fait). Tous ces tests sont dans la suite ordinaire ou sous `failpoints` ; aucun ne demande l'échantillon pilote ni ONNX Runtime, donc aucun n'a été laissé à la série `--release --include-ignored`.
 
 | Invariant | Test(s) | Résultat |
 |---|---|---|
@@ -117,7 +117,7 @@ Attendu : `cargo build --release` se termine par `Finished` ; la dernière comma
 for n in articles decisions dole jorf sarde titres; do
     ./target/release/crible index create \
         --data data/j7-demo/data \
-        --config "data/legifacile-sample/configs/$n.json"
+        --config "data/pilot-sample/configs/$n.json"
 done
 ```
 
@@ -135,24 +135,24 @@ for n in articles decisions dole jorf sarde titres; do
         --data data/j7-demo/data \
         --models data/models \
         --index "$n" \
-        "data/legifacile-sample/batches/legifacile-sample-$n-v1"
+        "data/pilot-sample/batches/pilot-sample-$n-v1"
 done
 ```
 
 Attendu, deux lignes par lot avec les comptes annoncés. **Observé**, conforme, cosinus minimale au-dessus de 0,999 :
 
 ```text
-batch 'legifacile-sample-articles-v1' attached to index 'articles': generation 1 (added 42417, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
+batch 'pilot-sample-articles-v1' attached to index 'articles': generation 1 (added 42417, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999991, p1 0.999992, p50 0.999998
-batch 'legifacile-sample-decisions-v1' attached to index 'decisions': generation 1 (added 20120, …)
+batch 'pilot-sample-decisions-v1' attached to index 'decisions': generation 1 (added 20120, …)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999992, p1 0.999993, p50 0.999998
-batch 'legifacile-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, …)
+batch 'pilot-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, …)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999991, p1 0.999994, p50 0.999998
-batch 'legifacile-sample-jorf-v1' attached to index 'jorf': generation 1 (added 39457, …)
+batch 'pilot-sample-jorf-v1' attached to index 'jorf': generation 1 (added 39457, …)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999993, p1 0.999993, p50 0.999998
-batch 'legifacile-sample-sarde-v1' attached to index 'sarde': generation 1 (added 49674, …)
+batch 'pilot-sample-sarde-v1' attached to index 'sarde': generation 1 (added 49674, …)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999995, p1 0.999995, p50 0.999999
-batch 'legifacile-sample-titres-v1' attached to index 'titres': generation 1 (added 50000, …)
+batch 'pilot-sample-titres-v1' attached to index 'titres': generation 1 (added 50000, …)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999975, p1 0.999987, p50 0.999998
 ```
 
@@ -163,7 +163,7 @@ Les passages vivants rendus par `crible inspect` sont ceux du document : 50 000 
 ```sh
 cd tools
 uv run --no-sync python -m bench.convert_queries \
-    --queries ../data/legifacile-sample/queries.jsonl \
+    --queries ../data/pilot-sample/queries.jsonl \
     --out ../data/j7-demo/queries
 cd ..
 ```
@@ -362,7 +362,7 @@ Attendu et **observé** : des tableaux ASCII `buckets` (compte, erreurs, taux sa
 rm -rf data/j7-demo
 ```
 
-Seul ce dossier est retiré : il porte la configuration, les six index, les jeux convertis, les rapports du rejeu, `serve.log`, `analytics.sqlite` et `debug.sqlite`. `data/legifacile-sample/` et `data/models/` restent en place. **Non appliqué** à la fin de ce passage, pour laisser la démo rejouable ; le préambule le supprime de toute façon.
+Seul ce dossier est retiré : il porte la configuration, les six index, les jeux convertis, les rapports du rejeu, `serve.log`, `analytics.sqlite` et `debug.sqlite`. `data/pilot-sample/` et `data/models/` restent en place. **Non appliqué** à la fin de ce passage, pour laisser la démo rejouable ; le préambule le supprime de toute façon.
 
 ## 6. Décisions (ADR) de la phase
 

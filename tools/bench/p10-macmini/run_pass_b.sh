@@ -6,7 +6,7 @@
 # Mac mini, against the restored `crible-p10-data` volume.
 #
 # Every `docker run` is `--rm` and foreground. Nothing runs in the background,
-# nothing touches Supabase, the Legifacile repository or Docker Desktop.
+# nothing touches Supabase, the pilot repository or Docker Desktop.
 #
 # Usage:
 #   sh tools/bench/p10-macmini/run_pass_b.sh host before-<series>
@@ -20,7 +20,7 @@
 #
 # `passe` is one of dense-texte, dense-vecteur, hybride, dense-texte-froid,
 # mes00-1000-titres. The input games live under the SSD exchange folder, never
-# under `/data` and never in the Legifacile repository.
+# under `/data` and never in the pilot repository.
 
 set -eu
 

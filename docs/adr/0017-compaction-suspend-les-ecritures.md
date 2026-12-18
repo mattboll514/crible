@@ -7,7 +7,7 @@
 
 ## Contexte
 
-La compaction (ADR-0006) construit une nouvelle époque, avec des ids renumérotés. Accepter des écritures pendant ce temps imposerait de les rejouer sur la nouvelle époque, avec un journal de rejeu. Pour Legifacile, il y a un lot par nuit, et la compaction tourne surtout après une campagne. Sa durée est estimée à quelques dizaines de minutes (MES-07).
+La compaction (ADR-0006) construit une nouvelle époque, avec des ids renumérotés. Accepter des écritures pendant ce temps imposerait de les rejouer sur la nouvelle époque, avec un journal de rejeu. Pour le projet pilote, il y a un lot par nuit, et la compaction tourne surtout après une campagne. Sa durée est estimée à quelques dizaines de minutes (MES-07).
 
 ## Décision
 

@@ -29,7 +29,7 @@
   sont donc **natifs et indicatifs** : seule une mesure sur le Mac mini en
   conteneur serait contraignante (ADR-0081, ADR-0091 décision 4).
 - Jeux de données :
-  - `data/legifacile-sample/` : **257 626 passages**, 205 261 documents, six
+  - `data/pilot-sample/` : **257 626 passages**, 205 261 documents, six
     structures (50 000 passages par structure sauf `dole`, 7 628). Requêtes :
     `queries.jsonl`, 300 lignes, SHA-256
     `fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6`.
@@ -218,7 +218,7 @@ les taux **par structure**, le central est le taux de l'échantillon entier
 | Taille, positions `false` | 0,30 Go (`titres`, 35,14 o/passage) | **0,99 Go** (115,73 o/passage) | 2,08 Go (`dole`, 241,85 o/passage) | ×6,9 |
 | Taille, positions `true` | 0,42 Go (`titres`, 49,04 o/passage) | **2,08 Go** (242,62 o/passage) | 4,79 Go (`dole`, 558,05 o/passage) | ×11,4 |
 
-Ce que la mesure permet d'affirmer : à l'échelle de Legifacile, l'index lexical
+Ce que la mesure permet d'affirmer : à l'échelle du projet pilote, l'index lexical
 occupe **de l'ordre de 1 Go sans positions et 2 Go avec**, dans une fourchette de
 0,3 à 2,1 Go et de 0,4 à 4,8 Go selon la composition réelle par structure. Elle
 ne permet pas de choisir un chiffre unique : la composition de production par
@@ -287,7 +287,7 @@ pic RSS échantillonné de 1 470,5 Mio. Son débit (≈ 23 M jetons en 14,5 s si
 compte trois jetons par passage, soit 1,6 M jetons/s) est du même ordre que celui
 de l'échantillon (2,6 M jetons/s) :
 la linéarité en jetons n'est donc pas contredite par le seul point à grande
-échelle disponible. Ce point ne vaut pas pour Legifacile (texte synthétique,
+échelle disponible. Ce point ne vaut pas pour le projet pilote (texte synthétique,
 `docs/08:55`), il confirme seulement l'ordre de grandeur et le comportement des
 segments.
 
@@ -427,7 +427,7 @@ cette échelle.
 ## 5. Campagne de plomberie sur `synth-large`
 
 **Pire cas synthétique, à confirmer en P9.** Ces chiffres ne valent pas pour
-Legifacile : le texte n'est pas du français (`large passage <n>`) et les requêtes
+Le projet pilote : le texte n'est pas du français (`large passage <n>`) et les requêtes
 n'ont aucune valeur de production. Ils bornent un comportement, rien de plus.
 
 ### 5.1 Pools et latence chaude
@@ -593,7 +593,7 @@ production.
 
 ### 8.1 Ce que la mesure permet d'affirmer
 
-1. **Taille** : l'index lexical de Legifacile occupe de l'ordre de **1 Go sans
+1. **Taille** : l'index lexical du projet pilote occupe de l'ordre de **1 Go sans
    positions** et **2 Go avec**, extrapolé depuis 29,8 Mo et 62,5 Mo pour 257 626
    passages. La fourchette (0,3 à 2,1 Go ; 0,4 à 4,8 Go) dépend de la composition
    par structure, inconnue. Les positions multiplient le volume par 2,096 en
@@ -619,7 +619,7 @@ production.
 
 ### 8.2 Ce que la mesure ne permet pas d'affirmer
 
-- La **latence réelle à grand pool** sur Legifacile : `synth-large` ne donne
+- La **latence réelle à grand pool** sur le projet pilote : `synth-large` ne donne
   qu'un pire cas synthétique. La mesure est renvoyée à P9 avec MES-07.
 - La **composition de production par structure**, donc un chiffre unique de
   taille et de durée.
@@ -642,7 +642,7 @@ production.
    21,6 s à 7,74 M passages, soit 38 fois le reste du budget ; dès 537 500
    passages elle dépasse déjà le reste. **Proposition, à ne pas coder** : si P9
    confirme qu'un terme courant dépasse le reste du budget à l'échelle de
-   Legifacile, le repli d'ADR-0007 (index inversé maison par segment) devient
+   Le projet pilote, le repli d'ADR-0007 (index inversé maison par segment) devient
    l'option à instruire, avec un nouvel ADR. Rien n'est proposé avant cette
    confirmation : le pire cas mesuré n'a pas de contrepartie en production.
 3. **Segments.** Le job ne fusionne pas les segments qu'il produit (le

@@ -525,7 +525,7 @@ fn passage_fields(iid: u32, dims: u32) -> String {
 }
 
 /// A pool of `TEXT_POOL` compressed passage texts, the size of an article
-/// passage of Legifacile.
+/// passage of the pilot project.
 fn text_frames() -> Result<Vec<Vec<u8>>, Box<dyn Error>> {
     let mut frames = Vec::with_capacity(TEXT_POOL);
     for position in 0..TEXT_POOL {

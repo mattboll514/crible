@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Avec un index par structure (ADR-0003), un périmètre de Legifacile comme « droit applicable » couvre plusieurs index. Aujourd'hui, le MCP de Legifacile fusionne lui-même les corpus par cosinus brut, et l'évaluation a validé cette comparabilité (`serveur_mcp/perimetres.py`). Les scores BM25, en revanche, ne se comparent pas d'un index à l'autre : chaque index a ses propres IDF et sa longueur moyenne de document.
+Avec un index par structure (ADR-0003), un périmètre du projet pilote comme « droit applicable » couvre plusieurs index. Aujourd'hui, le MCP du projet pilote fusionne lui-même les corpus par cosinus brut, et l'évaluation a validé cette comparabilité (`serveur_mcp/perimetres.py`). Les scores BM25, en revanche, ne se comparent pas d'un index à l'autre : chaque index a ses propres IDF et sa longueur moyenne de document.
 
 ## Décision
 

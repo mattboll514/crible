@@ -53,11 +53,11 @@ Exemple, repris de `04-donnees-et-ingestion.md` :
 {
   "format": "crible-batch",
   "format_version": 1,
-  "batch_id": "legifacile-decisions-2026-10-19",
+  "batch_id": "pilot-decisions-2026-10-19",
   "index": "decisions",
   "mode": "upsert",
   "created_at": "2026-10-19T05:42:10Z",
-  "producer": { "name": "legifacile-sync", "version": "…", "host": "macmini" },
+  "producer": { "name": "pilot-sync", "version": "…", "host": "macmini" },
   "model": {
     "hf_id": "lightonai/mDenseOn", "revision": "…", "dims": 768,
     "pooling": "cls", "normalize": true, "prompt_document": "document: ",

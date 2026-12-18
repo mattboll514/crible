@@ -20,7 +20,7 @@ Les champs de document et de passage sont stockés dans **une colonne JSON canon
   - ajouter un champ ne demande pas de migration SQL ;
   - le JSON sert de référence au test INV-07, grâce à `json_extract`.
 - **Négatives** : lire et analyser 8,58 M lignes JSON au démarrage prend du temps.
-- **À surveiller** : MES-13 (temps de démarrage). Au-delà de 60 s à l'échelle de Legifacile, ajouter le cache (tâche `AJOUTER-CACHE-BITMAPS`).
+- **À surveiller** : MES-13 (temps de démarrage). Au-delà de 60 s à l'échelle du projet pilote, ajouter le cache (tâche `AJOUTER-CACHE-BITMAPS`).
 
 ## Alternatives écartées
 

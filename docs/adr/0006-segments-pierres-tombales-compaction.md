@@ -7,7 +7,7 @@
 
 ## Contexte
 
-La base change tous les jours. Pour Legifacile, une nuit typique compte :
+La base change tous les jours. Pour le projet pilote, une nuit typique compte :
 - ~930 passages ré-encodés ;
 - ~220 documents supprimés ;
 - ~1 230 republications identiques ;

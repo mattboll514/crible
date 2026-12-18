@@ -5,7 +5,7 @@
 ```
  Producteurs (Python, hors du moteur)                     Clients
  ┌───────────────────────────────┐                ┌────────────────────┐
- │ quotidien : Mac natif (MPS)   │──┐          ┌──│ MCP Legifacile     │
+ │ quotidien : Mac natif (MPS)   │──┐          ┌──│ MCP le projet pilote     │
  │ campagnes : OVH (CUDA)        │  │  lots    │  │ (client Python)    │
  └───────────────────────────────┘  │ Parquet  │  └────────────────────┘
                                     ▼          │ HTTP /v1
@@ -31,9 +31,9 @@ La même instance sert le tableau de bord **statique et en lecture seule** sous 
   - ce qui ne diffère que par une valeur ⇒ un champ filtrable.
 - **Un document se compose de passages.** Le document est l'unité de mise à jour ; le passage est l'unité de recherche.
 
-Découpage validé pour Legifacile (cas réel de la v1) :
+Découpage validé pour le projet pilote (cas réel de la v1) :
 
-| Index | Corpus Legifacile actuels | Unité | Champs propres (indicatif) |
+| Index | Corpus du projet pilote actuels | Unité | Champs propres (indicatif) |
 |---|---|---|---|
 | `articles` | textes_vigueur + textes_hors_vigueur | article | num, texte_cid, hiérarchie, date_debut, date_fin, fonds |
 | `jorf` | jorf_normatif | article publié | nature, date de publication |
@@ -42,7 +42,7 @@ Découpage validé pour Legifacile (cas réel de la v1) :
 | `sarde` | sarde | bloc | thème |
 | `dole` | dole | dossier | type, dates |
 
-Le schéma exact de chaque index est l'objet de la tâche `DEFINIR-INDEX-LEGIFACILE` (P10, ADR-0129).
+Le schéma exact de chaque index est l'objet de la tâche `DEFINIR-INDEX-PILOTE` (P10, ADR-0129).
 
 ## Identifiants
 
@@ -182,7 +182,7 @@ Invariants concernés : **INV-03** (une génération est visible entièrement ou
 
 ## Suppressions, pierres tombales et compaction (option B, ADR-0006)
 
-| Changement | Exemple Legifacile | Action | GPU | Nouvel iid |
+| Changement | Exemple du projet pilote | Action | GPU | Nouvel iid |
 |---|---|---|---|---|
 | Nouveau document | nouvel arrêt | ajout de passages | oui (producteur) | oui |
 | Texte modifié (`doc_hash` différent) | article modifié | pierres tombales sur les anciens passages, ajout des nouveaux | oui (producteur) | oui |
@@ -196,7 +196,7 @@ Invariants concernés : **INV-03** (une génération est visible entièrement ou
   - des statistiques BM25 légèrement faussées ;
   - un rangement physique qui se dégrade.
 - **Compaction** : déclenchée quand le ratio de morts atteint `compaction.dead_ratio` (0,10 par défaut), ou à la main.
-  Depuis la 1.2.1 (ticket 01 de CSA-AI, ADR-0167), le serveur la déclenche lui-même : après chaque job réussi d'un index, sauf une compaction et une suppression d'index, l'écrivain relit les comptes publiés et, si le ratio de morts atteint le seuil, met en file un job `compact` ordinaire, visible dans `GET /v1/jobs`, exécuté après les jobs déjà en file. Il n'en met pas un second si une compaction attend déjà. Un seuil au-dessus de 1 n'est jamais atteint : c'est la façon de désactiver le déclenchement automatique d'un index. La CLI ne déclenche rien d'elle-même : `crible compact` reste un geste explicite.
+  Depuis la 1.2.1 (ticket 01 du projet client, ADR-0167), le serveur la déclenche lui-même : après chaque job réussi d'un index, sauf une compaction et une suppression d'index, l'écrivain relit les comptes publiés et, si le ratio de morts atteint le seuil, met en file un job `compact` ordinaire, visible dans `GET /v1/jobs`, exécuté après les jobs déjà en file. Il n'en met pas un second si une compaction attend déjà. Un seuil au-dessus de 1 n'est jamais atteint : c'est la façon de désactiver le déclenchement automatique d'un index. La CLI ne déclenche rien d'elle-même : `crible compact` reste un geste explicite.
   1. Suspendre l'écrivain. Les écritures attendent dans la file, les lectures continuent (ADR-0017).
   2. Lire les passages vivants de l'instantané courant, triés par (`cluster_by`, `doc_id`, `ord`).
   3. Écrire l'époque E+1 :
@@ -209,7 +209,7 @@ Invariants concernés : **INV-03** (une génération est visible entièrement ou
   6. **Ouvrir les lecteurs de l'époque E+1** (aucun segment n'est réutilisable), publier l'instantané avec eux, relancer l'écrivain, puis supprimer l'époque E quand plus aucun instantané ne la tient (ADR-0126).
 - **Échec après la bascule.** Un échec entre l'écriture de `CURRENT_EPOCH` (étape 5) et la publication (étape 6) laisse le magasin en mémoire sur E alors que le pointeur nomme E+1 : la garde de « Concurrence » refuse alors tout commit, au lieu d'écrire des générations que la réouverture ne verrait plus. Dans le serveur, un job `compact` qui échoue fait abandonner son magasin à l'écrivain de l'index, qui rouvre l'index depuis le disque par la reprise (« Reprise au démarrage »), ouvre les lecteurs de la génération rouverte et republie l'instantané avec eux avant le job suivant (ADR-0126) ; si la réouverture échoue, l'index reste servi en lecture sur son dernier instantané et les jobs suivants échouent en `internal` jusqu'au redémarrage, avec une seule ligne `error`. En CLI, un processus par commande rend la réouverture implicite (ADR-0108).
 - La compaction ne demande aucun GPU, mais il faut temporairement deux fois l'espace disque.
-- Pour Legifacile, avec ~1 % de passages morts par mois, elle sert surtout après les campagnes de ré-encodage.
+- Pour le projet pilote, avec ~1 % de passages morts par mois, elle sert surtout après les campagnes de ré-encodage.
 
 ## Restauration d'un instantané (ADR-0065)
 
@@ -228,7 +228,7 @@ La **génération reste G** : une restauration ne l'incrémente pas, c'est ce qu
 
 **Règle : ce qui est parcouru en entier à chaque requête est en RAM ; ce qui est lu seulement pour quelques candidats reste sur disque (mmap).**
 
-| Pièce | Où | Ordre de grandeur pour Legifacile (valeurs calculées pour 8,58 M passages à la conception ; à 9 600 105 à l'import du 2026-11-06, environ 12 % de plus ; × 768) |
+| Pièce | Où | Ordre de grandeur pour le projet pilote (valeurs calculées pour 8,58 M passages à la conception ; à 9 600 105 à l'import du 2026-11-06, environ 12 % de plus ; × 768) |
 |---|---|---|
 | Codes binaires | RAM, chargés en mémoire (pas en mmap, pour ne pas être évincés) | 0,82 Go |
 | Bitmaps (keyword, bool, vivants) | RAM | quelques Mo à ~50 Mo |

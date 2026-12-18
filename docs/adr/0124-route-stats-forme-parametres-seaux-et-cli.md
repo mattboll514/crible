@@ -227,7 +227,7 @@ Précisions :
 - le vidage forcé évite de dépendre du minuteur de 10 s (décision 11) : le test lit ce qu'il vient d'écrire, sans attente ;
 - la comparaison porte sur les comptes, les codes d'erreur, les taux, les percentiles et les deux classements : chaque valeur attendue est calculée depuis les bornes des seaux, jamais recopiée d'une sortie ;
 - l'égalité entre la route et la CLI se vérifie sur le même fichier et le même trafic, à `analytics_dropped` près (décision 14) ;
-- le test est **ordinaire**, en CI : il ne demande ni modèle ni échantillon Legifacile, et n'ajoute aucun `--skip` à la liste fermée de `docs/07:148-150`.
+- le test est **ordinaire**, en CI : il ne demande ni modèle ni échantillon pilote, et n'ajoute aucun `--skip` à la liste fermée de `docs/07:148-150`.
 
 ### Décision 16 — Rôle `admin`, OpenAPI et exception retirée
 
@@ -300,7 +300,7 @@ La décision 2 fait de `operation` un filtre d'égalité de la route, et la déc
 | Ajouter une crate de tableau | `docs/07:29-50` n'en porte aucune ; aligner des colonnes ne justifie pas une dépendance |
 | Laisser le `504` multi-index sur un seul événement | ADR-0117, décision 5, impose un événement par cible, et le statut d'un `504` ne se répartit pas sans cela |
 | Reprendre le premier nom d'index du corps pour une requête non résolue | Ce nom n'a pas été résolu : le porter attribuerait une erreur à un index qui n'a pas été ouvert |
-| Prouver les chiffres sur l'échantillon Legifacile | Un trafic à durées choisies prouve les bornes des seaux sans modèle ni données de production, et n'ajoute aucun `--skip` |
+| Prouver les chiffres sur l'échantillon pilote | Un trafic à durées choisies prouve les bornes des seaux sans modèle ni données de production, et n'ajoute aucun `--skip` |
 
 ## Références
 

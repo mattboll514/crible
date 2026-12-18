@@ -3,7 +3,7 @@
 
 Why this script exists
 ----------------------
-Legifacile's ``scripts/db/froid_decomposition.py`` is a *campaign* harness: it
+the pilot project's ``scripts/db/froid_decomposition.py`` is a *campaign* harness: it
 picks its own questions from ``docs/mcp/evaluation/questions.yaml``, waits
 ``--attente-min`` before each (series, perimeter) round, and its ``--json``
 option expects a **file path**. It has no per-query command line, so the
@@ -388,7 +388,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--project",
         default=os.environ.get("PROD_REPO", ""),
-        help="Legifacile checkout (default: $PROD_REPO)",
+        help="the pilot project checkout (default: $PROD_REPO)",
     )
     parser.add_argument("--k", type=int, default=10)
     parser.add_argument(

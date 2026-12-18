@@ -27,7 +27,7 @@ Points secondaires, pour montrer la croissance avec le corpus :
 
 | Index | Passages vivants | Octets de vecteurs | Segments | Somme de contrôle (`vectors.f16`) |
 |---|---|---|---|---|
-| `articles` (échantillon Legifacile) | 50 000 | 76 800 000 | 1 | `blake3:e76f45d96183a5fab52bc5f15c2451ec621061de143124499cda7a25d5f0abf4` |
+| `articles` (échantillon pilote) | 50 000 | 76 800 000 | 1 | `blake3:e76f45d96183a5fab52bc5f15c2451ec621061de143124499cda7a25d5f0abf4` |
 | `synth-small` | 9 750 | 14 976 000 | 1 | — |
 
 La somme de contrôle est celle que `segment.json` déclare, c'est-à-dire l'empreinte que `SegmentReader::open` recalcule à chaque ouverture (`crates/crible-store/src/segment.rs:983-1007`).
@@ -85,5 +85,5 @@ Pour situer : `REPONSE-DEBUG` avait relevé 0,6 ms à 4 000 passages et 2,3 ms �
 - **Un seul segment** dans les trois index. Le coût d'un index multi-segments n'est pas mesuré : l'ouverture additionnerait la relecture de chaque fichier de vecteurs et ouvrirait la même réserve de connexions.
 - **Froid vrai non mesuré** (ADR-0084), et la première ouverture ne s'en distingue pas, parce que la relecture du fichier pour le sceau domine dans les deux cas.
 - **Le partage interne n'est pas mesuré** : la série comprend la vérification du sceau, la création des `mmap`, l'ouverture de la réserve SQLite et sa requête de vérification. Le poids relatif de ces postes n'est pas isolé.
-- **Vecteurs synthétiques** : le coût dépend des octets, pas du contenu, donc la nature aléatoire des vecteurs ne devrait pas le changer ; ce n'est pas vérifié sur `legifacile-full`.
+- **Vecteurs synthétiques** : le coût dépend des octets, pas du contenu, donc la nature aléatoire des vecteurs ne devrait pas le changer ; ce n'est pas vérifié sur `pilot-full`.
 - **Aucune extrapolation** : les trois points sont mesurés, y compris celui de 8,58 M passages.

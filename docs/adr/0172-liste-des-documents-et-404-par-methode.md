@@ -1,15 +1,15 @@
 # ADR-0172 — Liste des documents livrée en 1.2.1, et rôle demandé par méthode
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : orchestrateur (Claude Code), tâche `LISTER-DOCUMENTS` de la version 1.2.1 (ticket 04 de CSA-AI)
+- **Proposé par** : orchestrateur (Claude Code), tâche `LISTER-DOCUMENTS` de la version 1.2.1 (ticket 04 du projet client)
 - **Remplace** : — (met en œuvre ADR-0130, décision 6, avant P9 ; complète ADR-0118, décision 6, et ADR-0100)
 
 ## Contexte
 
 ADR-0130 (décision 6) décide une route `GET /v1/indexes/{index}/documents?limit=&after=`, à livrer avec le tableau de
-bord de P9. P9 est reportée après J10 (ADR-0136), et la route n'existe pas en 1.2.0. CSA-AI en a besoin tout de suite
+bord de P9. P9 est reportée après J10 (ADR-0136), et la route n'existe pas en 1.2.0. Le projet client en a besoin tout de suite
 (ticket 04) : il tient dans Postgres l'état de ce qu'il a poussé dans Crible, et ne peut ni vérifier que Crible contient
 ce que Postgres croit (volume perdu, instantané plus ancien restauré, réconciliation interrompue), ni retrouver les
 documents orphelins à supprimer. Son contournement compare un compte de documents, puis renvoie tout à l'écart.

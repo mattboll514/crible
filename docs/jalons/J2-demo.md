@@ -1,7 +1,7 @@
 # Démo J2 — encodeur, recette et recherche texte
 
 Commandes exactes du jalon J2, à jouer depuis la racine du dépôt. Elles partent
-d'un état propre, créent l'index `dole` sur l'échantillon réel de Legifacile,
+d'un état propre, créent l'index `dole` sur l'échantillon réel du projet pilote,
 montrent qu'un lot dont les vecteurs ont été encodés sans le prompt est refusé
 par la recette alors que le lot correct est accepté, montrent qu'un passage trop
 long est refusé, puis cherchent en texte. Chaque refus est vérifié sans effet :
@@ -14,7 +14,7 @@ fautifs construits pour elle). Aucun `rm -rf data`, et les autres index de
 
 ## Prérequis
 
-- `data/legifacile-sample/` (gitignoré) : les six lots réels et
+- `data/pilot-sample/` (gitignoré) : les six lots réels et
   `configs/dole.json` ;
 - `data/models/mdenseon/` : `model.json`, `tokenizer.json`, `model.onnx` et
   `model.int8.onnx` du ré-export d'ADR-0050 ;
@@ -63,7 +63,7 @@ supprime rien.
 
 ```sh
 cd tools
-uv run python demo_j2_batches.py --sample ../data/legifacile-sample --models ../data/models --out ../data/j2-demo
+uv run python demo_j2_batches.py --sample ../data/pilot-sample --models ../data/models --out ../data/j2-demo
 cd ..
 ```
 
@@ -81,7 +81,7 @@ Le cosinus de 0,73 est loin du seuil de 0,999 : la recette doit refuser ce lot.
 ## Étape 2 — créer l'index
 
 ```sh
-./target/release/crible index create --data data --config data/legifacile-sample/configs/dole.json
+./target/release/crible index create --data data --config data/pilot-sample/configs/dole.json
 ```
 
 Attendu : `index 'dole' created at data/indexes/dole (epoch 1, generation 0)`.
@@ -115,7 +115,7 @@ Attendu : `generation: 0`, `documents: 0`, `passages: 0 live, 0 dead`,
 ## Étape 4 — le lot correct est accepté
 
 ```sh
-./target/release/crible attach --data data --models data/models --index dole data/legifacile-sample/batches/legifacile-sample-dole-v1
+./target/release/crible attach --data data --models data/models --index dole data/pilot-sample/batches/pilot-sample-dole-v1
 ```
 
 Attendu : **code de sortie 0**, la recette ré-encode 200 passages en fp32 et
@@ -123,7 +123,7 @@ les retrouve à 0,99999 et plus (la durée, environ deux minutes sur un Mac
 arm64, n'est pas un critère) :
 
 ```text
-batch 'legifacile-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
+batch 'pilot-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999991, p1 0.999994, p50 0.999998
 ```
 
@@ -157,13 +157,13 @@ index dole
   passages: 7628 live, 0 dead
   dead ratio: 0.0000
   segments: 1
-    seg-legifacile-sample-dole-v1: 7628 vectors
+    seg-pilot-sample-dole-v1: 7628 vectors
   bitmaps: 100381 bytes (live 8208, keywords 22941, booleans 0, columns 69232)
 ```
 
 ## Étape 7 — recherche en texte
 
-La requête est `Q29` de `data/legifacile-sample/queries.jsonl`, dont l'attendu
+La requête est `Q29` de `data/pilot-sample/queries.jsonl`, dont l'attendu
 `JORFDOLE000047079143` est dans l'échantillon. Le format `text` est le rapport
 lisible de `crible search` : clé, score, champs et un extrait de texte ; le
 format par défaut reste le JSON de `docs/05-api.md`, que les scripts parsent.
@@ -222,7 +222,7 @@ filtre.
 ## Ce que la démo prouve, et ce qu'elle renvoie
 
 Les trois premiers points du jalon sont montrés de bout en bout : `crible
-search --query` fonctionne sur l'échantillon Legifacile ; le lot corrompu
+search --query` fonctionne sur l'échantillon pilote ; le lot corrompu
 (mauvais prompt) est refusé et le lot correct accepté ; le passage trop long est
 refusé. Les deux derniers points sont consignés ailleurs :
 
@@ -239,5 +239,5 @@ rm -rf data/indexes/dole data/j2-demo
 ```
 
 Seuls ces deux dossiers sont retirés. Le second contient les lots fautifs ; le
-premier, l'index de la démo. `data/legifacile-sample/` et `data/models/` restent
+premier, l'index de la démo. `data/pilot-sample/` et `data/models/` restent
 en place.
