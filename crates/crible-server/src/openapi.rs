@@ -1141,6 +1141,32 @@ pub struct DocumentPassage {
     pub text: Option<String>,
 }
 
+/// One document of `GET /v1/indexes/{index}/documents` (ADR-0130, decision 6).
+///
+/// No text and no passage: the route of one document renders them. No internal
+/// id ever appears (INV-01).
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DocumentListEntry {
+    /// External identifier of the document.
+    pub doc_id: String,
+    /// Digest of the passages of the document.
+    pub doc_hash: String,
+    /// Document fields the schema declares `returned`.
+    #[schema(value_type = Object)]
+    pub fields: FreeObject,
+}
+
+/// Body of `GET /v1/indexes/{index}/documents`: one key, the plural name of the
+/// resource (ADR-0130, decision 6).
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DocumentList {
+    /// One page of documents, `doc_id` ascending in UTF-8 byte order. A page
+    /// shorter than `limit` is the last one.
+    pub documents: Vec<DocumentListEntry>,
+}
+
 /// Body of `GET /v1/indexes/{index}/documents/{doc_id}` (ADR-0107).
 ///
 /// Only the fields the schema declares `returned` are rendered, and no vector
@@ -1287,6 +1313,11 @@ pub struct SearchRerank {
     /// Results the search returns to the reranker, 1 to 200, at least `k`.
     #[schema(minimum = 1, maximum = 200)]
     pub candidates: u32,
+    /// Judges a passage longer than 512 tokens on windows of 512 tokens,
+    /// every 384, at most 4, and keeps its best window; `false` by default
+    /// (ADR-0168, decision 3).
+    #[schema(nullable = false)]
+    pub windows: Option<bool>,
 }
 
 /// Body of `POST /v1/indexes/{index}/facets` (ADR-0154, decision 2).
@@ -1459,6 +1490,11 @@ pub struct SearchResult {
     /// `score` stays the one of the search (ADR-0165, decision 4).
     #[schema(nullable = false)]
     pub rerank_score: Option<f64>,
+    /// Whether the reranker left the end of the passage unread: longer than
+    /// 512 tokens without windows, or than 4 windows with them; present only
+    /// on a reranked search (ADR-0168, decision 1).
+    #[schema(nullable = false)]
+    pub rerank_truncated: Option<bool>,
     /// Document fields the schema declares `returned` and the request asks
     /// for; absent when the request asks for no field (ADR-0043).
     #[schema(value_type = Option<Object>, nullable = false)]
@@ -1483,6 +1519,10 @@ pub struct SearchResponse {
     pub took_ms: f64,
     /// Whether the query text was truncated to `max_tokens`.
     pub truncated_query: bool,
+    /// Whether the reranker judged the query on its first 128 tokens only;
+    /// present only on a reranked search (ADR-0168, decision 2).
+    #[schema(nullable = false)]
+    pub rerank_query_truncated: Option<bool>,
     /// Diagnostic of a `debug` request; absent otherwise (ADR-0119).
     #[schema(nullable = false)]
     pub debug: Option<SearchDebug>,
@@ -1514,6 +1554,11 @@ pub struct SearchMultiResult {
     /// `score` stays the one of the search (ADR-0165, decision 4).
     #[schema(nullable = false)]
     pub rerank_score: Option<f64>,
+    /// Whether the reranker left the end of the passage unread: longer than
+    /// 512 tokens without windows, or than 4 windows with them; present only
+    /// on a reranked search (ADR-0168, decision 1).
+    #[schema(nullable = false)]
+    pub rerank_truncated: Option<bool>,
     /// Document fields this index declares `returned` and the request asks for.
     #[schema(value_type = Option<Object>, nullable = false)]
     pub fields: Option<FreeObject>,
@@ -1546,6 +1591,10 @@ pub struct SearchMultiResponse {
     pub took_ms: f64,
     /// Whether the query text was truncated to `max_tokens`.
     pub truncated_query: bool,
+    /// Whether the reranker judged the query on its first 128 tokens only;
+    /// present only on a reranked search (ADR-0168, decision 2).
+    #[schema(nullable = false)]
+    pub rerank_query_truncated: Option<bool>,
     /// Diagnostic of a `debug` multi-index request; absent otherwise
     /// (ADR-0119).
     #[schema(nullable = false)]
@@ -2026,6 +2075,7 @@ pub fn snapshots_doc() {}
         crate::indexes::delete_index,
         crate::documents::post_documents,
         crate::documents::patch_documents,
+        crate::documents::list_documents,
         crate::documents::get_document,
         crate::batches::post_batch,
         crate::search::search,
@@ -2096,6 +2146,8 @@ pub fn snapshots_doc() {}
         DepositedBatchRequest,
         DocumentPassage,
         DocumentDetail,
+        DocumentList,
+        DocumentListEntry,
         SearchMode,
         GroupBy,
         Dedup,

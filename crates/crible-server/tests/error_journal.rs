@@ -32,7 +32,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::{get, post};
 use crible_core::error::{CribleError, ErrorCode};
-use crible_server::auth::{Auth, protect, sha256_hex};
+use crible_server::auth::{Auth, guard, sha256_hex};
 use crible_server::config::{ApiKey, Role};
 use crible_server::http::{RequestId, with_common_layers};
 use crible_server::limits;
@@ -73,13 +73,9 @@ fn router() -> Router {
         }])
         .expect("the declared key holds a valid digest"),
     );
-    let read = protect(
-        Router::new()
-            .route("/echo", post(echo))
-            .route("/typed", post(typed)),
-        auth,
-        Role::Read,
-    );
+    let read = Router::new()
+        .route("/echo", guard(post(echo), &auth, Role::Read))
+        .route("/typed", guard(post(typed), &auth, Role::Read));
     let open = Router::new()
         .route("/panic", get(panics))
         .route("/internal", get(fails));

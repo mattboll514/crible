@@ -28,6 +28,8 @@ use crible_core::error::{CribleError, ErrorCode};
 use crible_core::model::{ModelConfig, ModelKind};
 use crible_core::path::path_component;
 use crible_encode::{ModelRegistry, Precision, QueryEncoder, Reranker};
+
+use crate::rerank::ServedReranker;
 use crible_search::scan_pool::ScanPool;
 use crible_store::generation::{GenerationStore, INITIAL_EPOCH, write_index_config};
 use crible_store::jobs::{JOBS_FILE_NAME, JobKind, JobState};
@@ -118,7 +120,7 @@ pub struct Loaded {
     query_encoders: Mutex<HashMap<PathBuf, Arc<QueryEncoder>>>,
     /// The reranker of `[reranker]`, loaded and warmed before the instance is
     /// ready; `None` without the section (ADR-0165, decision 6).
-    reranker: Option<Arc<Reranker>>,
+    reranker: Option<Arc<ServedReranker>>,
 }
 
 /// One model of the instance, as a write job reads it.
@@ -620,7 +622,7 @@ impl AppState {
     /// The reranker of the instance, `None` without `[reranker]`
     /// (ADR-0165, decision 6).
     #[must_use]
-    pub fn reranker(&self) -> Option<Arc<Reranker>> {
+    pub fn reranker(&self) -> Option<Arc<ServedReranker>> {
         self.loaded.get().and_then(|loaded| loaded.reranker.clone())
     }
 
@@ -628,7 +630,7 @@ impl AppState {
     ///
     /// The keys come from `[[auth.keys]]` and never change during the life of
     /// the process (ADR-0100): the routes read this one, and no request can
-    /// widen it. It is shared as an [`Arc`] because [`protect`](crate::auth::protect)
+    /// widen it. It is shared as an [`Arc`] because [`guard`](crate::auth::guard)
     /// moves it into a `'static` layer.
     ///
     /// # Errors
@@ -1013,16 +1015,17 @@ impl AppState {
             .get_or_init(|| Duration::from_millis(config.limits.wait_timeout_ms));
         // ADR-0162, decision 5: the device is chosen before any session exists,
         // so every encoder and the reranker run on it.
-        crible_encode::select_device(config.encoder.device)?;
+        crible_encode::select_device(config.encoder.device, config.encoder.cuda_memory_kept_mib)?;
         info!(
             device = config.encoder.device.as_str(),
             "the ONNX Runtime sessions run on this device"
         );
         let reranker = match &config.reranker {
-            Some(section) => Some(Arc::new(load_reranker(
-                &config.paths.models,
-                &section.model,
-            )?)),
+            Some(section) => Some(Arc::new(ServedReranker::new(
+                load_reranker(&config.paths.models, &section.model)?,
+                section.max_candidates,
+                section.max_waiting,
+            ))),
             None => None,
         };
         let models = ModelRegistry::new();

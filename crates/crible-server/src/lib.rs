@@ -26,6 +26,7 @@ mod barriers;
 // The attach of a write job, holding it at the test barriers when they are
 // armed (ADR-0113, decision 3).
 mod attach_job;
+mod batch_digests;
 mod batches;
 pub mod config;
 mod debug;
@@ -69,7 +70,7 @@ mod trim;
 #[cfg(feature = "failpoints")]
 mod test_encoding;
 
-pub use auth::{Auth, Client, protect};
+pub use auth::{Auth, Client, guard};
 pub use config::Config;
 pub use debug::{TIMING_KEYS, round_ms};
 pub use http::{REQUEST_ID_HEADER, RequestId, accepted, build_router};

@@ -56,7 +56,7 @@ use crible_store::analytics::{
     ShapeCount, latency_bucket, pool_bucket,
 };
 use tokio::sync::{Notify, mpsc, oneshot};
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 
 use crate::auth::Client;
 use crate::error::internal;
@@ -112,6 +112,8 @@ pub enum Operation {
     Facets,
     /// `GET /v1/indexes/{index}/documents/{doc_id}`.
     GetDocument,
+    /// `GET /v1/indexes/{index}/documents` (ADR-0172).
+    ListDocuments,
     /// `POST` or `PATCH /v1/indexes/{index}/documents`.
     OnlineBatch,
     /// `PATCH /v1/indexes/{index}/documents`.
@@ -137,6 +139,7 @@ impl Operation {
             Self::SearchMulti => "search_multi",
             Self::Facets => "facets",
             Self::GetDocument => "get_document",
+            Self::ListDocuments => "list_documents",
             Self::OnlineBatch => "online_batch",
             Self::PatchDocuments => "patch_documents",
             Self::AttachBatch => "attach_batch",
@@ -737,6 +740,25 @@ async fn writer(
     }
 }
 
+/// Writes the line of one flush.
+///
+/// A flush runs every [`FLUSH_INTERVAL`] even on an idle instance, to write the
+/// daily rows: a flush without event is a `debug` line, so an idle instance
+/// writes nothing at the default level `info`. A flush that wrote events stays
+/// an `info` line, and a failure a `warn` line whatever the count.
+fn log_flush(result: &Result<(), CribleError>, events: u64, rows: usize, shapes: usize) {
+    match result {
+        Err(failure) => warn!(
+            code = failure.code().as_str(),
+            cause = failure.message(),
+            events,
+            "the analytics flush failed; the events of this flush are lost"
+        ),
+        Ok(()) if events == 0 => debug!(events, rows, shapes, "the analytics are flushed"),
+        Ok(()) => info!(events, rows, shapes, "the analytics are flushed"),
+    }
+}
+
 /// What the blocking task of one flush owns, and gives back to the writer.
 struct Flush {
     /// The file, shared with the writer so the task can own a clone.
@@ -787,20 +809,7 @@ impl Flush {
         let daily = daily_rows(&self.store, &self.loaded);
         let (minutes, shapes) = std::mem::take(&mut self.aggregator).into_rows();
         let result = self.store.write(&minutes, &shapes, &daily);
-        match &result {
-            Err(failure) => warn!(
-                code = failure.code().as_str(),
-                cause = failure.message(),
-                events,
-                "the analytics flush failed; the events of this flush are lost"
-            ),
-            Ok(()) => info!(
-                events,
-                rows = minutes.len(),
-                shapes = shapes.len(),
-                "the analytics are flushed"
-            ),
-        }
+        log_flush(&result, events, minutes.len(), shapes.len());
         let total = dropped();
         if total > self.last_dropped {
             warn!(
@@ -946,7 +955,61 @@ fn collect_pairs(filter: &Filter, pairs: &mut Vec<String>) {
 mod tests {
     use crible_core::filter::Filter;
 
-    use super::{Operation, QUEUE_CAPACITY, STAGE_TOTAL, filter_shape};
+    use super::{Operation, QUEUE_CAPACITY, STAGE_TOTAL, filter_shape, log_flush};
+    use crate::test_sink::Sink;
+
+    /// Lines of `the analytics are flushed` the journal captured.
+    fn flush_lines(journal: &str) -> Vec<serde_json::Value> {
+        journal
+            .lines()
+            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            .filter(|line| line["fields"]["message"] == "the analytics are flushed")
+            .collect()
+    }
+
+    /// Journal of one call of `log_flush` at the filter `level`.
+    fn journal_of(level: &str, events: u64) -> String {
+        let sink = Sink::default();
+        let subscriber = crate::logging::log_subscriber(sink.clone(), level)
+            .expect("the fixed filter of the test is valid");
+        tracing::subscriber::with_default(subscriber, || log_flush(&Ok(()), events, 0, 0));
+        sink.contents()
+    }
+
+    #[test]
+    fn an_idle_flush_writes_nothing_at_the_info_level() {
+        // Ticket 02 of CSA-AI: a line every 10 s on an idle instance. A flush
+        // without event is a debug line.
+        assert!(flush_lines(&journal_of("info", 0)).is_empty());
+        let debug = flush_lines(&journal_of("debug", 0));
+        assert_eq!(debug.len(), 1, "the idle flush stays visible in debug");
+        assert_eq!(debug[0]["level"], "DEBUG");
+    }
+
+    #[test]
+    fn a_flush_that_wrote_events_stays_an_info_line() {
+        let lines = flush_lines(&journal_of("info", 3));
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0]["level"], "INFO");
+        assert_eq!(lines[0]["fields"]["events"], 3);
+    }
+
+    #[test]
+    fn a_failed_flush_is_a_warning_even_without_event() {
+        let sink = Sink::default();
+        let subscriber = crate::logging::log_subscriber(sink.clone(), "info")
+            .expect("the fixed filter of the test is valid");
+        let failure = crible_core::error::CribleError::new(
+            crible_core::error::ErrorCode::Internal,
+            "disk full",
+        );
+        tracing::subscriber::with_default(subscriber, || log_flush(&Err(failure), 0, 0, 0));
+        assert!(
+            sink.contents().contains("the analytics flush failed"),
+            "{}",
+            sink.contents()
+        );
+    }
 
     /// Parses a filter of the grammar of `docs/05-api.md`.
     fn parse(raw: &str) -> Filter {
@@ -1003,15 +1066,16 @@ mod tests {
     }
 
     #[test]
-    fn the_closed_operations_are_the_eleven_of_the_documentation() {
+    fn the_closed_operations_are_the_twelve_of_the_documentation() {
         // ADR-0118, decision 6: a closed list, and `index_admin` covers the
         // administration routes of the indexes; ADR-0154, decision 9, adds
-        // `facets`.
+        // `facets`, and ADR-0172 adds `list_documents`.
         let names = [
             Operation::Search,
             Operation::SearchMulti,
             Operation::Facets,
             Operation::GetDocument,
+            Operation::ListDocuments,
             Operation::OnlineBatch,
             Operation::PatchDocuments,
             Operation::AttachBatch,
@@ -1021,8 +1085,9 @@ mod tests {
             Operation::IndexAdmin,
         ]
         .map(Operation::as_str);
-        assert_eq!(names.len(), 11);
-        assert_eq!(names[10], "index_admin");
+        assert_eq!(names.len(), 12);
+        assert_eq!(names[11], "index_admin");
+        assert_eq!(names[4], "list_documents");
         assert_eq!(names[2], "facets");
         assert_eq!(names[0], "search");
     }

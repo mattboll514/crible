@@ -13,7 +13,9 @@
 //!   into three fixed strings around the query and the passage: Crible
 //!   interprets no Jinja template (ADR-0164, decision 3).
 //! - The query is cut to [`MAX_QUERY_TOKENS`] tokens and the passage to
-//!   [`MAX_PASSAGE_TOKENS`], never the prompt (ADR-0164, decision 5).
+//!   [`MAX_PASSAGE_TOKENS`], never the prompt (ADR-0164, decision 5). Both
+//!   cuts are reported, and a longer passage may be judged on windows, its
+//!   best window giving its score (ADR-0168).
 //! - Sequences are padded on the right: the model is causal, so the padding
 //!   after the last real token changes none of the states read.
 //! - Batches have a fixed set of shapes, all played once at load (ADR-0166):
@@ -57,6 +59,13 @@ pub const BATCH_SIZES: [usize; 5] = [1, 2, 4, 8, 16];
 
 /// Most padded tokens in one batch (ADR-0166, decision 2).
 pub const MAX_BATCH_TOKENS: usize = 8_192;
+
+/// Offset between two windows of a long passage, in tokens: 128 tokens of
+/// overlap between windows of [`MAX_PASSAGE_TOKENS`] (ADR-0168, decision 3).
+pub const WINDOW_STEP: usize = 384;
+
+/// Most windows of one passage (ADR-0168, decision 3): 1 664 tokens.
+pub const MAX_WINDOWS: usize = 4;
 
 /// Version of the `model.json` of a reranker directory this module reads.
 const FORMAT_VERSION: u32 = 1;
@@ -197,20 +206,119 @@ impl Prompt {
     ///
     /// [`ErrorCode::InvalidRequest`] when the tokenizer fails.
     pub fn tokens(&self, query: &str, passage: &str) -> Result<Vec<u32>, CribleError> {
-        let mut query = ids(&self.tokenizer, &format!(" {query}"))?;
-        query.truncate(MAX_QUERY_TOKENS);
-        let mut passage = ids(&self.tokenizer, &format!(" {passage}"))?;
-        passage.truncate(MAX_PASSAGE_TOKENS);
+        let query = self.query(query)?;
+        let passage = ids(&self.tokenizer, &format!(" {passage}"))?;
+        let end = passage.len().min(MAX_PASSAGE_TOKENS);
+        Ok(self.sequence(&query.tokens, &passage[..end]))
+    }
+
+    /// The tokens of the query segment, cut to [`MAX_QUERY_TOKENS`], and
+    /// whether the cut dropped its end (ADR-0168, decision 2).
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::InvalidRequest`] when the tokenizer fails.
+    pub fn query(&self, query: &str) -> Result<QuerySegment, CribleError> {
+        let mut tokens = ids(&self.tokenizer, &format!(" {query}"))?;
+        let truncated = tokens.len() > MAX_QUERY_TOKENS;
+        tokens.truncate(MAX_QUERY_TOKENS);
+        Ok(QuerySegment { tokens, truncated })
+    }
+
+    /// The sequences that judge `passage` against `query`: one, the passage
+    /// cut to [`MAX_PASSAGE_TOKENS`], or with `windows` one per window of
+    /// [`windows`]. `truncated` tells whether no sequence reads the end of the
+    /// passage (ADR-0168, decisions 1 and 3).
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::InvalidRequest`] when the tokenizer fails.
+    pub fn passage(
+        &self,
+        query: &QuerySegment,
+        passage: &str,
+        use_windows: bool,
+    ) -> Result<PassageSequences, CribleError> {
+        let passage = ids(&self.tokenizer, &format!(" {passage}"))?;
+        let (ranges, truncated) = windows(passage.len(), use_windows);
+        let sequences = ranges
+            .into_iter()
+            .map(|range| self.sequence(&query.tokens, &passage[range]))
+            .collect();
+        Ok(PassageSequences {
+            sequences,
+            truncated,
+        })
+    }
+
+    /// The prompt around a query segment and a passage segment.
+    fn sequence(&self, query: &[u32], passage: &[u32]) -> Vec<u32> {
         let mut tokens = Vec::with_capacity(
             self.prefix.len() + query.len() + self.middle.len() + passage.len() + self.suffix.len(),
         );
         tokens.extend_from_slice(&self.prefix);
-        tokens.extend_from_slice(&query);
+        tokens.extend_from_slice(query);
         tokens.extend_from_slice(&self.middle);
-        tokens.extend_from_slice(&passage);
+        tokens.extend_from_slice(passage);
         tokens.extend_from_slice(&self.suffix);
-        Ok(tokens)
+        tokens
     }
+}
+
+/// The query segment of a reranked request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuerySegment {
+    /// Its tokens, at most [`MAX_QUERY_TOKENS`].
+    pub tokens: Vec<u32>,
+    /// Whether the query had more tokens, so its end was not read.
+    pub truncated: bool,
+}
+
+/// The sequences that judge one passage.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PassageSequences {
+    /// One sequence per window, at least one.
+    pub sequences: Vec<Vec<u32>>,
+    /// Whether no sequence reads the end of the passage.
+    pub truncated: bool,
+}
+
+/// The windows of a passage of `tokens` tokens (ADR-0168, decision 3), and
+/// whether they leave its end unread.
+///
+/// Without `use_windows`, or for a passage of at most [`MAX_PASSAGE_TOKENS`],
+/// there is one window, from the start. Otherwise the windows are
+/// [`MAX_PASSAGE_TOKENS`] long and start every [`WINDOW_STEP`] tokens, up to
+/// the one that reaches the end, and at most [`MAX_WINDOWS`].
+#[must_use]
+pub fn windows(tokens: usize, use_windows: bool) -> (Vec<std::ops::Range<usize>>, bool) {
+    if tokens <= MAX_PASSAGE_TOKENS || !use_windows {
+        let first = 0..tokens.min(MAX_PASSAGE_TOKENS);
+        return (vec![first], tokens > MAX_PASSAGE_TOKENS);
+    }
+    let mut ranges = Vec::new();
+    let mut start = 0;
+    while ranges.len() < MAX_WINDOWS {
+        let end = (start + MAX_PASSAGE_TOKENS).min(tokens);
+        ranges.push(start..end);
+        if end == tokens {
+            return (ranges, false);
+        }
+        start += WINDOW_STEP;
+    }
+    (ranges, true)
+}
+
+/// What the reranker says of a list of passages.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Judgement {
+    /// Score of each passage, in the order of the passages; with windows, the
+    /// best score of its windows.
+    pub scores: Vec<f32>,
+    /// Whether the end of each passage was left unread.
+    pub passages_truncated: Vec<bool>,
+    /// Whether the end of the query was left unread.
+    pub query_truncated: bool,
 }
 
 /// Tokens of `text`, without the special tokens of the post-processor: the
@@ -318,12 +426,36 @@ impl Reranker {
     /// [`ErrorCode::Internal`] when ONNX Runtime fails or returns a shape the
     /// graph does not describe.
     pub fn score(&self, query: &str, passages: &[&str]) -> Result<Vec<f32>, CribleError> {
-        let sequences = passages
-            .iter()
-            .map(|passage| self.prompt.tokens(query, passage))
-            .collect::<Result<Vec<_>, _>>()?;
+        self.judge(query, passages, false)
+            .map(|judgement| judgement.scores)
+    }
+
+    /// Scores each passage of `passages` against `query`, and reports the
+    /// cuts (ADR-0168). With `use_windows`, a passage longer than
+    /// [`MAX_PASSAGE_TOKENS`] is judged on its [`windows`] and takes the best
+    /// score of them.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`Reranker::score`].
+    pub fn judge(
+        &self,
+        query: &str,
+        passages: &[&str],
+        use_windows: bool,
+    ) -> Result<Judgement, CribleError> {
+        let query = self.prompt.query(query)?;
+        let mut sequences: Vec<Vec<u32>> = Vec::with_capacity(passages.len());
+        let mut owners: Vec<usize> = Vec::with_capacity(passages.len());
+        let mut passages_truncated = Vec::with_capacity(passages.len());
+        for (owner, passage) in passages.iter().enumerate() {
+            let judged = self.prompt.passage(&query, passage, use_windows)?;
+            passages_truncated.push(judged.truncated);
+            owners.extend(std::iter::repeat_n(owner, judged.sequences.len()));
+            sequences.extend(judged.sequences);
+        }
         let lengths: Vec<usize> = sequences.iter().map(Vec::len).collect();
-        let mut scores = vec![0.0_f32; sequences.len()];
+        let mut scores = vec![f32::NEG_INFINITY; passages.len()];
         for (rows, shape) in plan(&lengths)? {
             let batch: Vec<&[u32]> = rows
                 .iter()
@@ -331,10 +463,15 @@ impl Reranker {
                 .collect();
             let computed = self.run(&batch, shape)?;
             for (&position, score) in rows.iter().zip(computed) {
-                scores[position] = score;
+                let best = &mut scores[owners[position]];
+                *best = best.max(score);
             }
         }
-        Ok(scores)
+        Ok(Judgement {
+            scores,
+            passages_truncated,
+            query_truncated: query.truncated,
+        })
     }
 
     /// Plays every shape of [`warm_shapes`] once, so no request pays the first
@@ -697,7 +834,57 @@ fn internal(message: impl Into<String>) -> CribleError {
 
 #[cfg(test)]
 mod tests {
-    use super::{BatchShape, MAX_BATCH_TOKENS, bucket, plan, warm_shapes};
+    use super::{
+        BatchShape, MAX_BATCH_TOKENS, MAX_PASSAGE_TOKENS, MAX_WINDOWS, WINDOW_STEP, bucket, plan,
+        warm_shapes, windows,
+    };
+    use std::ops::Range;
+
+    /// One window, spelled without the single-range `vec!` that clippy
+    /// reads as a mistyped `vec![0; n]`.
+    fn one(range: Range<usize>) -> Vec<Range<usize>> {
+        std::iter::once(range).collect()
+    }
+
+    #[test]
+    fn a_short_passage_has_one_window_and_is_not_truncated() {
+        assert_eq!(windows(10, false), (one(0..10), false));
+        assert_eq!(windows(10, true), (one(0..10), false));
+        assert_eq!(
+            windows(MAX_PASSAGE_TOKENS, true),
+            (one(0..MAX_PASSAGE_TOKENS), false)
+        );
+    }
+
+    #[test]
+    fn without_windows_a_long_passage_is_cut_and_reported() {
+        // ADR-0168, decision 1: the 1.2.0 cut, now reported.
+        assert_eq!(
+            windows(MAX_PASSAGE_TOKENS + 1, false),
+            (one(0..MAX_PASSAGE_TOKENS), true)
+        );
+    }
+
+    #[test]
+    fn windows_overlap_and_reach_the_end() {
+        // ADR-0168, decision 3: 512 tokens, every 384, up to the end.
+        assert_eq!(windows(600, true), (vec![0..512, 384..600], false));
+        assert_eq!(windows(896, true), (vec![0..512, 384..896], false));
+        assert_eq!(
+            windows(897, true),
+            (vec![0..512, 384..896, 768..897], false)
+        );
+        let longest = WINDOW_STEP * (MAX_WINDOWS - 1) + MAX_PASSAGE_TOKENS;
+        let (ranges, truncated) = windows(longest, true);
+        assert_eq!(ranges.len(), MAX_WINDOWS);
+        assert!(!truncated, "4 windows read 1 664 tokens to the end");
+        let (ranges, truncated) = windows(longest + 1, true);
+        assert_eq!(ranges.len(), MAX_WINDOWS, "never more than 4 windows");
+        assert!(truncated, "the end beyond the fourth window is unread");
+        for range in &ranges {
+            assert!(range.len() <= MAX_PASSAGE_TOKENS);
+        }
+    }
 
     #[test]
     fn lengths_round_up_to_the_step() {

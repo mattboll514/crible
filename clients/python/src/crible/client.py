@@ -82,6 +82,15 @@ class _Core:
         body.update({key: value for key, value in options.items() if value is not None})
         return _Call("POST", f"/v1/indexes/{_component(index)}/facets", body)
 
+    def list_documents(self, index: str, limit: int | None, after: str | None) -> _Call:
+        """``GET /v1/indexes/{index}/documents`` (ADR-0130, ADR-0172)."""
+        params: dict[str, str] = {}
+        if limit is not None:
+            params["limit"] = str(limit)
+        if after is not None:
+            params["after"] = after
+        return _Call("GET", f"/v1/indexes/{_component(index)}/documents", params=params)
+
     def get_document(self, index: str, doc_id: str, text: bool) -> _Call:
         """``GET /v1/indexes/{index}/documents/{doc_id}``."""
         params = {"text": "true"} if text else {}
@@ -260,6 +269,16 @@ class Client:
         options = {"filter": filter, "limit": limit, "timeout_ms": timeout_ms}
         return self._send(self._core.facets(index, fields, options))
 
+    def list_documents(
+        self, index: str, *, limit: int | None = None, after: str | None = None
+    ) -> dict[str, Any]:
+        """Reads one page of documents, ``doc_id`` ascending (ADR-0172).
+
+        ``after`` is an exclusive cursor: pass the last ``doc_id`` of a page to
+        read the next one. A page shorter than ``limit`` is the last.
+        """
+        return self._send(self._core.list_documents(index, limit, after))
+
     def get_document(self, index: str, doc_id: str, *, text: bool = False) -> dict[str, Any]:
         """Reads a document and its live passages, with their text if ``text``."""
         return self._send(self._core.get_document(index, doc_id, text))
@@ -393,6 +412,12 @@ class AsyncClient:
         """Returns the frequent values and the counts of a filtered pool (ADR-0154)."""
         options = {"filter": filter, "limit": limit, "timeout_ms": timeout_ms}
         return await self._send(self._core.facets(index, fields, options))
+
+    async def list_documents(
+        self, index: str, *, limit: int | None = None, after: str | None = None
+    ) -> dict[str, Any]:
+        """Reads one page of documents, ``doc_id`` ascending (ADR-0172)."""
+        return await self._send(self._core.list_documents(index, limit, after))
 
     async def get_document(
         self, index: str, doc_id: str, *, text: bool = False

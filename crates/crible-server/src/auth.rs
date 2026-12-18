@@ -22,11 +22,11 @@
 
 use std::sync::Arc;
 
-use axum::Router;
 use axum::extract::Request;
 use axum::http::header::{AUTHORIZATION, HeaderValue, WWW_AUTHENTICATE};
 use axum::middleware::{self, Next};
 use axum::response::Response;
+use axum::routing::MethodRouter;
 use crible_core::error::{CribleError, ErrorCode};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -268,19 +268,23 @@ fn identified(auth: &Auth, request: &Request) -> Option<Client> {
     auth.identify(token)
 }
 
-/// Protects every route added so far with at least `role`.
+/// Asks at least `role` of every method of `route`.
 ///
-/// Mount the call after the routes of one level:
-/// `protect(router.route("/v1/search", post(search)), auth, Role::Read)`. The
-/// layer identifies the caller, attaches its [`Client`] in the request
-/// extensions, then compares the role. `/health`, `/ready`, `/openapi.json` and
-/// `/docs` are never wrapped: `docs/05-api.md` gives them the role "—"
-/// (ADR-0099).
-pub fn protect<S>(router: Router<S>, auth: Arc<Auth>, role: Role) -> Router<S>
+/// Wrap each method router of one level:
+/// `.route("/v1/search", guard(post(search), &auth, Role::Read))`. The layer
+/// identifies the caller, attaches its [`Client`] in the request extensions,
+/// then compares the role. It wraps the handlers only, never the answer to a
+/// method the path does not serve: that answer is the same `404` for every key,
+/// so a `read` key no longer gets a `403` for a route that does not exist
+/// (1.2.1, ticket 04 of CSA-AI, ADR-0172). `/health`, `/ready`,
+/// `/openapi.json` and `/docs` are never wrapped: `docs/05-api.md` gives them
+/// the role "—" (ADR-0099).
+pub fn guard<S>(route: MethodRouter<S>, auth: &Arc<Auth>, role: Role) -> MethodRouter<S>
 where
     S: Clone + Send + Sync + 'static,
 {
-    router.route_layer(middleware::from_fn(move |request: Request, next: Next| {
+    let auth = Arc::clone(auth);
+    route.route_layer(middleware::from_fn(move |request: Request, next: Next| {
         let auth = Arc::clone(&auth);
         async move { authorize(&auth, role, request, next).await }
     }))
@@ -330,7 +334,7 @@ fn refusal(code: ErrorCode, message: &str, identifier: &str) -> Response {
 #[cfg(test)]
 mod tests {
     use super::{
-        Auth, Client, HEX_LENGTH, Role, bearer_token, hex_encode, parse_digest, protect, sha256_hex,
+        Auth, Client, HEX_LENGTH, Role, bearer_token, guard, hex_encode, parse_digest, sha256_hex,
     };
     use crate::config::ApiKey;
     use crate::http::with_common_layers;
@@ -507,21 +511,9 @@ mod tests {
 
     fn router() -> Router {
         let auth = auth();
-        let read = protect(
-            Router::new().route("/read", get(handler)),
-            Arc::clone(&auth),
-            Role::Read,
-        );
-        let write = protect(
-            Router::new().route("/write", get(handler)),
-            Arc::clone(&auth),
-            Role::Write,
-        );
-        let admin = protect(
-            Router::new().route("/admin", get(handler)),
-            auth,
-            Role::Admin,
-        );
+        let read = Router::new().route("/read", guard(get(handler), &auth, Role::Read));
+        let write = Router::new().route("/write", guard(get(handler), &auth, Role::Write));
+        let admin = Router::new().route("/admin", guard(get(handler), &auth, Role::Admin));
         with_common_layers(read.merge(write).merge(admin))
     }
 
@@ -652,11 +644,7 @@ mod tests {
             .header(AUTHORIZATION, format!("Bearer {WRITE_KEY}"))
             .body(Body::empty())
             .expect("the request is well formed");
-        let router = protect(
-            Router::new().route("/read", get(handler)),
-            auth(),
-            Role::Read,
-        );
+        let router = Router::new().route("/read", guard(get(handler), &auth(), Role::Read));
         let response = router.oneshot(request).await.expect("the router answers");
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
@@ -665,10 +653,13 @@ mod tests {
     async fn an_empty_key_list_refuses_every_key() {
         // ADR-0100, decision 4: the closed-by-default instance starts and every
         // authenticated route answers `401`.
-        let router = protect(
-            Router::new().route("/read", get(handler)),
-            Arc::new(Auth::new(&[]).expect("an empty list is accepted")),
-            Role::Read,
+        let router = Router::new().route(
+            "/read",
+            guard(
+                get(handler),
+                &Arc::new(Auth::new(&[]).expect("an empty list is accepted")),
+                Role::Read,
+            ),
         );
         let request = Request::builder()
             .uri("/read")

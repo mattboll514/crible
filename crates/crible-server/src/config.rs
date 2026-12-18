@@ -233,6 +233,9 @@ pub struct EncoderConfig {
     /// Device of every ONNX Runtime session of the instance (ADR-0162,
     /// decision 5), `cpu` when the key is absent.
     pub device: Device,
+    /// GPU memory the CUDA pool of a session keeps after a run, in MiB
+    /// (ADR-0169); 6 144 when the key is absent, without effect on the CPU.
+    pub cuda_memory_kept_mib: u64,
 }
 
 /// `[reranker]` section (ADR-0165, decision 6).
@@ -240,6 +243,13 @@ pub struct EncoderConfig {
 pub struct RerankerConfig {
     /// Name of the reranker directory under `[paths].models`.
     pub model: String,
+    /// Largest `rerank.candidates` a request may ask, from 1 to 200; 200 when
+    /// the key is absent (ADR-0170, decision 1).
+    pub max_candidates: usize,
+    /// Reranks that may wait for the session while another holds it; beyond,
+    /// `503 overloaded`. `None`, the default, sets no bound (ADR-0170,
+    /// decision 2).
+    pub max_waiting: Option<usize>,
 }
 
 /// `[limits]` section.
@@ -423,7 +433,11 @@ impl Config {
         };
 
         let encoder = section(document, "encoder")?;
-        only_keys(encoder, "encoder", &["query_precision", "device"])?;
+        only_keys(
+            encoder,
+            "encoder",
+            &["query_precision", "device", "cuda_memory_kept_mib"],
+        )?;
         let device =
             Device::parse(&text(encoder, "encoder", "device", overrides)?).map_err(|error| {
                 invalid(format!(
@@ -441,18 +455,32 @@ impl Config {
                 origin(overrides, "encoder.device")
             )));
         }
+        let cuda_memory_kept_mib =
+            non_negative(encoder, "encoder", "cuda_memory_kept_mib", overrides)?;
+        if cuda_memory_kept_mib > crible_encode::device::MAX_CUDA_MEMORY_KEPT_MIB {
+            return Err(invalid(format!(
+                "'cuda_memory_kept_mib' must be between 0 and {} at {}, got {cuda_memory_kept_mib}",
+                crible_encode::device::MAX_CUDA_MEMORY_KEPT_MIB,
+                origin(overrides, "encoder.cuda_memory_kept_mib")
+            )));
+        }
         let encoder = EncoderConfig {
             query_precision: precision(
                 &text(encoder, "encoder", "query_precision", overrides)?,
                 overrides,
             )?,
             device,
+            cuda_memory_kept_mib,
         };
 
         let reranker = match document.get("reranker") {
             None => None,
             Some(Value::Table(table)) => {
-                only_keys(table, "reranker", &["model"])?;
+                only_keys(
+                    table,
+                    "reranker",
+                    &["model", "max_candidates", "max_waiting"],
+                )?;
                 let model = text(table, "reranker", "model", overrides)?;
                 if model.trim().is_empty() {
                     return Err(invalid(format!(
@@ -460,6 +488,18 @@ impl Config {
                         where_at(overrides, "reranker", "model")
                     )));
                 }
+                let max_candidates = count(table, "reranker", "max_candidates", overrides)?;
+                if !(1..=crate::rerank::MAX_CANDIDATES).contains(&max_candidates) {
+                    return Err(invalid(format!(
+                        "'max_candidates' must be between 1 and {} at {}, got {max_candidates}",
+                        crate::rerank::MAX_CANDIDATES,
+                        origin(overrides, "reranker.max_candidates")
+                    )));
+                }
+                let max_waiting = match table.get("max_waiting") {
+                    None => None,
+                    Some(_) => Some(count(table, "reranker", "max_waiting", overrides)?),
+                };
                 // ADR-0164, decision 5, and ADR-0165, decision 6: the reranker
                 // runs on CUDA only.
                 if device != Device::Cuda {
@@ -468,7 +508,11 @@ impl Config {
                          image: the reranker runs on the GPU only (ADR-0164)",
                     ));
                 }
-                Some(RerankerConfig { model })
+                Some(RerankerConfig {
+                    model,
+                    max_candidates,
+                    max_waiting,
+                })
             }
             Some(_) => return Err(invalid("'reranker' must be a table at reranker")),
         };
@@ -484,7 +528,7 @@ impl Config {
                 "query_cache_entries",
             ],
         )?;
-        let default_timeout_ms = milliseconds(limits, "limits", "default_timeout_ms", overrides)?;
+        let default_timeout_ms = non_negative(limits, "limits", "default_timeout_ms", overrides)?;
         if !(MIN_TIMEOUT_MS..=MAX_TIMEOUT_MS).contains(&default_timeout_ms) {
             // ADR-0147: the default of a search goes through the bounds of the
             // request `timeout_ms` (ADR-0102, decision 3), so a value outside
@@ -502,7 +546,7 @@ impl Config {
         let limits = LimitsConfig {
             writer_queue: count(limits, "limits", "writer_queue", overrides)?,
             default_timeout_ms,
-            wait_timeout_ms: milliseconds(limits, "limits", "wait_timeout_ms", overrides)?,
+            wait_timeout_ms: non_negative(limits, "limits", "wait_timeout_ms", overrides)?,
             query_cache_entries: count(limits, "limits", "query_cache_entries", overrides)?,
         };
 
@@ -519,14 +563,30 @@ impl Config {
     }
 }
 
-/// Writes the default of `[encoder].device` when the file omits it, before the
-/// overrides, so `CRIBLE_ENCODER__DEVICE` targets an existing key as ADR-0097
+/// Writes the defaults of `[encoder].device`, `[encoder].cuda_memory_kept_mib`
+/// and `[reranker].max_candidates` when the file omits them, before the
+/// overrides, so `CRIBLE_ENCODER__DEVICE` and
+/// `CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB` target an existing key as ADR-0097
 /// requires.
 fn fill_default_device(document: &mut Table) {
     if let Some(Value::Table(encoder)) = document.get_mut("encoder") {
         encoder
             .entry("device")
             .or_insert_with(|| Value::String(DEFAULT_DEVICE.to_owned()));
+        encoder.entry("cuda_memory_kept_mib").or_insert_with(|| {
+            Value::Integer(
+                i64::try_from(crible_encode::device::DEFAULT_CUDA_MEMORY_KEPT_MIB)
+                    .unwrap_or(i64::MAX),
+            )
+        });
+    }
+    // ADR-0170, decision 1: `max_candidates` exists for its override as soon
+    // as the section does. `max_waiting` has no default to write: absent, it
+    // sets no bound, so it is overridden only when the file names it.
+    if let Some(Value::Table(reranker)) = document.get_mut("reranker") {
+        reranker.entry("max_candidates").or_insert_with(|| {
+            Value::Integer(i64::try_from(crate::rerank::MAX_CANDIDATES).unwrap_or(i64::MAX))
+        });
     }
 }
 
@@ -895,7 +955,8 @@ fn float(table: &Table, path: &str, key: &str, overrides: &Overrides) -> Result<
     }
 }
 
-fn milliseconds(
+/// Reads a non-negative integer: a duration in milliseconds, or a size.
+fn non_negative(
     table: &Table,
     path: &str,
     key: &str,
@@ -1536,6 +1597,37 @@ query_cache_entries = 1024
         assert!(text.contains("CRIBLE_ENCODER__DEVICE"), "{text}");
     }
 
+    #[test]
+    fn the_cuda_memory_kept_defaults_to_six_gibibytes_and_is_bounded() {
+        // ADR-0169, decision 2: absent, 6 144 MiB; the key exists for the
+        // override; 0 gives everything back; above 1 TiB, the startup fails.
+        let config = load(EXAMPLE, &[]).unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 6_144);
+        let config = load(EXAMPLE, &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "0")])
+            .unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 0);
+        let raw = EXAMPLE.replace(
+            "query_precision = \"fp32\"",
+            "query_precision = \"fp32\"\ncuda_memory_kept_mib = 2048",
+        );
+        let config = load(&raw, &[]).unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 2_048);
+        let refused = load(
+            EXAMPLE,
+            &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "1048577")],
+        )
+        .expect_err("above 1 TiB is refused");
+        let text = message(refused);
+        assert!(text.contains("cuda_memory_kept_mib"), "{text}");
+        assert!(
+            text.contains("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB"),
+            "{text}"
+        );
+        let refused = load(EXAMPLE, &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "-1")])
+            .expect_err("a negative value is refused");
+        assert!(message(refused).contains("cuda_memory_kept_mib"));
+    }
+
     #[cfg(not(feature = "cuda"))]
     #[test]
     fn a_cpu_binary_refuses_the_cuda_device_naming_the_key() {
@@ -1558,5 +1650,54 @@ query_cache_entries = 1024
         let raw = format!("{EXAMPLE}\n[reranker]\nmodel = \"x\"\nextra = 1\n");
         let text = message(load(&raw, &[]).expect_err("an unknown key is refused"));
         assert!(text.contains("reranker.extra"), "{text}");
+    }
+
+    #[test]
+    fn the_bounds_of_the_reranker_are_checked_before_the_device() {
+        // ADR-0170, decision 1: `max_candidates` from 1 to 200, named with its
+        // override; `max_waiting` a non-negative integer.
+        let section = "\n[reranker]\nmodel = \"r\"\n";
+        for (extra, overrides, expected) in [
+            ("max_candidates = 0\n", vec![], "max_candidates"),
+            (
+                "",
+                vec![("CRIBLE_RERANKER__MAX_CANDIDATES", "201")],
+                "CRIBLE_RERANKER__MAX_CANDIDATES",
+            ),
+            ("max_waiting = -1\n", vec![], "max_waiting"),
+        ] {
+            let raw = format!("{EXAMPLE}{section}{extra}");
+            let text = message(load(&raw, &overrides).expect_err("out of bounds"));
+            assert!(text.contains(expected), "{extra}: {text}");
+        }
+        // In bounds, the CPU binary still refuses the section for its device.
+        let raw = format!("{EXAMPLE}{section}max_candidates = 40\nmax_waiting = 0\n");
+        let text = message(load(&raw, &[]).expect_err("the device is checked last"));
+        assert!(text.contains("[reranker]"), "{text}");
+    }
+
+    #[cfg(feature = "cuda")]
+    #[test]
+    fn the_reranker_bounds_default_to_the_behaviour_of_1_2_0() {
+        // ADR-0170, decision 3: 200 candidates and no bound on the wait.
+        let raw = EXAMPLE.replace(
+            "query_precision = \"fp32\"",
+            "query_precision = \"fp32\"\ndevice = \"cuda\"",
+        );
+        let section = "\n[reranker]\nmodel = \"r\"\n";
+        let config = load(&format!("{raw}{section}"), &[])
+            .unwrap_or_else(|error| panic!("{}", message(error)));
+        let reranker = config.reranker.expect("the section is read");
+        assert_eq!((reranker.max_candidates, reranker.max_waiting), (200, None));
+        let config = load(
+            &format!("{raw}{section}max_waiting = 2\n"),
+            &[("CRIBLE_RERANKER__MAX_CANDIDATES", "40")],
+        )
+        .unwrap_or_else(|error| panic!("{}", message(error)));
+        let reranker = config.reranker.expect("the section is read");
+        assert_eq!(
+            (reranker.max_candidates, reranker.max_waiting),
+            (40, Some(2))
+        );
     }
 }

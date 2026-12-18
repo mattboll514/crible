@@ -27,7 +27,7 @@ use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use crible_core::error::{CribleError, ErrorCode};
-use crible_server::auth::{Auth, protect, sha256_hex};
+use crible_server::auth::{Auth, guard, sha256_hex};
 use crible_server::config::{ApiKey, Role};
 use crible_server::http::{REQUEST_ID_HEADER, RequestId, with_common_layers};
 use crible_server::limits::{self, MAX_BODY_BYTES, SearchLimit};
@@ -185,14 +185,10 @@ fn router(state: Arc<TestState>) -> Router {
         ])
         .expect("the declared keys hold a valid digest"),
     );
-    let read = protect(
-        Router::new()
-            .route("/echo", post(echo))
-            .route("/typed", post(typed)),
-        Arc::clone(&auth),
-        Role::Read,
-    );
-    let admin = protect(Router::new().route("/admin", get(level)), auth, Role::Admin);
+    let read = Router::new()
+        .route("/echo", guard(post(echo), &auth, Role::Read))
+        .route("/typed", guard(post(typed), &auth, Role::Read));
+    let admin = Router::new().route("/admin", guard(get(level), &auth, Role::Admin));
     let open = Router::new()
         .route("/health", get(health))
         .route("/panic", get(panics))

@@ -29,7 +29,7 @@ Une ligne par **minute** × **index** × **opération** × **statut** × **clien
 
 La forme est **canonicalisée** (ADR-0117, décision 6) : un scalaire vaut `eq`, un objet à plusieurs opérateurs donne un couple par opérateur, `$and`, `$or` et `$not` sont traversés et n'apparaissent pas — la forme dit quels champs et quels opérateurs sont exercés, pas la structure booléenne —, les couples sont triés par octets, dédoublonnés et joints par une virgule. Un filtre absent ou vide ne produit aucune ligne.
 
-Opérations comptées : `search`, `search_multi`, `facets`, `get_document`, `online_batch`, `attach_batch`, `patch_documents`, `compact`, `export`, `snapshot`, `index_admin`. Le statut est `ok` ou un code d'erreur de l'API.
+Opérations comptées : `search`, `search_multi`, `facets`, `get_document`, `list_documents` (1.2.1, ADR-0172), `online_batch`, `attach_batch`, `patch_documents`, `compact`, `export`, `snapshot`, `index_admin`. Le statut est `ok` ou un code d'erreur de l'API.
 
 Une recherche servie par `POST /v1/search` s'écrit sous l'opération **`search_multi`**, un événement par cible, jamais sous `search` (ADR-0117, décision 5 ; ADR-0156, décision 1). C'est donc `search_multi` qu'il faut filtrer pour lire la forme servie par la route multi-index : `?operation=search` rend une réponse vide sur une instance qui ne sert que cette route.
 
@@ -60,7 +60,7 @@ Une ligne par **jour** et par **index** : documents, passages vivants et morts, 
 
 - Chaque requête dépose son événement dans un canal **borné** de 4 096 événements par `try_send`, et **un seul écrivain** agrège et vide ; aucune requête ne tient de verrou et ne partage de carte (ADR-0118, décision 1). La taille est une constante, pas une clé de configuration.
 - L'écriture ne bloque jamais une requête. Si la file est pleine, l'événement neuf est perdu et la perte est comptée dans `analytics_dropped` (**INV-17**), un compteur par processus exposé par `GET /v1/stats` et journalisé en `warn` à chaque vidage où il a augmenté (ADR-0118, décision 2).
-- Une tâche asynchrone vide la file dans SQLite toutes les 10 secondes. Un vidage est une transaction, et la minute de rattachement est celle du vidage, lue par SQLite : le décalage est borné par l'intervalle de vidage (ADR-0118, décision 3).
+- Une tâche asynchrone vide la file dans SQLite toutes les 10 secondes. Un vidage est une transaction, et la minute de rattachement est celle du vidage, lue par SQLite : le décalage est borné par l'intervalle de vidage (ADR-0118, décision 3). Un vidage réussi est journalisé en `info` (« the analytics are flushed », avec `events`, `rows` et `shapes`) seulement s'il a écrit au moins un événement ; un vidage sans événement, celui d'une instance au repos, est journalisé en `debug` (1.2.1, ticket 02 de CSA-AI). Un échec reste un `warn`.
 - À l'arrêt, la séquence est celle de `07-stack-et-deploiement.md` : drainage des requêtes d'abord, puis vidage des analytics, borne de 2 secondes, échec journalisé en `warn` sans reprise (ADR-0118, décision 3).
 - Rétention : `analytics.retention_days`, 90 par défaut. La purge tourne à l'ouverture, puis à chaque vidage si la dernière purge date de plus de 24 heures : pas de minuteur dédié (ADR-0118, décision 4).
 - Les `OpEvent` ne viennent que des gestionnaires de la liste fermée d'opérations donnée ci-dessus, et seulement quand une clé a été résolue : `400`, `404` et `409` compris, `401` et `403` exclus, comme `/health`, `/ready` et `/v1/jobs` ; la CLI n'en produit aucun (ADR-0118, décision 6).

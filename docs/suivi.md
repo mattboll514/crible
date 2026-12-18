@@ -728,6 +728,28 @@ Ouverte le 2026-12-14 sur demande du propriétaire : « une version 1.2.0 de cri
 
 **Décisions du propriétaire du 2026-12-15** : arrêt de la série PW-2B à N = 100 et maintien de PW-0.8B par défaut (« on va rester sur le 0.8B »), consigné en complément d'ADR-0164. Restent ouverts : le nettoyage du Spark (liste à valider), la publication de l'image CUDA et le tag `v1.2.0`, qui sont des gestes du propriétaire.
 
+## Version 1.2.1 — retours de l'intégration par CSA-AI
+
+Ouverte le 2026-12-18 sur demande du propriétaire : CSA-AI a intégré la 1.2.0 (image CUDA, reranker) et relevé neuf défauts (tickets `01` à `09` de `CSA-AI/tickets-crible/`, banc `crible-repro`). **Méthode** : celle de la 1.2.0 (« Comme la 1.2.0 ») ; ADR **acceptés par anticipation** (« Acceptés par anticipation »), revue commune en fin de version. Données de CSA-AI confidentielles : rien n'en entre dans le dépôt, les tests sont inventés.
+
+Le nom 1.2.1 est celui du propriétaire ; ses ajouts de contrat en font une mineure au sens d'ADR-0143 : exception tracée par ADR-0173. Note : `docs/versions/1.2.1.md`.
+
+| Tâche | Ticket | Statut | Commit | Notes |
+|---|---|---|---|---|
+| CALMER-JOURNAL-ANALYTICS | 02 | FAIT | `80e7103` | Vidage sans événement en `debug` |
+| COMPACTER-AU-SEUIL | 01 | FAIT | `5a52669` | Compaction mise en file au seuil `compaction.dead_ratio` après chaque job (ADR-0167) |
+| SIGNALER-COUPE-RERANK | 05 | FAIT | `17cbdbd` | `rerank_truncated`, `rerank_query_truncated`, `rerank.windows` (ADR-0168) |
+| LISTER-DOCUMENTS | 04 | FAIT | `a184fc0` | `GET /v1/indexes/{index}/documents`, rôle par méthode, `404` pour une méthode absente (ADR-0130, ADR-0172) |
+| BORNER-MEMOIRE-GPU | 08 | FAIT | `8b1d02d` | Pool CUDA, `[encoder].cuda_memory_kept_mib` = 4 096 (ADR-0169) ; essais E0 à E6 sur le Spark |
+| BORNER-RERANKER | 07 | FAIT | `4bbb66c` | `[reranker].max_candidates`, `[reranker].max_waiting` (ADR-0170) |
+| CONFLIT-A-LA-SOUMISSION | 06 | FAIT | `b9c062b` | `409 batch_conflict` à la soumission, empreinte SHA-256 des 4 096 derniers lots (ADR-0171) |
+| DOCUMENTER-RERANKER | 09 | FAIT | `6a74f8b` | `docs/03-recherche.md`, « Quand reclasser » |
+| VERSION-1.2.1 | — | FAIT | `933fd05` | Versions, verrous, somme de synth-small, README, note de version, ADR-0173 |
+| SEUIL-MEMOIRE-GPU | 08 | FAIT | `e21e855` | Le banc complet de la 1.2.1 a montré 47 ms au lieu de 11 pour le premier encodage d'une requête hybride à 4 096 Mio gardés : défaut relevé à 6 144 (complément d'ADR-0169) |
+
+**Ticket 03** : non reproduit sur une 1.2.0 neuve (référence à froid du 2026-12-18 : rapports 1,05 et 1,00) ; aucune modification de code.
+
+
 ## Écarts à la conception
 
 Quand une tâche ne peut pas respecter la conception (docs 01 à 08 ou un ADR accepté), ou demande un choix que rien ne tranche, l'agent fait rédiger un **ADR `Proposé`** par `@greffier`, ajoute une ligne ici et **s'arrête**. Seul le propriétaire tranche, en passant l'ADR en `Accepté` ou en `Rejeté`.
@@ -1757,3 +1779,4 @@ Une ligne par événement notable : début et fin de tâche, blocage, validation
 | 2026-12-15 | **Pause avant la publication de la 1.2.0.** `dev` poussé (`1ceb747`) ; la CI échoue sur `one_hundred_documents_ingested_online_are_found_by_a_text_query` (job « Rust with ONNX Runtime », tests `--include-ignored`) : l'encodage par paquets envoie 32 textes au modèle de test `fake-model`, dont la dimension de paquet est fixée à 1 (« Got: 32 Expected: 1 »). `main` porte en local la fusion `c5d23f4`, non poussée |
 | 2026-12-16 | **Reprise de la 1.2.0.** CORRIGER-PAQUET-FIXE : la taille des paquets suit la dimension de paquet déclarée par le graphe. Le propriétaire a publié l'export de PW-0.8B dans `mattboll/lighton-rerank-pw-0.8b-onnx` (commit `95a032d`, fichiers vérifiés identiques à l'export) ; complément d'ADR-0164 : le dossier se télécharge comme mDenseOn, épinglé à ce commit. Tests ignorés d'ONNX Runtime lancés en local avant le push |
 | 2026-12-16 | **1.2.0 publiée.** CI de `dev` et de `main` vertes (`c6b9f85`, `0180f83`) ; `main` poussé ; tag `v1.2.0` posé et poussé par le propriétaire, qui publie l'image processeur `1.2.0` et `:cpu`. Le propriétaire choisit de publier l'image CUDA par GitHub Actions : PUBLIER-IMAGE-CUDA ; `1.2.0-cuda` se publie ensuite par un lancement manuel du propriétaire (`gh workflow run publish-image.yml --ref main -f tag=v1.2.0`) |
+| 2026-12-17 | **`1.2.0-cuda` publiée** par le lancement manuel du propriétaire (run `50000304715`, 14 min 28 s à froid) : image `linux/arm64`, empreinte `sha256:962682f93279…`, étiquettes `1.2.0-cuda` et `:cuda` ; contrôle sans GPU passé (version, refus de `device = "cuda"` sur `libcuda.so.1` absente, `/health` en `device = "cpu"`). Environnement d'export du Spark supprimé avec l'accord du propriétaire (`~/crible-dev`, image `crible-dev-py`) ; CSA-AI, `csa-essai-crible` et `crible:1.1.0` intacts. La 1.2.0 est close |

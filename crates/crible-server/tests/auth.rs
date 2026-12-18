@@ -24,7 +24,7 @@ use axum::http::StatusCode;
 use axum::http::header::AUTHORIZATION;
 use axum::response::Response;
 use axum::routing::get;
-use crible_server::auth::{Auth, Client, protect, sha256_hex, warn_if_empty};
+use crible_server::auth::{Auth, Client, guard, sha256_hex, warn_if_empty};
 use crible_server::config::{ApiKey, Role};
 use crible_server::http::{REQUEST_ID_HEADER, with_common_layers};
 use crible_server::logging::log_subscriber;
@@ -88,12 +88,8 @@ fn router() -> Router {
         }])
         .expect("the declared key holds a valid digest"),
     );
-    let read = protect(
-        Router::new().route("/read", get(level)),
-        auth.clone(),
-        Role::Read,
-    );
-    let admin = protect(Router::new().route("/admin", get(level)), auth, Role::Admin);
+    let read = Router::new().route("/read", guard(get(level), &auth, Role::Read));
+    let admin = Router::new().route("/admin", guard(get(level), &auth, Role::Admin));
     let open = Router::new().route("/health", get(|| async { "ok" }));
     with_common_layers(read.merge(admin).merge(open))
 }

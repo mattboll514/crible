@@ -1069,6 +1069,7 @@ fn run_multi(
             explain,
             targets: summaries,
             truncated_query: prepared.truncated_query,
+            rerank_query_truncated: reranked.as_ref().map(|reordered| reordered.query_truncated),
             took_ms: total.as_secs_f64() * 1_000.0,
         }),
         events_of(observers, "ok"),
@@ -1340,12 +1341,13 @@ fn rerank_entries(
         .iter()
         .map(|entry| entry.hit.hit.text.as_str())
         .collect();
-    let scores = crate::rerank::score(plan, &texts)?;
+    let judgement = crate::rerank::score(plan, &texts)?;
     let keys: Vec<String> = entries
         .iter()
         .map(|entry| format!("{}\u{0}{}", entry.index, entry.hit.hit.doc_id))
         .collect();
-    let reordered = crate::rerank::reorder(&scores, &crate::rerank::units(&keys, by_document), k);
+    let reordered =
+        crate::rerank::reorder_judged(&judgement, &crate::rerank::units(&keys, by_document), k);
     let entries = crate::rerank::apply(entries, &reordered);
     Ok((entries, reordered))
 }
@@ -1361,6 +1363,9 @@ struct MultiOutcome {
     explain: Option<Vec<Value>>,
     targets: Vec<Value>,
     truncated_query: bool,
+    /// Whether the reranker left the end of the query unread; absent without
+    /// `rerank` (ADR-0168, decision 2).
+    rerank_query_truncated: Option<bool>,
     took_ms: f64,
 }
 
@@ -1374,6 +1379,9 @@ impl MultiOutcome {
             "truncated_query": self.truncated_query,
             "request_id": request_id,
         });
+        if let Some(truncated) = self.rerank_query_truncated {
+            body["rerank_query_truncated"] = json!(truncated);
+        }
         if let Some(debug) = self.debug {
             body["debug"] = debug;
         }

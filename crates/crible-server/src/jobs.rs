@@ -39,6 +39,7 @@ use tokio::sync::{Notify, mpsc, watch};
 use tracing::{error, info, warn};
 use uuid::Uuid;
 
+use crate::batch_digests::{BatchDigests, ContentDigest};
 use crate::error;
 use crate::lifecycle::Shutdown;
 
@@ -971,6 +972,10 @@ pub struct IndexWriter {
     /// index still serves reads on its last snapshot, and every later job fails
     /// in `internal` until the restart (ADR-0108, decision 2).
     broken: AtomicBool,
+    /// Content of the online batches applied since the startup, so a
+    /// submission that reuses a `batch_id` with another content is refused at
+    /// once (ADR-0171).
+    applied_batches: Mutex<BatchDigests>,
 }
 
 impl IndexWriter {
@@ -1025,7 +1030,36 @@ impl IndexWriter {
             scan_pool,
             deleted: AtomicBool::new(false),
             broken: AtomicBool::new(false),
+            applied_batches: Mutex::new(BatchDigests::default()),
         })
+    }
+
+    /// Records the content of an online batch the writer applied (ADR-0171,
+    /// decision 1). A poisoned lock forgets it: the job keeps its own check.
+    pub(crate) fn remember_batch(&self, batch_id: &str, digest: ContentDigest) {
+        if let Ok(mut applied) = self.applied_batches.lock() {
+            applied.remember(batch_id, digest);
+        }
+    }
+
+    /// Refuses a submission of `batch_id` whose content differs from the one
+    /// this writer applied (ADR-0171, decision 2).
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::BatchConflict`] on another content; a poisoned lock refuses
+    /// nothing, the job keeping its own check.
+    pub(crate) fn check_batch(
+        &self,
+        batch_id: &str,
+        digest: &ContentDigest,
+    ) -> Result<(), CribleError> {
+        match self.applied_batches.lock() {
+            Ok(applied) if applied.conflicts(batch_id, digest) => {
+                Err(crate::batch_digests::conflict(batch_id))
+            }
+            _ => Ok(()),
+        }
     }
 
     /// The triplet `(config, snapshot, summary)` of the index, read under one
@@ -1356,6 +1390,9 @@ impl IndexWriter {
                     if failed && kind == JobKind::Compact {
                         holder = self.reopen_off_threads(holder.take()).await;
                     }
+                    if !failed {
+                        self.queue_compaction_if_due(kind);
+                    }
                     if self.deleted.load(Ordering::Acquire) {
                         fail_queued(&mut receiver, &self.board, &self.index).await;
                         return holder;
@@ -1389,6 +1426,59 @@ impl IndexWriter {
             }
         }
         holder
+    }
+
+    /// Queues a `compact` job when the job of `kind` that just succeeded left
+    /// the published dead ratio at or above `compaction.dead_ratio`
+    /// (`docs/02-architecture.md`, compaction).
+    ///
+    /// A compaction never queues another one, nor does the deletion of the
+    /// index; a compaction already waiting in the queue is enough. The job is an
+    /// ordinary `compact` job: it shows in `GET /v1/jobs`, runs after the jobs
+    /// already queued, and a failure follows ADR-0108 like a compaction asked
+    /// by hand. A threshold above 1 is never reached.
+    fn queue_compaction_if_due(&self, kind: JobKind) {
+        if matches!(kind, JobKind::Compact | JobKind::DeleteIndex)
+            || self.deleted.load(Ordering::Acquire)
+        {
+            return;
+        }
+        let Ok(published) = self.published() else {
+            return;
+        };
+        let threshold = published.config.compaction.dead_ratio;
+        let summary = &published.summary;
+        if !crible_store::compact::dead_ratio_reached(
+            summary.live_passages,
+            summary.dead_passages,
+            threshold,
+        ) {
+            return;
+        }
+        let waiting = self
+            .board
+            .list(Some(&self.index), Some(JobState::Queued))
+            .iter()
+            .any(|view| view.kind == JobKind::Compact);
+        if waiting {
+            return;
+        }
+        match self.submit(JobKind::Compact, crate::maintenance::compact_work()) {
+            Ok(view) => info!(
+                index = %self.index,
+                job_id = %view.id,
+                dead_passages = summary.dead_passages,
+                dead_ratio = summary.dead_ratio(),
+                threshold,
+                "a compaction is queued: the dead ratio reached compaction.dead_ratio"
+            ),
+            Err(failure) => warn!(
+                index = %self.index,
+                code = failure.code().as_str(),
+                cause = failure.message(),
+                "the automatic compaction could not be queued; the next write job tries again"
+            ),
+        }
     }
 
     /// Drops the store a closed queue left, on a blocking thread.
