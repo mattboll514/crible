@@ -10,7 +10,7 @@
 //! | Test | Acceptance criterion |
 //! |---|---|
 //! | `a_replayed_batch_id_writes_nothing_and_returns_the_stored_report` | replay keeps the report and the generation |
-//! | `a_replayed_batch_id_with_another_content_fails_in_batch_conflict` | `batch_id` reuse with other content → `batch_conflict` |
+//! | `a_replayed_batch_id_with_another_content_fails_in_batch_conflict` | `batch_id` reuse with other content → `409 batch_conflict` at submission, no job |
 //! | `deletions_remove_the_document_of_the_batch` | `deletions` tombstone the document |
 //! | `a_patch_of_an_unknown_document_fails_not_found` | business error carried by the job |
 //! | `a_patch_replaces_a_document_field` | patch updates the fields, report in memory |
@@ -110,8 +110,9 @@ async fn a_replayed_batch_id_writes_nothing_and_returns_the_stored_report() {
     );
 }
 
-/// Reusing a `batch_id` for different content is a conflict, carried by the job
-/// and never by the route (ADR-0107, decision 3).
+/// Reusing a `batch_id` for different content is a conflict. When this
+/// instance applied the batch, the submission refuses it at once with `409`
+/// and queues no job (ADR-0171, decision 2; ADR-0107, decision 3 for the job).
 #[tokio::test]
 async fn a_replayed_batch_id_with_another_content_fails_in_batch_conflict() {
     let (_instance, state, router) = instance_with_alpha().await;
@@ -124,18 +125,50 @@ async fn a_replayed_batch_id_with_another_content_fails_in_batch_conflict() {
     let first = terminal_job(&router, &state, &accepted).await;
     succeeded(&first);
 
-    let (status, accepted) = post_documents(
+    let (status, refused) = post_documents(
         &router,
         online_batch("batch-conflict", "un autre texte", "1241"),
     )
     .await;
     assert_eq!(
         status,
-        StatusCode::OK,
-        "the body has a valid shape, so the route queues it: {accepted}"
+        StatusCode::CONFLICT,
+        "refused at submission: {refused}"
     );
-    let second = terminal_job(&router, &state, &accepted).await;
-    failed_with(&second, "batch_conflict");
+    assert_eq!(refused["error"]["code"], "batch_conflict", "{refused}");
+    assert!(
+        refused["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("'batch-conflict'")),
+        "the message names the batch_id: {refused}"
+    );
+    let (status, jobs) = send(
+        &router,
+        Method::GET,
+        &format!("/v1/jobs?index={INDEX}"),
+        WRITE_SECRET,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{jobs}");
+    assert_eq!(
+        jobs["jobs"].as_array().map(Vec::len),
+        Some(1),
+        "the refused submission queued no job: {jobs}"
+    );
+
+    // The same content still replays (INV-10).
+    let (status, accepted) = post_documents(
+        &router,
+        online_batch("batch-conflict", "le contrat fait la loi", "1240"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{accepted}");
+    let replay = terminal_job(&router, &state, &accepted).await;
+    assert_eq!(
+        replay["generation"], first["generation"],
+        "a replay writes nothing"
+    );
 }
 
 /// The `deletions` of an online batch remove the document: the next read is

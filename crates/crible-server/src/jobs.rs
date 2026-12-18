@@ -39,6 +39,7 @@ use tokio::sync::{Notify, mpsc, watch};
 use tracing::{error, info, warn};
 use uuid::Uuid;
 
+use crate::batch_digests::{BatchDigests, ContentDigest};
 use crate::error;
 use crate::lifecycle::Shutdown;
 
@@ -971,6 +972,10 @@ pub struct IndexWriter {
     /// index still serves reads on its last snapshot, and every later job fails
     /// in `internal` until the restart (ADR-0108, decision 2).
     broken: AtomicBool,
+    /// Content of the online batches applied since the startup, so a
+    /// submission that reuses a `batch_id` with another content is refused at
+    /// once (ADR-0171).
+    applied_batches: Mutex<BatchDigests>,
 }
 
 impl IndexWriter {
@@ -1025,7 +1030,36 @@ impl IndexWriter {
             scan_pool,
             deleted: AtomicBool::new(false),
             broken: AtomicBool::new(false),
+            applied_batches: Mutex::new(BatchDigests::default()),
         })
+    }
+
+    /// Records the content of an online batch the writer applied (ADR-0171,
+    /// decision 1). A poisoned lock forgets it: the job keeps its own check.
+    pub(crate) fn remember_batch(&self, batch_id: &str, digest: ContentDigest) {
+        if let Ok(mut applied) = self.applied_batches.lock() {
+            applied.remember(batch_id, digest);
+        }
+    }
+
+    /// Refuses a submission of `batch_id` whose content differs from the one
+    /// this writer applied (ADR-0171, decision 2).
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::BatchConflict`] on another content; a poisoned lock refuses
+    /// nothing, the job keeping its own check.
+    pub(crate) fn check_batch(
+        &self,
+        batch_id: &str,
+        digest: &ContentDigest,
+    ) -> Result<(), CribleError> {
+        match self.applied_batches.lock() {
+            Ok(applied) if applied.conflicts(batch_id, digest) => {
+                Err(crate::batch_digests::conflict(batch_id))
+            }
+            _ => Ok(()),
+        }
     }
 
     /// The triplet `(config, snapshot, summary)` of the index, read under one

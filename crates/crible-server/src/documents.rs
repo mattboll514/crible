@@ -83,7 +83,9 @@ struct PatchBody {
 /// The batch goes through the same internal lot and the same attach as a
 /// deposited batch (ADR-0055, ADR-0107, decision 1). A replayed `batch_id` with
 /// the same content writes nothing and returns the original report; another
-/// content fails the job in `batch_conflict` (decision 3).
+/// content is refused at submission with `409 batch_conflict` when this
+/// instance applied the batch, and fails the job in `batch_conflict` otherwise
+/// (decision 3; ADR-0171).
 #[utoipa::path(
     post,
     path = "/v1/indexes/{index}/documents",
@@ -91,8 +93,9 @@ struct PatchBody {
     description = "Apply an online batch as a job. `batch_id` is mandatory; a body with neither \
                    `documents` nor `deletions` is `400 invalid_request`, an unknown key too. A \
                    replay of the same `batch_id` with the same content writes nothing; another \
-                   content fails the job in `batch_conflict`. Role: `write`; `admin` includes it \
-                   (ADR-0095).",
+                   content is `409 batch_conflict` at submission when this instance applied the \
+                   batch since its startup, and fails the job in `batch_conflict` otherwise \
+                   (ADR-0171). Role: `write`; `admin` includes it (ADR-0095).",
     params(
         ("index" = String, Path, description = "Name of the index"),
         ("wait" = Option<bool>, Query, description = "Wait for the job under `wait_timeout_ms` (ADR-0067)")
@@ -105,6 +108,7 @@ struct PatchBody {
         (status = 401, description = "Missing, malformed or unknown API key", body = crate::openapi::Error),
         (status = 403, description = "Insufficient role", body = crate::openapi::Error),
         (status = 404, description = "Unknown index", body = crate::openapi::Error),
+        (status = 409, description = "`batch_conflict`: this instance applied the `batch_id` with another content since its startup; no job is queued (ADR-0171)", body = crate::openapi::Error),
         (status = 500, description = "Unexpected failure", body = crate::openapi::Error),
         (status = 503, description = "Write queue full, server draining, SQLite lock, or the fixed message \"the server is starting\" before the registry is published (ADR-0146)", body = crate::openapi::Error)
     )
@@ -162,6 +166,13 @@ async fn post_documents_inner(
     if let Err(failure) = check_online(&body) {
         return error::rendered(&failure, &identifier.0);
     }
+    // ADR-0171, decision 2: a `batch_id` this instance applied with another
+    // content is refused before the job; the job keeps its own check for the
+    // batches applied before the startup.
+    let digest = match known_conflict(&state, &index, &body) {
+        Ok(digest) => digest,
+        Err(failure) => return error::rendered(&failure, &identifier.0),
+    };
     let data_dir = match state.data_root() {
         Some(data) => data.to_path_buf(),
         None => {
@@ -192,6 +203,7 @@ async fn post_documents_inner(
             &deletions,
             &mut |step, total| progress.set(step.as_str(), 0, total),
         )?;
+        writer.remember_batch(&batch_id, digest);
         let durations = report.durations.map(DurationsMillis::of);
         log_attach_durations(progress.job_id(), JobKind::OnlineBatch, &name, durations);
         Ok(JobOutcome {
@@ -538,6 +550,20 @@ fn served(state: &AppState, index: &str) -> Result<(), CribleError> {
             format!("unknown index '{index}'"),
         )),
     }
+}
+
+/// Digests the content of `body` and refuses it when the writer of `index`
+/// applied its `batch_id` with another content (ADR-0171).
+fn known_conflict(
+    state: &AppState,
+    index: &str,
+    body: &OnlineBody,
+) -> Result<crate::batch_digests::ContentDigest, CribleError> {
+    let digest = crate::batch_digests::content_digest(&body.documents, &body.deletions)?;
+    if let Some(handle) = state.index(index)? {
+        handle.writer.check_batch(&body.batch_id, &digest)?;
+    }
+    Ok(digest)
 }
 
 /// Checks the shape of an online body, before it is queued (ADR-0107,
