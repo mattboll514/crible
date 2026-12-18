@@ -17,7 +17,7 @@
 
 ### Le ticket, et ce qu'il constate
 
-Le ticket 11 de Legifacile (`/Users/mattboll/MattCorp/legifacile/tickets-crible/11-snapshot-sans-avancement.md`) porte sur la version 1.0.0. Un instantané d'un index volumineux copie plusieurs gigaoctets : sur le Crible de développement, `articles` rend `disk_bytes = 7 420 957 206` octets au 2026-11-10. Pendant cette copie, la route `POST /v1/indexes/{index}/snapshots` rend `202` avec un job `snapshot`, mais ce job garde `progress: null` jusqu'à la fin. Côté CLI, `crible snapshot` n'écrit qu'une ligne de rapport, après le renommage final.
+Le ticket 11 du projet pilote (`/Users/mattboll/MattCorp/pilote/tickets-crible/11-snapshot-sans-avancement.md`) porte sur la version 1.0.0. Un instantané d'un index volumineux copie plusieurs gigaoctets : sur le Crible de développement, `articles` rend `disk_bytes = 7 420 957 206` octets au 2026-11-10. Pendant cette copie, la route `POST /v1/indexes/{index}/snapshots` rend `202` avec un job `snapshot`, mais ce job garde `progress: null` jusqu'à la fin. Côté CLI, `crible snapshot` n'écrit qu'une ligne de rapport, après le renommage final.
 
 Le ticket est un document d'un autre projet, lu en lecture seule ; il n'est pas modifié par cet ADR. Il demande trois choses : publier `progress` pour un `snapshot` avec des étapes nommées et un compte d'octets copiés sur le total estimé, écrire une ligne d'avancement sur `stderr` toutes les 10 à 15 s côté CLI, et ne pas promettre un total exact. Il note aussi que la copie peut être plus petite que le dossier, puisque le WAL, les `tmp-*` et les segments non référencés sont exclus.
 
@@ -131,7 +131,7 @@ Cette décision est séparable de la décision 1 : un client qui ne lit que l'AP
   - le job et la CLI publient la même information, dans la même unité, sans second calcul de taille : l'estimation part de `live_bytes` et du rapport, tous deux déjà calculés par le code ;
   - `done ≤ total` est une règle vérifiable, qui rend le membre lisible sans que le client ait à interpréter une estimation ;
   - aucun format ne change, donc aucune migration ni restauration spéciale : une 1.0 relit un instantané pris en 1.1 ;
-  - `stdout` reste propre, donc les scripts de sauvegarde de Legifacile continuent de parser une seule ligne.
+  - `stdout` reste propre, donc les scripts de sauvegarde du projet pilote continuent de parser une seule ligne.
 - **Négatives / coûts** :
   - un trou d'avancement pendant le `VACUUM INTO`, qui peut être long et qui est nommé sans être mesuré ;
   - le total est approximatif pendant `copy` : un client qui affiche un pourcentage verra un saut à `attest`, quand `total` est remplacé par la somme exacte, et ce saut peut aller dans les deux sens ; il ne doit donc pas traiter ce pourcentage comme une mesure ;
@@ -189,7 +189,7 @@ Après acceptation seulement, sur la branche de la tâche `T11-AVANCEMENT-SNAPSH
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/11-snapshot-sans-avancement.md` (« Constat », « Observé / attendu », « Impact sur Legifacile », « Pistes de correction »), lu en lecture seule.
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/11-snapshot-sans-avancement.md` (« Constat », « Observé / attendu », « Impact sur le projet pilote », « Pistes de correction »), lu en lecture seule.
 - Conception : `docs/05-api.md:76` (route des instantanés), `:518` (règle de `progress`) ; `docs/04-donnees-et-ingestion.md:349-361` (« Règles de l'instantané », `:353` contenu copié, `:356` `snapshot.json`, `:359` transit et résidu, `:361` rapport) ; `docs/02-architecture.md:131` (étape 6 de l'attache, `snapshot`).
 - Code : `crates/crible-server/src/maintenance.rs:230-264` (`snapshots_inner`, `_progress` à `:245-247`) ; `crates/crible-server/src/jobs.rs:194-216` (`JobProgress::set`, `complete`), `:304-309` (`JobWork`) ; `crates/crible-server/src/batches.rs:184` (publication aux frontières d'étape) ; `crates/crible-server/src/indexes.rs:570` (`live_bytes`) ; `crates/crible-store/src/snapshot.rs:102` (`SNAPSHOT_FORMAT_VERSION`), `:205-340` (`create`), `:950-966` (`attest`) ; `crates/crible/src/main.rs:554-576` (journal d'une commande, `DEFAULT_COMMAND_FILTER` à `:567`) ; `crates/crible/src/commands.rs:424-442` (`snapshot_index`) ; `crates/crible-server/src/openapi.rs:591-600` (composant `JobProgress`).
 - ADR : ADR-0064 et ADR-0065 (format de l'instantané, instantané hors ligne et rapport), ADR-0067 (`?wait=true` et `wait_timeout_ms`), ADR-0103 (jobs, décisions 1, 3 et 5), ADR-0111 (objets fermés), ADR-0112 (client Python en `dict`), ADR-0134 (progression des jobs, décisions 1, 2 et 4 remplacées en partie), ADR-0143 (ligne 1.x, ajouts compatibles), ADR-0149 (précédent d'un membre de l'objet `Job` en mémoire), ADR-0152 (`live_bytes`, calculé sans parcours).

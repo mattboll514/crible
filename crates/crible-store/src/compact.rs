@@ -92,7 +92,7 @@ use crate::segment::{
 /// Largest number of passages one segment of a compacted epoch holds.
 ///
 /// `docs/02-architecture.md` (compaction, step 3): "des segments d'au plus 1 M
-/// passages". At the scale of Legifacile that is nine segments for 8,58 M
+/// passages". At the scale of the pilot project that is nine segments for 8,58 M
 /// passages, each covering a contiguous range of identifiers.
 pub const MAX_SEGMENT_PASSAGES: u32 = 1_000_000;
 

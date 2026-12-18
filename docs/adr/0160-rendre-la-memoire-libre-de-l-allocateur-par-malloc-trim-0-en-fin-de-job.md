@@ -10,7 +10,7 @@
 
 ### Le ticket, et la troisième campagne qui départage
 
-Le ticket 05 de Legifacile (`tickets-crible/05-memoire-non-rendue.md`, projet Legifacile, lecture
+Le ticket 05 du projet pilote (`tickets-crible/05-memoire-non-rendue.md`, projet pilote, lecture
 seule) constate que la mémoire du conteneur ne redescend pas après une campagne d'attache, et qu'un
 OOM pendant une attache `decisions` reste inexpliqué. ADR-0151 a répondu par l'instrumentation seule :
 une ligne `memory`, la mesure MES-17, et la règle « aucune correction avant une mesure ». Deux
@@ -39,7 +39,7 @@ redémarrage : **10,55 Gio après l'attache, 3,57 Gio au redémarrage** (ADR-014
 ### Ce que les décisions déjà prises imposent
 
 - **La correction entre dans la 1.1.0.** Décision du propriétaire du 2026-11-22 : « Oui, lance
-  l'ADR ». Le reste, environ 550 MiB non classés, et l'échelle de Legifacile partent dans la liste de
+  l'ADR ». Le reste, environ 550 MiB non classés, et l'échelle du projet pilote partent dans la liste de
   la v2.
 - **Une correction demande un ADR distinct** (ADR-0151 `:196-197` : « elle ne corrige rien […] Toute
   correction demande la mesure de MES-17 puis un ADR distinct » ; ADR-0159, décision 7, `:215-216` ;
@@ -179,7 +179,7 @@ tranché ainsi). La **note de version** de la 1.1.0, écrite par la tâche `PUBL
 - la correction de comportement et son ADR ;
 - « gain mesuré sur l'échantillon seulement », sans reprendre 10,55 → 3,57 Gio ;
 - retour arrière = image précédente (ADR-0143) ;
-- le reste (environ 550 MiB) et l'échelle de Legifacile renvoyés à la v2.
+- le reste (environ 550 MiB) et l'échelle du projet pilote renvoyés à la v2.
 
 Une mesure à l'échelle réelle reste un choix du propriétaire (ADR-0142 : deux machines).
 
@@ -260,8 +260,8 @@ ADR-0149, ADR-0151, ADR-0157, ADR-0158 et ADR-0159.
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md` (projet
-  Legifacile, lecture seule).
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md` (projet
+  Le projet pilote, lecture seule).
 - Mesure : `docs/mesures/MES-17-classes-de-memoire.md`, section « Troisième campagne, 2026-11-22 :
   essai de `malloc_trim(0)` » (`:570-860`), et les deux campagnes antérieures de la même mesure.
 - ADR : ADR-0080 (décision 3, `libc`), ADR-0104 et ADR-0105 (décision 2, sessions gardées), ADR-0107

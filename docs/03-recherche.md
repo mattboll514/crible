@@ -117,7 +117,7 @@ Si le rappel du binaire est insuffisant, plusieurs leviers, dans cet ordre :
 - **`group_by: "document"`** : on garde le meilleur passage de chaque document, et `passages_per_document` (1 par défaut, 5 au maximum) ajoute d'autres passages du même document qui ont aussi matché. `k` compte alors des documents : la réponse reste une liste plate, avec au plus `k` documents distincts et au plus `k × passages_per_document` entrées, les entrées d'un document étant consécutives et les documents rangés par leur meilleur passage (ADR-0075).
 - **`dedup: "content"`** : les passages qui ont le même `passage_hash` sont fusionnés, et on garde le meilleur selon l'ordre de tri en place (score décroissant, puis clé croissante).
 - **Sur-échantillonnage** : la règle est calculée dans la couche de recherche partagée, là où se construit la planification ; la CLI et le serveur ne passent que `k` et les options de la requête.
-  - quand on regroupe, `candidates_per_branch = clamp(k × 20, 200, 1000)` (la règle actuelle de Legifacile) ;
+  - quand on regroupe, `candidates_per_branch = clamp(k × 20, 200, 1000)` (la règle actuelle du projet pilote) ;
   - sinon, `max(k, 100)`.
 
 ## Recherche multi-index
@@ -130,7 +130,7 @@ Si le rappel du binaire est insuffisant, plusieurs leviers, dans cet ordre :
 - **Branche lexicale désactivée** : si une cible d'une recherche `lexical` ou `hybrid` a `lexical.enabled` à `false`, la requête entière est refusée en `invalid_request` (400), le message nommant l'index fautif ; aucune cible n'est servie en dense à sa place (ADR-0089).
 - **Fusion entre index** :
   - **unité** : le passage, ou le document sous `group_by: "document"`, ses entrées restant consécutives dans leur ordre de l'index ;
-  - **mode `dense`** : par cosinus. C'est exact, car les scores sont comparables (déjà validé dans Legifacile, `serveur_mcp/perimetres.py`) ; les unités sont triées par score décroissant, puis par nom d'`index` croissant, puis par clé croissante, et le résultat égale le tri global des top-k de chaque index (`score_type` `cosine`) ;
+  - **mode `dense`** : par cosinus. C'est exact, car les scores sont comparables (déjà validé dans le projet pilote, `serveur_mcp/perimetres.py`) ; les unités sont triées par score décroissant, puis par nom d'`index` croissant, puis par clé croissante, et le résultat égale le tri global des top-k de chaque index (`score_type` `cosine`) ;
   - **modes `lexical` et `hybrid`** : RRF sur les rangs de chaque index, score = 1 / (60 + rang), le rang étant celui de l'unité dans la liste finale de son index, à partir de 1 ; tri par score décroissant, puis `index` croissant, puis clé croissante ; toutes les entrées d'un document regroupé portent le score de son document, et `score_type` vaut `rrf`, même avec une seule cible (ADR-0110) ;
   - **troncature** : `k` unités, soit `k` résultats, ou `k` documents distincts (paires `index`, `doc_id`) et au plus `k × passages_per_document` entrées.
 - **Résultat** : chaque résultat porte son `index`, et le debug donne son `target_rank`, le rang de l'unité dans la liste finale de son index, à partir de 1 — en `lexical` et en `hybride`, c'est le rang du `1 / (60 + rang)` de la fusion entre index (ADR-0110, ADR-0119 décision 9). La réponse porte, par cible, sa `generation` et son `pool_size`, dans l'ordre de la requête (ADR-0110).
@@ -150,9 +150,9 @@ La durée du reclassement entre dans `total` et apparaît dans `debug.timings_ms
 
 Le reranker lit au plus 128 jetons de la requête et 512 du passage. La réponse le signale par `rerank_query_truncated` et par `rerank_truncated` sur chaque résultat ; `rerank.windows: true` juge un passage long sur au plus quatre fenêtres de 512 jetons et garde la meilleure (ADR-0168). `[reranker].max_candidates` et `[reranker].max_waiting` bornent la part du reranker sur un GPU partagé (ADR-0170).
 
-### Quand reclasser (1.2.1, ticket 09 de CSA-AI)
+### Quand reclasser (1.2.1, ticket 09 du projet client)
 
-Le reranker est un modèle croisé entraîné sur des **questions en langage naturel**. Il ne gagne pas partout, et la mesure de CSA-AI du 2026-12-18 (10 textes de référence en français technique, 40 candidats reclassés, hybride en face) le montre :
+Le reranker est un modèle croisé entraîné sur des **questions en langage naturel**. Il ne gagne pas partout, et la mesure du projet client du 2026-12-18 (10 textes de référence en français technique, 40 candidats reclassés, hybride en face) le montre :
 
 | Forme de la requête | Hybride seul | Hybride + reranker |
 |---|---|---|
@@ -170,11 +170,11 @@ Règles d'usage qui en découlent :
 - **ne pas filtrer sur `rerank_score`** par un seuil absolu : comparer plutôt les deux ordres (`score` et `rank_before_rerank` sous `debug`), ou garder un seuil relatif au meilleur résultat ;
 - **garder la requête sous 128 jetons** du tokenizer du reranker, ou lire `rerank_query_truncated` : une requête précédée de contexte perd sa fin (ticket 05 : 800 caractères de contexte font tomber la pertinence de 0,94 à 0,006).
 
-**Piste non mesurée : un gabarit de requête.** Un client qui écrit ses requêtes en mots-clés pour l'hybride peut envoyer au reranker une **phrase** : la question de l'utilisateur, ou une reformulation en une phrase, plutôt que la liste de mots-clés. Crible juge `query` telle qu'elle arrive ; la piste se mesure donc côté client, en rejouant le banc de CSA-AI avec deux `query` par question (mots-clés pour la recherche sans `rerank`, phrase pour la recherche avec `rerank`). Une instruction ajoutée par Crible devant la requête n'est pas retenue sans mesure : le modèle n'a pas été entraîné avec, et elle consommerait le budget de 128 jetons.
+**Piste non mesurée : un gabarit de requête.** Un client qui écrit ses requêtes en mots-clés pour l'hybride peut envoyer au reranker une **phrase** : la question de l'utilisateur, ou une reformulation en une phrase, plutôt que la liste de mots-clés. Crible juge `query` telle qu'elle arrive ; la piste se mesure donc côté client, en rejouant le banc du projet client avec deux `query` par question (mots-clés pour la recherche sans `rerank`, phrase pour la recherche avec `rerank`). Une instruction ajoutée par Crible devant la requête n'est pas retenue sans mesure : le modèle n'a pas été entraîné avec, et elle consommerait le budget de 128 jetons.
 
 ## Budget de latence indicatif
 
-À remplacer par les mesures. Échelle Legifacile. La latence **contraignante** (p95 ≤ 698 ms, MES-00) ne vaut que sur le Mac mini en conteneur, portée par `MESURER-SUR-MAC-MINI` (P10) ; les mesures prises sur la machine de développement sont **indicatives** (ADR-0129).
+À remplacer par les mesures. Échelle du projet pilote. La latence **contraignante** (p95 ≤ 698 ms, MES-00) ne vaut que sur le Mac mini en conteneur, portée par `MESURER-SUR-MAC-MINI` (P10) ; les mesures prises sur la machine de développement sont **indicatives** (ADR-0129).
 
 | Étape | Estimation | Mesure |
 |---|---|---|

@@ -276,7 +276,7 @@ fn identified(auth: &Auth, request: &Request) -> Option<Client> {
 /// then compares the role. It wraps the handlers only, never the answer to a
 /// method the path does not serve: that answer is the same `404` for every key,
 /// so a `read` key no longer gets a `403` for a route that does not exist
-/// (1.2.1, ticket 04 of CSA-AI, ADR-0172). `/health`, `/ready`,
+/// (1.2.1, ticket 04 of the client project, ADR-0172). `/health`, `/ready`,
 /// `/openapi.json` and `/docs` are never wrapped: `docs/05-api.md` gives them
 /// the role "—" (ADR-0099).
 pub fn guard<S>(route: MethodRouter<S>, auth: &Arc<Auth>, role: Role) -> MethodRouter<S>

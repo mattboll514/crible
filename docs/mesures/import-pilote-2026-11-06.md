@@ -1,4 +1,4 @@
-# Rapport d'import — base Legifacile complète (passes A, B et C)
+# Rapport d'import — base du projet pilote complète (passes A, B et C)
 
 Rapport de la **passe A** de la tâche `IMPORTER-BASE-COMPLETE` (phase P10), selon le protocole
 d'ADR-0139, décision 5. Ce n'est pas une mesure numérotée `MES-xx` de
@@ -89,7 +89,7 @@ annulées — sont mesurés et **non corrigés** : ils figurent dans « Points o
   `/exchange` monté depuis `data/p10-exchange/` (gitignoré). Chaque lot est monté **directement**
   sous `/exchange/inbox/<lot>`, en lecture seule : `dole-full-v1`, `sarde-full-v1`,
   `titres-full-v2`, `jorf-full-v1`, `articles-full-v1`, `decisions-full-v1`.
-- **Configuration des index** : les six fichiers de `docs/legifacile/configs/`, créés par
+- **Configuration des index** : les six fichiers de `docs/pilote/configs/`, créés par
   `POST /v1/indexes` (ADR-0105). `reference_precision` vaut `fp16`, `lexical.enabled` vaut `true`,
   `ingest.acceptance_sample` vaut 200 et `acceptance_min_cosine` 0,999 pour les six.
 
@@ -135,7 +135,7 @@ la campagne.
 ## Comptes par index
 
 Les comptes sont ceux de l'instantané publié (`GET /v1/indexes/{index}`) et de `crible inspect`,
-comparés aux comptes de pgvector relevés par `EXPORTER-BASE-LEGIFACILE` (`docs/suivi.md`, 2026-11-05
+comparés aux comptes de pgvector relevés par `EXPORTER-BASE-PILOTE` (`docs/suivi.md`, 2026-11-05
 et 2026-11-06).
 
 | Index | Lot | Documents pgvector | Documents importés | Passages pgvector | Passages importés | Écart |
@@ -499,7 +499,7 @@ Ces points sont **mesurés et non tranchés**. Aucun n'a été corrigé pendant 
   époque 3, génération 3, 2 segments après les compactions de la passe B ; les quatre autres en
   époque 1, génération 1, 1 segment.
 - **Exchange** : `data/p10-exchange/` conservé, `crible.toml`, `inbox/` (six lots montés en lecture
-  seule) et **`snapshots/` avec les six instantanés, 24 G**. Les six lots de `data/legifacile-full/`
+  seule) et **`snapshots/` avec les six instantanés, 24 G**. Les six lots de `data/pilot-full/`
   n'ont pas été touchés.
 - **Restauration de contrôle** : `~/.Trash/p10-restore-check` (27 Mo), déplacée là après la
   vérification ; rien n'a été supprimé.
@@ -556,7 +556,7 @@ Versionnés, à commiter par `@git` (17 fichiers) :
   `mes09`, `rebuild`, `snapshot`, et liste des sorties ;
 - `crates/crible-store/examples/lexical_tokens.rs` — compte des jetons analysés d'un index lexical,
   lu dans les statistiques BM25 de tantivy (ADR-0139, décision 4) ;
-- `docs/mesures/import-legifacile-2026-11-06.md` — ce rapport ;
+- `docs/mesures/import-pilote-2026-11-06.md` — ce rapport ;
 - `docs/mesures/MES-07-duree-compaction.md` — section datée du 2026-11-06 ;
 - `docs/mesures/MES-07-duree-compaction.2026-11-06.json` — la campagne MES-07 en JSON ;
 - `docs/mesures/MES-09-ram-reelle.md` — section datée du 2026-11-06 ;

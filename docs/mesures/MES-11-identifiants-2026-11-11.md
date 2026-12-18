@@ -16,8 +16,8 @@ mesure, dans le **moteur** et sur les **six index complets**, ce que le réglage
   macOS 15.7.7 (24G720), **natif** (pas de Docker ; la campagne P10 d'ADR-0142 avait tourné dans une
   VM Docker de 11,67 Gio sur la même machine, et cette différence compte pour le point 4).
 - **Données** : `data/t14-mes11/data`, six index importés des lots `replace_all` de
-  `data/legifacile-full/` (18 Go, non modifiés) : 6 660 239 documents et **9 600 105 passages**,
-  0 mort, comptes égaux à ceux de `import-legifacile-2026-11-06.md`. Empreintes blake3 des six
+  `data/pilot-full/` (18 Go, non modifiés) : 6 660 239 documents et **9 600 105 passages**,
+  0 mort, comptes égaux à ceux de `import-pilote-2026-11-06.md`. Empreintes blake3 des six
   `manifest.json` de lot, qui identifient la version importée des données (les fichiers Parquet
   eux-mêmes ne sont pas hachés ici) :
   `articles` `5f4e8c9e…d47f0d4`, `decisions` `25519543…30652dd`, `dole` `d10c1134…a03996`,
@@ -25,7 +25,7 @@ mesure, dans le **moteur** et sur les **six index complets**, ce que le réglage
   (détail complet dans `data/t14-mes11/raw/lot-manifests.blake3.json`). Modèle
   `data/models/mdenseon`, ONNX Runtime par `ORT_DYLIB_PATH`
   (`tools/.venv/lib/python3.13/site-packages/onnxruntime/capi/libonnxruntime.1.31.0.dylib`).
-- **Configuration** : les six fichiers de `docs/legifacile/configs/`, copiés tels quels par
+- **Configuration** : les six fichiers de `docs/pilote/configs/`, copiés tels quels par
   `crible index create` : `reference_precision` `fp16`, `lexical.enabled` `true`,
   `lexical.positions` `false`, `ingest.acceptance_sample` 200, `acceptance_min_cosine` 0,999.
   La passe 1.0 n'écrit **pas** `lexical.identifiers` (vérifié : la clé est absente des six
@@ -48,9 +48,9 @@ campagne P10). Aucun code de production ni aucun test n'a été modifié.
 **Import.** Six attaches natives, dans l'ordre des tailles croissantes, avec le réglage absent :
 
 ```sh
-./target/release/crible index create --data data/t14-mes11/data --config docs/legifacile/configs/<index>.json
+./target/release/crible index create --data data/t14-mes11/data --config docs/pilote/configs/<index>.json
 ./target/release/crible attach --data data/t14-mes11/data --models data/models \
-    --index <index> data/legifacile-full/<index>/<lot>
+    --index <index> data/pilot-full/<index>/<lot>
 ```
 
 **Reconstruction lexicale.** Une commande chronométrée par index et par passe, c'est la grandeur
@@ -67,12 +67,12 @@ document attendu dans la réponse. Deux conventions sont rapportées, parce qu'e
 `absent`, jamais extrapolé : c'est une borne, pas un rang. La CLI n'expose pas `explain_ids` ;
 le harnais `rank.py` lit donc la liste des résultats.
 
-**Jeu de 97 questions.** `docs/legifacile/reference/` **inchangé** : rappel et MRR par index, puis
+**Jeu de 97 questions.** `docs/pilote/reference/` **inchangé** : rappel et MRR par index, puis
 agrégation sur les 97 :
 
 ```sh
 ./target/release/crible eval --data data/t14-mes11/data --index <index> \
-    --queries docs/legifacile/reference/<index>.jsonl --models data/models \
+    --queries docs/pilote/reference/<index>.jsonl --models data/models \
     --modes lexical,hybrid --k 10 --out data/t14-mes11/out/<index>
 ```
 
@@ -280,7 +280,7 @@ campagne.
    une route de serveur. Les six `index.json` de **la copie de mesure** (`data/t14-mes11/`) ont donc
    été réécrits dans la forme que produit `IndexConfig::to_value` : la clé `"identifiers": "v1"`
    ajoutée **dans** l'objet `lexical`, rien d'autre. Aucun autre index n'a été touché, et
-   `data/legifacile-full/` est intact. Le chemin `PATCH` + job d'ADR-0105 n'est donc **pas**
+   `data/pilot-full/` est intact. Le chemin `PATCH` + job d'ADR-0105 n'est donc **pas**
    exercé ; la reconstruction l'est par la même commande `crible rebuild-lexical` que la passe 1.0,
    et l'ouverture en écriture a bien signalé le changement de chaîne :
    « the lexical index was built with another analysis chain (ADR-0106, ADR-0148) », avec

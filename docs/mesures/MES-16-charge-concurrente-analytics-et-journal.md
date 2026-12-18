@@ -338,7 +338,7 @@ comparaison contrôlée.
 - **Tailles de `debug.sqlite`** : 15,25 à 15,48 Mio pour environ 4 600 lignes.
   C'est le pire cas de configuration (`sample_rate = 1.0`) sur un jeu
   synthétique de 50 000 passages ; la taille dépend du texte et des filtres
-  réels, et rien ici ne dit ce qu'elle vaudrait sur Legifacile.
+  réels, et rien ici ne dit ce qu'elle vaudrait sur le projet pilote.
 - **`analytics_dropped` non lu** : l'absence de ligne `warn` est une observation
   indirecte. Une perte survenue après le dernier vidage périodique et non
   rattrapée par le vidage d'arrêt ne serait pas comptée ; la valeur du compteur
@@ -379,7 +379,7 @@ cas observé est une requête de compaction à 344,0 ms, sous une limite de
 
 Ce que la mesure ne permet pas d'affirmer : rien sur une machine au repos, car
 `mediaanalysisd` et `mds_stores` chargeaient la machine pendant toute la
-campagne ; rien sur les 8,58 M passages de Legifacile, le jeu étant de
+campagne ; rien sur les 8,58 M passages du projet pilote, le jeu étant de
 50 000 passages synthétiques ; rien sur `analytics_dropped`, dont le compteur
 n'a pas de lecture HTTP avant ROUTE-STATS, ni sur l'existence du fichier
 d'`analytics.sqlite`, non relevée ; et rien sur l'attribution du pic de
@@ -389,5 +389,5 @@ journal.
 Deux propositions, à valider par le propriétaire : rejouer une campagne appariée
 sur la même machine en alternant journal actif et journal inactif, pour que
 l'écart entre les deux séries soit attribuable au journal ; et relever la taille
-de `debug.sqlite` sur un échantillon Legifacile réel, puisque c'est le texte et
+de `debug.sqlite` sur un échantillon pilote réel, puisque c'est le texte et
 le filtre qui déterminent le poids d'une ligne. Aucune ne change le critère.

@@ -12,7 +12,7 @@
 
 La v1.0.0 est livrée et publiée : J10 est validé le 2026-11-08, le tag `v1.0.0` est posé, et l'image `1.0.0` est publiée sous `ghcr.io/<owner>/crible:1.0.0` et `:cpu` (`docs/suivi.md:22`, `:1527`). Elle sert **six index en production** — `dole`, `sarde`, `titres`, `jorf`, `articles`, `decisions` —, soit 6 660 239 documents et 9 600 105 passages (ADR-0142, contexte).
 
-Une **1.1.0** s'ouvre, faite de correctifs tirés des tickets du projet Legifacile, sur la branche `dev` (`docs/suivi.md:23`, `:586-638`). Quinze tickets sont ouverts le 2026-11-11 (`T01` à `T15`) et d'autres arriveront (`docs/suivi.md:592`). L'audit de `@architecte` du 2026-11-11 a classé ces tickets et relevé ce que rien ne tranche (`docs/suivi.md:618-638`). Le propriétaire a demandé cet ADR avant le premier correctif de contrat (`docs/suivi.md:632`).
+Une **1.1.0** s'ouvre, faite de correctifs tirés des tickets du projet pilote, sur la branche `dev` (`docs/suivi.md:23`, `:586-638`). Quinze tickets sont ouverts le 2026-11-11 (`T01` à `T15`) et d'autres arriveront (`docs/suivi.md:592`). L'audit de `@architecte` du 2026-11-11 a classé ces tickets et relevé ce que rien ne tranche (`docs/suivi.md:618-638`). Le propriétaire a demandé cet ADR avant le premier correctif de contrat (`docs/suivi.md:632`).
 
 ### Ce que la conception ne dit pas
 
@@ -91,7 +91,7 @@ La note liste :
 
 1. les **ajouts de contrat** — routes, champs, membres, clés de `details`, clés de configuration ;
 2. les **corrections de comportement**, chacune avec son ADR ;
-3. les **reconstructions au premier démarrage**, avec l'index et la **durée attendue** : ADR-0142 donne les durées mesurées de la reconstruction lexicale — `dole` 1 s, `sarde` 5 s, `titres` 13 s, `jorf` 71 s, `articles` 127 s, `decisions` 185 s (`docs/adr/0142-limites-acceptees-de-la-v1-reconstruction-lexicale-et-memoire-d-un-replace-all.md:21-26`, `docs/mesures/import-legifacile-2026-11-06.md:357-365`) ;
+3. les **reconstructions au premier démarrage**, avec l'index et la **durée attendue** : ADR-0142 donne les durées mesurées de la reconstruction lexicale — `dole` 1 s, `sarde` 5 s, `titres` 13 s, `jorf` 71 s, `articles` 127 s, `decisions` 185 s (`docs/adr/0142-limites-acceptees-de-la-v1-reconstruction-lexicale-et-memoire-d-un-replace-all.md:21-26`, `docs/mesures/import-pilote-2026-11-06.md:357-365`) ;
 4. les **clés de configuration ajoutées**, leur défaut et ce que ce défaut vaut ;
 5. les **conditions du retour arrière**, dont la présence ou l'absence de clé nouvelle dans `index.json`.
 
@@ -106,8 +106,8 @@ En production, les agents restent en lecture seule et ne redémarrent rien (ADR-
 5. **Contrôler** :
    - `crible --version` rend la version attendue ;
    - les **comptes de chaque index** — documents, passages vivants, génération, segments — sont **égaux** à ceux d'avant la montée ;
-   - `crible eval` sur le **jeu de référence** de `docs/legifacile/reference/` rend des **rappels au moins égaux** à ceux de la 1.0, écarts expliqués s'il y en a. La commande documentée est `crible eval --data <dossier> --index <index> --queries docs/legifacile/reference/<index>.jsonl --models <dir> --out <dossier>` (`docs/legifacile/jeu-de-reference.md:23`) ; elle lit un index servi sans écrire (ADR-0116, décision 2), et le mode API existe aussi (ADR-0131). Une baisse est un défaut, pas un réglage.
-6. **Faire passer Legifacile ensuite** : la montée de son image épinglée et de son client Python revient au projet Legifacile (`docs/suivi.md:611`).
+   - `crible eval` sur le **jeu de référence** de `docs/pilote/reference/` rend des **rappels au moins égaux** à ceux de la 1.0, écarts expliqués s'il y en a. La commande documentée est `crible eval --data <dossier> --index <index> --queries docs/pilote/reference/<index>.jsonl --models <dir> --out <dossier>` (`docs/pilote/jeu-de-reference.md:23`) ; elle lit un index servi sans écrire (ADR-0116, décision 2), et le mode API existe aussi (ADR-0131). Une baisse est un défaut, pas un réglage.
+6. **Faire passer le projet pilote ensuite** : la montée de son image épinglée et de son client Python revient au projet pilote (`docs/suivi.md:611`).
 
 ### 6. Retour arrière
 
@@ -190,10 +190,10 @@ Aucun de ces documents n'est modifié avant l'acceptation.
 
 ## Références
 
-- Suivi : `docs/suivi.md:23` (jalon `v1.1.0`), `:586-638` (section « Version 1.1.0 — tickets de Legifacile », dont `:618-631` l'audit et `:632-638` les décisions attendues), `:604` (branche `dev`), `:161` (`ACTUALISER-DEPOT-APRES-V1`, version 1.0.0), `:22` et `:1527` (J10 validé, tag `v1.0.0`, image `1.0.0` publiée).
+- Suivi : `docs/suivi.md:23` (jalon `v1.1.0`), `:586-638` (section « Version 1.1.0 — tickets du projet pilote », dont `:618-631` l'audit et `:632-638` les décisions attendues), `:604` (branche `dev`), `:161` (`ACTUALISER-DEPOT-APRES-V1`, version 1.0.0), `:22` et `:1527` (J10 validé, tag `v1.0.0`, image `1.0.0` publiée).
 - Tickets : `docs/suivi.md:162-175` (`T01` à `T15`), en particulier `:164` (T03), `:167` (T06) et `:175` (T14).
 - Conception : `docs/02-architecture.md:69` (`index.json` sans version), `:87` (fichiers dérivés), `:157` (chaîne d'analyse et reconstruction), `:218` (restauration, `index.json` identique, génération supérieure) ; `docs/04-donnees-et-ingestion.md:49` (réglages modifiables), `:323` et `:345` (contenu d'un instantané), `:360` (contrôle de la cible) ; `docs/05-api.md:58-78` (tableau des routes), `:74` (route d'instantané), `:77` (`/ready`), `:90` (« index already exists », pas de code dédié) ; `docs/06-observabilite.md:165` (jeu de référence) ; `docs/07-stack-et-deploiement.md:119-149` (Docker), `:151-162` (CI) ; `docs/08-invariants-et-tests.md:23` (INV-15).
-- Jeu de référence : `docs/legifacile/reference/` (six fichiers `<index>.jsonl` et `mcp.jsonl`), `docs/legifacile/jeu-de-reference.md:23` (commande `crible eval`).
+- Jeu de référence : `docs/pilote/reference/` (six fichiers `<index>.jsonl` et `mcp.jsonl`), `docs/pilote/jeu-de-reference.md:23` (commande `crible eval`).
 - ADR : ADR-0017 (compaction et écrivain suspendu pendant une copie), ADR-0065 (instantané, restauration, retour arrière), ADR-0074 (`search.exact_threshold` optionnelle et matérialisée), ADR-0097 (clé inconnue dans `crible.toml`), ADR-0099 (`/health`, `/ready`), ADR-0101 (corps d'erreur, `details`), ADR-0105 (administration des index, job de `PATCH`), ADR-0106 (empreinte de l'analyse lexicale), ADR-0111 (référence des routes), ADR-0112 (client Python), ADR-0116 (lecture d'un index servi), ADR-0125 (`crible eval`, `--baseline`), ADR-0131 (mode API d'`eval`), ADR-0133 (publication de l'image), ADR-0142 (durées de reconstruction lexicale, règle d'exploitation).
 - Code : `crates/crible-store/src/sqlite.rs:135-141` (égalité stricte de `format_version`), `crates/crible-core/src/config.rs:633-656` et `crates/crible-core/src/json.rs:141-152` (liste fermée des clés), `crates/crible-core/src/config.rs:685-692` (forme matérialisée), `crates/crible-server/src/indexes.rs:320-333` (le job de `PATCH` réécrit `index.json`), `crates/crible/src/main.rs:24-30` (`crible --version`).
 - Workflow : `.github/workflows/ci.yml:3-5` (`push` et `pull_request`, sans filtre de branche), `.github/workflows/publish-image.yml` (garde de version, étiquettes, `:cpu`).

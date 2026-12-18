@@ -17,7 +17,7 @@ Une clause d'intervalle se calcule en parcourant la colonne, mais seulement sur 
 
 ## Conséquences
 
-- **Positives** : simple, exact, et environ 34 Mo par champ date pour Legifacile.
+- **Positives** : simple, exact, et environ 34 Mo par champ date pour le projet pilote.
 - **Négatives** : une clause d'intervalle seule parcourt toute la colonne (8,58 M valeurs).
 - **À surveiller** : MES-14. Si c'est trop lent, ajouter des bitmaps par tranche (par année), avec un nouvel ADR.
 

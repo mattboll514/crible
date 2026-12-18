@@ -43,7 +43,7 @@ inputs)
     mkdir -p "$BASE/inputs"
     log "building the 24 input games"
     python3 "$ROOT/tools/bench/p10-compare/build_eval_inputs.py" \
-        --reference-dir "$ROOT/docs/legifacile/reference" \
+        --reference-dir "$ROOT/docs/pilote/reference" \
         --vectors "$ROOT/data/p10-compare/query-vectors.json" \
         --output-dir "$BASE/inputs" | tee "$BASE/inputs.sha256"
     ;;
@@ -112,7 +112,7 @@ index)
 
 aggregate)
     python3 "$ROOT/tools/bench/p10-compare/aggregate_eval.py" \
-        --reference-dir "$ROOT/docs/legifacile/reference" \
+        --reference-dir "$ROOT/docs/pilote/reference" \
         --replay "$ROOT/data/p10-compare/replay.json" \
         --runs "$BASE/runs" \
         --counts-before "$BASE/counts-before.txt" \

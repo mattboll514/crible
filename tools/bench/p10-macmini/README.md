@@ -8,7 +8,7 @@ MES-09 en conteneur, rejoue la recette INV-12 et lit la latence du serveur avec 
 vide. Il suit ADR-0141, qui remplace pour cette seule tâche les clauses d'ADR-0129 réservant
 l'installation au propriétaire.
 
-Les scripts ne touchent ni Supabase, ni le dépôt Legifacile, ni Docker Desktop. Ils ne suppriment
+Les scripts ne touchent ni Supabase, ni le dépôt du projet pilote, ni Docker Desktop. Ils ne suppriment
 rien. Aucune valeur de `.env.prod` n'est affichée : `common.sh` la charge et `ssh` la reçoit par le
 nom de variable `$PROD_SSH`.
 
@@ -122,7 +122,7 @@ prépare et s'exécute ainsi, toujours dans `crible-p10-recette` :
 
 ```sh
 python3 tools/bench/p10-macmini/build_refus_batch.py \
-    --source data/legifacile-full/dole/dole-full-v1 \
+    --source data/pilot-full/dole/dole-full-v1 \
     --out data/p10-macmini/pass-c/refus/dole-refus-model
 sh tools/bench/p10-macmini/run_refus.sh
 ```

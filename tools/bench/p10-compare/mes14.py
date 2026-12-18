@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay MES-14 on the real Legifacile indexes (pass C of P10).
+"""Replay MES-14 on the real pilot indexes (pass C of P10).
 
 ADR-0140, decision 8, asks for the p50 and p95 of requests carrying an interval
 filter on the two largest indexes, ``decisions`` and ``articles``, in two

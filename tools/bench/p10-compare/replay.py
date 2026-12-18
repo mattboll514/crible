@@ -6,7 +6,7 @@ Protocol (ADR-0140, decisions 1, 3, 9b and 10)
 * the 97 lines of ``mcp.jsonl``, each with its own ``k``, ``dedupliquer``,
   ``partie_exclue``, ``fonds``/``cle_domaine``/``annee_*`` and its perimeter;
 * the query vectors are the ones ``encode_queries.py`` computed once with the
-  Legifacile encoder -- the encoder is NOT timed here (ADR-0140 decision 3);
+  the pilot project encoder -- the encoder is NOT timed here (ADR-0140 decision 3);
 * every query is replayed through ``api.recherche_semantique`` by direct SQL,
   exactly as the MCP calls it: ``k`` per corpus for a mono-corpus perimeter,
   ``k x 2`` per corpus plus sort/filter/cut for a multi-corpus one;

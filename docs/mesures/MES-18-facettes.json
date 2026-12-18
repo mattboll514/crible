@@ -16,7 +16,7 @@
     "load_average_end": "1.62 2.46 3.95"
   },
   "dataset": {
-    "root": "data/legifacile-full",
+    "root": "data/pilot-full",
     "indexes_root": "data/mes18/data",
     "documents": 6660239,
     "passages": 9600105,

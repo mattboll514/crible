@@ -40,7 +40,7 @@ serveur, et le harnais compare deux images, deux processus chacune, sur trois é
 - pour la troisième campagne seulement, l'image annexe
   `crible-mes17-gdb:2026-11-22`, construite localement depuis
   `tools/bench/mes17/gdb.Dockerfile` (voir « Troisième campagne ») ;
-- l'échantillon `data/legifacile-sample` (six lots, 300 requêtes) et le modèle
+- l'échantillon `data/pilot-sample` (six lots, 300 requêtes) et le modèle
   `data/models/mdenseon` ;
 - `data/mes17/crible.toml` (configuration de l'instance jetable) et
   `data/mes17/raw/key.txt` (clé d'administration, lue à l'exécution) ;
@@ -80,9 +80,9 @@ python3 tools/bench/mes17/measure.py tunables --out data/mes17/raw/2026-11-22/V2
 python3 tools/bench/mes17/measure.py state a-fresh --run "$RUN"
 python3 tools/bench/mes17/measure.py create --run "$RUN"
 python3 tools/bench/mes17/measure.py state b-index-open --run "$RUN"
-for lot in mes17-legifacile-sample-articles-v1 mes17-legifacile-sample-jorf-v1 \
-           mes17-legifacile-sample-decisions-v1 mes17-legifacile-sample-titres-v1 \
-           mes17-legifacile-sample-sarde-v1 mes17-legifacile-sample-dole-v1; do
+for lot in mes17-pilot-sample-articles-v1 mes17-pilot-sample-jorf-v1 \
+           mes17-pilot-sample-decisions-v1 mes17-pilot-sample-titres-v1 \
+           mes17-pilot-sample-sarde-v1 mes17-pilot-sample-dole-v1; do
   python3 tools/bench/mes17/measure.py attach --run "$RUN" --lot "$lot"
 done
 python3 tools/bench/mes17/measure.py state c-after-attach --run "$RUN"
@@ -219,9 +219,9 @@ python3 tools/bench/mes17/measure.py init --run "$RUN" --variant V0 --campaign t
 python3 tools/bench/mes17/measure.py state a-fresh --run "$RUN"
 python3 tools/bench/mes17/measure.py create --run "$RUN"
 python3 tools/bench/mes17/measure.py state b-index-open --run "$RUN"
-for lot in mes17-legifacile-sample-articles-v1 mes17-legifacile-sample-jorf-v1 \
-           mes17-legifacile-sample-decisions-v1 mes17-legifacile-sample-titres-v1 \
-           mes17-legifacile-sample-sarde-v1 mes17-legifacile-sample-dole-v1; do
+for lot in mes17-pilot-sample-articles-v1 mes17-pilot-sample-jorf-v1 \
+           mes17-pilot-sample-decisions-v1 mes17-pilot-sample-titres-v1 \
+           mes17-pilot-sample-sarde-v1 mes17-pilot-sample-dole-v1; do
   python3 tools/bench/mes17/measure.py attach --run "$RUN" --lot "$lot"
 done
 python3 tools/bench/mes17/measure.py state c-after-attach --run "$RUN"

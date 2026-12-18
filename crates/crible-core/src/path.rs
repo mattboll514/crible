@@ -33,8 +33,8 @@ mod tests {
     #[test]
     fn a_plain_name_is_accepted() {
         assert_eq!(
-            path_component("legifacile", "index name").expect("a plain name is accepted"),
-            "legifacile"
+            path_component("pilot", "index name").expect("a plain name is accepted"),
+            "pilot"
         );
         assert_eq!(
             path_component("a.b-c_d", "index name").expect("dots and dashes are component-safe"),

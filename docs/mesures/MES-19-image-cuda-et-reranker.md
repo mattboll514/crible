@@ -2,8 +2,8 @@
 
 Campagne de la version 1.2.0 (ADR-0162 à ADR-0166) : ce que le GPU du DGX Spark apporte à
 l'encodage des passages, et ce que le reranker LightOn-rerank-PW coûte en latence et apporte en
-qualité, sur un extrait de Legifacile. Les chiffres viennent d'un seul passage de chaque série, sur
-une machine partagée avec la production de CSA-AI : ce sont des ordres de grandeur fiables, pas des
+qualité, sur un extrait du projet pilote. Les chiffres viennent d'un seul passage de chaque série, sur
+une machine partagée avec la production du projet client : ce sont des ordres de grandeur fiables, pas des
 seuils au pourcent près.
 
 ## Campagne du 2026-12-15
@@ -16,10 +16,10 @@ seuils au pourcent près.
   `tools/bench/mes19/`.
 - **Machine** : DGX Spark, puce NVIDIA GB10 (capacité de calcul 12.1), 20 cœurs Arm, 121 Gio de
   mémoire unifiée partagée entre le processeur et le GPU, pilote 580.196.07, CUDA 13.0, noyau
-  `7.0.0-1027-nvidia`, Docker 29.6.2. **La machine sert la production de CSA-AI pendant la mesure** :
+  `7.0.0-1027-nvidia`, Docker 29.6.2. **La machine sert la production du projet client pendant la mesure** :
   vLLM y tient 56,5 Gio de mémoire GPU, deux autres processus 9,6 et 0,8 Gio. Avant chaque série,
-  l'utilisation du GPU était à 0 % et `csa-inkling` sous 4 % de processeur ; aucune série n'a été
-  lancée pendant une charge visible, mais rien n'empêchait une requête de CSA-AI d'arriver pendant
+  l'utilisation du GPU était à 0 % et le LLM du projet client sous 4 % de processeur ; aucune série n'a été
+  lancée pendant une charge visible, mais rien n'empêchait une requête du projet client d'arriver pendant
   une série.
 - **Images** :
   - processeur : `ghcr.io/mattboll514/crible:1.1.0` (ONNX Runtime 1.31.0 CPU), lancée avec
@@ -33,7 +33,7 @@ seuils au pourcent près.
     (révision `c5333533d5ebea2142490d5eacd42f0c8363c808`), exportés en fp16 par
     `tools/export_reranker.py`.
 - **Données** : l'extrait `data/mes19`, produit par `tools/bench/mes19/prepare_mes19.py` depuis
-  l'échantillon de Legifacile (`data/legifacile-sample`) et seul envoyé sur le Spark. Chaque index
+  l'échantillon du projet pilote (`data/pilot-sample`) et seul envoyé sur le Spark. Chaque index
   contient les documents attendus par ses questions, puis des documents de bruit tirés dans un ordre
   fixe jusqu'à son budget de passages :
 
@@ -46,7 +46,7 @@ seuils au pourcent près.
   | `titres` | 5 000 | 5 000 | 8 |
   | `bench` (comparaison) | 840 | 2 000 | — |
 
-  Les 145 questions sont celles de l'échantillon de Legifacile ; chacune attend **un seul**
+  Les 145 questions sont celles de l'échantillon du projet pilote ; chacune attend **un seul**
   document. Le rappel@k vaut donc ici « le document attendu est dans les k premiers ».
 - **Configuration de recherche** : `k` = 10, `query_cache_entries = 0` (pas de cache de requêtes),
   **`default_timeout_ms = 30000`** (voir « Délai » plus bas), le reste par défaut.
@@ -69,7 +69,7 @@ ONNX Runtime 1.31.0 en Python dans un conteneur du Spark. Les séries processeur
 
 - Le GPU en fp32 encode **8,1 fois** plus vite que le processeur en fp32 par paquets, et **12 fois**
   plus vite que le texte par texte, qui est le régime de l'image 1.1.0 (262 ms par passage mesurés
-  par CSA-AI).
+  par le projet client).
 - **fp16 sur GPU double encore le débit (15,5 fois le processeur) sans perte mesurable** : un
   cosinus minimal de 0,99977 avec fp32. C'est le candidat naturel d'une suite, mais il demande un
   export fp16 de l'encodeur et sa propre décision : ADR-0163 (décisions 4 et 5) garde fp32 comme seule précision des passages et ne fait que mesurer fp16. Le cosinus minimal mesuré ici dépasse la cible de fidélité de MES-04 (0,99).
@@ -282,11 +282,11 @@ par appareil. La mémoire GPU est lue par processus, pour les processus du conte
 
 ## Reproduire
 
-Sur une machine qui a l'échantillon de Legifacile :
+Sur une machine qui a l'échantillon du projet pilote :
 
 ```bash
 cd tools && uv run --no-sync python bench/mes19/prepare_mes19.py \
-    --sample ../data/legifacile-sample --out ../data/mes19
+    --sample ../data/pilot-sample --out ../data/mes19
 ```
 
 Puis, sur le Spark, dans un dossier jetable : construire l'image CUDA (`docker/README.md`,

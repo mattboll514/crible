@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Aujourd'hui, Legifacile ne garde que le sha256 du texte composé. À chaque requête, il recompose le texte en relançant le compositeur et le découpeur : environ **39 ms par résultat**, et une erreur (`IndexError`) si la source a changé depuis l'encodage. La raison était légitime : garantir que le texte affiché soit bien le texte encodé.
+Aujourd'hui, le projet pilote ne garde que le sha256 du texte composé. À chaque requête, il recompose le texte en relançant le compositeur et le découpeur : environ **39 ms par résultat**, et une erreur (`IndexError`) si la source a changé depuis l'encodage. La raison était légitime : garantir que le texte affiché soit bien le texte encodé.
 
 ## Décision
 
@@ -23,7 +23,7 @@ Crible **stocke l'entrée encodeur exacte** de chaque passage (en-tête compris,
   - le texte affiché est par définition le texte encodé ;
   - plus de recomposition ;
   - un changement de modèle peut se faire sans le pipeline source.
-- **Négatives** : de l'espace disque, estimé à 3 ou 4 Go compressés pour Legifacile.
+- **Négatives** : de l'espace disque, estimé à 3 ou 4 Go compressés pour le projet pilote.
 - **À surveiller** : la taille réelle à l'import complet (`IMPORTER-BASE-COMPLETE`).
 
 ## Alternatives écartées

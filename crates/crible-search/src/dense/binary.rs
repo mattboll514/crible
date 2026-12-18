@@ -19,7 +19,7 @@
 //!
 //! The codes are read from [`Snapshot::codes_of`], the copy the snapshot holds
 //! in RAM (`QUANTIFIER-BINAIRE`), never from a segment reader: a second copy
-//! would cost 0.82 GB at the scale of Legifacile.
+//! would cost 0.82 GB at the scale of the pilot project.
 //!
 //! # A single traversal
 //!

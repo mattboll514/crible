@@ -67,7 +67,7 @@ entières au milieu des arènes, par `madvise`. V2 ne teste donc pas cette fragm
 
 ### Le contexte d'exploitation
 
-L'instance de développement de Legifacile, conteneur `legifacile-dev-crible-1`, est arrêtée pendant
+L'instance de développement du projet pilote, conteneur `pilot-dev-crible-1`, est arrêtée pendant
 la campagne pour libérer la VM de Docker. Chaque parcours supplémentaire du protocole occupe donc
 cette VM, et l'arrêt de l'instance de développement en est le coût.
 
@@ -139,7 +139,7 @@ aucun code, aucun format, aucun contrat ne change.
 - **Positives** : la règle de lecture n'a plus qu'une lecture possible, et elle s'accorde avec
   l'intention d'ADR-0157, où les trois hypothèses sont des causes de rétention. La campagne
   s'arrête à cinq parcours, ce qui évite deux exécutions complètes du protocole, soit environ
-  28 minutes de VM pendant lesquelles l'instance de développement de Legifacile reste arrêtée. Les
+  28 minutes de VM pendant lesquelles l'instance de développement du projet pilote reste arrêtée. Les
   trois réserves du rapport empêchent de lire « structure vivante ou fragmentation » comme une
   cause identifiée.
 - **Négatives / coûts** : le texte d'ADR-0157 garde son amplitude, donc un lecteur de cet ADR seul
@@ -156,7 +156,7 @@ aucun code, aucun format, aucun contrat ne change.
 
 | Alternative | Pourquoi écartée |
 |---|---|
-| Lecture d'amplitude, donc V4 avec V2 et V3 | Sa finalité, confirmer un effet cumulé, ne se lit sur aucune ligne de la table d'ADR-0157 (`:185-190`) : une combinaison de deux perturbations qui augmentent la rétention n'y a pas de lecture. Elle coûte en plus deux parcours, environ 28 minutes de VM, avec l'instance de Legifacile arrêtée |
+| Lecture d'amplitude, donc V4 avec V2 et V3 | Sa finalité, confirmer un effet cumulé, ne se lit sur aucune ligne de la table d'ADR-0157 (`:185-190`) : une combinaison de deux perturbations qui augmentent la rétention n'y a pas de lecture. Elle coûte en plus deux parcours, environ 28 minutes de VM, avec l'instance du projet pilote arrêtée |
 | Lire l'anonyme absolu en (c) au lieu de (c)−(b) | Cette lecture mêlerait l'effet des variantes sur le chargement de la session et la rétention de l'attache ; les trois variantes font baisser le niveau absolu d'environ 200 MiB, et la croissance de l'attache ne baisse sous aucune d'elles. La mesure fixée par ADR-0157, décision 5 (`:178-179`), reste (c)−(b) |
 | Erratum de la décision 5 dans le texte d'ADR-0157 | Un ADR accepté ne se réécrit pas (`docs/adr/README.md:33-35`) ; la seule modification permise est le renvoi « Remplacé par ADR-NNNN » à l'acceptation d'un ADR qui le remplace, et ce complément ne remplace aucune décision |
 

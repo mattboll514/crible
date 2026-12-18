@@ -1,6 +1,6 @@
 # P10 — Validation à l'échelle réelle
 
-**But** : valider Crible sur la vraie base de Legifacile — six configs d'index, export de migration, import complet, jeu de référence, comparaison avec pgvector, mesure sur le Mac mini — puis écrire le bilan. C'est la dernière phase de la **v1** ; le plan continue ensuite avec P9, après J10 (ADR-0136).
+**But** : valider Crible sur la vraie base du projet pilote — six configs d'index, export de migration, import complet, jeu de référence, comparaison avec pgvector, mesure sur le Mac mini — puis écrire le bilan. C'est la dernière phase de la **v1** ; le plan continue ensuite avec P9, après J10 (ADR-0136).
 
 **Jalon J10 — fin de la v1** (ADR-0129, décision 7 ; ADR-0136 distingue la fin de la v1 de la fin du plan, qui est J9) :
 
@@ -11,7 +11,7 @@
 5. **Latence p95** : contraignante (≤ 698 ms, MES-00) seulement sur le Mac mini en conteneur, par `MESURER-SUR-MAC-MINI` ; indicative ailleurs.
 6. Le **bilan de Crible** est écrit et validé.
 
-La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne conditionnent plus J10 : ils partent au projet Legifacile (`docs/passation-legifacile.md`), qui a son propre bilan (ADR-0129, décision 7).
+La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne conditionnent plus J10 : ils partent au projet pilote (`docs/passation-pilote.md`), qui a son propre bilan (ADR-0129, décision 7).
 
 **Machines et rôles** (ADR-0129, décision 2) :
 
@@ -19,14 +19,14 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
 - la **latence contraignante** se mesure sur le **Mac mini M1 16 Go**, en conteneur, après installation de Crible par le propriétaire ; la base y arrive par **instantané puis restauration** (ADR-0064, ADR-0065), sans réimport ni ré-encodage ;
 - la **production officielle** n'est pas actée ; ce sera probablement un serveur OVH, hors v1.
 
-**Lecture seule pendant les mesures** (ADR-0129, décision 9, complément à ADR-0032). Sur le Mac mini, les mesures n'exécutent que des **commandes de lecture** de Crible (`search`, `inspect`, `export`, `stats`, `eval` local). Aucune écriture sous le dossier de données de Crible ni dans le dépôt Legifacile ; les fichiers temporaires vont hors de ces deux arbres et les rapports sont rapatriés dans `docs/mesures/`. Une mesure qui exigerait une écriture d'index (attache) se fait sur un **dossier de données distinct**, jamais sur l'instance servie. Aucun agent n'arrête, ne redémarre ni ne lance `docker stop`, y compris pour libérer le `WRITER_LOCK`.
+**Lecture seule pendant les mesures** (ADR-0129, décision 9, complément à ADR-0032). Sur le Mac mini, les mesures n'exécutent que des **commandes de lecture** de Crible (`search`, `inspect`, `export`, `stats`, `eval` local). Aucune écriture sous le dossier de données de Crible ni dans le dépôt du projet pilote ; les fichiers temporaires vont hors de ces deux arbres et les rapports sont rapatriés dans `docs/mesures/`. Une mesure qui exigerait une écriture d'index (attache) se fait sur un **dossier de données distinct**, jamais sur l'instance servie. Aucun agent n'arrête, ne redémarre ni ne lance `docker stop`, y compris pour libérer le `WRITER_LOCK`.
 
 ---
 
-### DEFINIR-INDEX-LEGIFACILE
+### DEFINIR-INDEX-PILOTE
 - **Objectif** : les six configs d'index définitives.
 - **Dépend de** : J8 validé (ADR-0136 ; ADR-0129 écrivait J9 validé)
-- **À lire** : `02-architecture.md` (découpage validé) ; `04-donnees-et-ingestion.md` (configuration). Dans Legifacile : les vues `vec.src_*`, `scripts/db/sync_vecteurs.py` et `serveur_mcp/outils.py` (filtres exposés).
+- **À lire** : `02-architecture.md` (découpage validé) ; `04-donnees-et-ingestion.md` (configuration). Dans le projet pilote : les vues `vec.src_*`, `scripts/db/sync_vecteurs.py` et `serveur_mcp/outils.py` (filtres exposés).
 - **Livrables** :
   - `articles`, `jorf`, `decisions`, `titres`, `sarde` et `dole`, avec leurs champs, leurs types et leur niveau ;
   - `cluster_by` pour chaque index ;
@@ -38,30 +38,30 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
   - chaque config est validée par `crible-core` ;
   - le propriétaire valide les six configs.
 
-### EXPORTER-BASE-LEGIFACILE
-- **Objectif** : exporter les six index de Legifacile en lots au format v1, depuis les vecteurs pgvector existants, sans ré-encodage.
-- **Dépend de** : DEFINIR-INDEX-LEGIFACILE
-- **À lire** : `04-donnees-et-ingestion.md` (producteurs, format de lot, export) ; `format-lot-v1.md` ; ADR-0010 (découpage chez le producteur), ADR-0012, ADR-0036 (`producer.host`), ADR-0039, ADR-0040, ADR-0032 (lecture seule), ADR-0129 (décision 6). Précédent : `CONSTITUER-ECHANTILLON-LEGIFACILE` (P2), dont la fiche décrit déjà la reprise des vecteurs et la vérification des textes.
+### EXPORTER-BASE-PILOTE
+- **Objectif** : exporter les six index du projet pilote en lots au format v1, depuis les vecteurs pgvector existants, sans ré-encodage.
+- **Dépend de** : DEFINIR-INDEX-PILOTE
+- **À lire** : `04-donnees-et-ingestion.md` (producteurs, format de lot, export) ; `format-lot-v1.md` ; ADR-0010 (découpage chez le producteur), ADR-0012, ADR-0036 (`producer.host`), ADR-0039, ADR-0040, ADR-0032 (lecture seule), ADR-0129 (décision 6). Précédent : `CONSTITUER-ECHANTILLON-PILOTE` (P2), dont la fiche décrit déjà la reprise des vecteurs et la vérification des textes.
 - **Livrables** :
-  - un script ponctuel dans `legifacile-sandbox`, écrit et exécuté **avec le propriétaire** ;
-  - en **lecture seule** sur le Mac mini (ADR-0032, ADR-0129 décision 9) : aucune écriture dans le dépôt Legifacile, aucun geste d'exploitation ; les lots et les fichiers temporaires sont écrits **hors** du dossier de données de Crible et du dépôt Legifacile ;
+  - un script ponctuel dans `pilot-sandbox`, écrit et exécuté **avec le propriétaire** ;
+  - en **lecture seule** sur le Mac mini (ADR-0032, ADR-0129 décision 9) : aucune écriture dans le dépôt du projet pilote, aucun geste d'exploitation ; les lots et les fichiers temporaires sont écrits **hors** du dossier de données de Crible et du dépôt du projet pilote ;
   - des lots au format v1, un jeu `replace_all` par index, écrits avec `crible.BatchWriter` ;
-  - des textes **recomposés** avec le compositeur de Legifacile et vérifiés contre le sha256 `src_hash` existant ;
+  - des textes **recomposés** avec le compositeur du projet pilote et vérifiés contre le sha256 `src_hash` existant ;
   - des vecteurs repris de pgvector, sans GPU et sans nouvel encodage ;
   - `producer.name` et `producer.host` renseignés (ADR-0036), `chunker` et `template` déclarés, `doc_hash` cohérent avec `src_hash`.
 - **Critères d'acceptation** :
   - chaque lot passe la validation du format et la recette ;
   - 100 % des textes recomposés correspondent à `src_hash`, ou les écarts sont comptés et expliqués ;
   - les six index ont leur jeu de lots `replace_all` ;
-  - aucune écriture n'a eu lieu sous le dossier de données de Crible ni dans le dépôt Legifacile.
+  - aucune écriture n'a eu lieu sous le dossier de données de Crible ni dans le dépôt du projet pilote.
 - **Invariants / mesures** : INV-11, INV-12 (contrôles à l'attache des lots exportés) ; MES-04.
-- **Hors périmètre** : un mode « import pgvector » dans Crible (ADR-0129, décision 6) ; toute revectorisation sur GPU ; le producteur quotidien, qui appartient au projet Legifacile.
+- **Hors périmètre** : un mode « import pgvector » dans Crible (ADR-0129, décision 6) ; toute revectorisation sur GPU ; le producteur quotidien, qui appartient au projet pilote.
 
 ### CORRIGER-BLOCAGE-APRES-COMMIT
-- **Origine** : ajoutée par le propriétaire le 2026-11-06 (« oui ajoute la tâche de correction »), hors plan initial. Elle vient de `EXPORTER-BASE-LEGIFACILE` : journal de `docs/suivi.md` des 2026-11-05 et 2026-11-06, et « Idées hors périmètre » du 2026-11-06. `crible attach` d'un gros lot `replace_all` dans un index vide atteint son **point de commit** — 57 s pour `titres` (1 477 883 passages), 174 s pour `jorf` (1 833 500), 297 s pour `articles` (2 476 715), 448 s pour `decisions` (3 589 776) — puis **ne rend pas la main** : le processus est encore vivant 10 minutes après, et il est arrêté par `SIGTERM`. Les piles relevées par `sample` placent 96 à 98 % des échantillons en temps propre dans `FieldData::clear`, en partie dans `roaring::Container::contains`, sous `FilterIndex::after_commit`, appelé par `build_snapshot_after_commit` (`crible-store`). Le lot reste cohérent : à la réouverture, Crible reconstruit le manifeste et rejoue le lot (`already applied`) ; une attache en génération 2 sans changement rend la main normalement. L'hypothèse d'un coût quadratique du nettoyage des champs au premier commit de nombreux documents est **non prouvée**. À 9,6 M passages, l'import complet resterait bloqué des heures : cette tâche passe donc avant `IMPORTER-BASE-COMPLETE`.
+- **Origine** : ajoutée par le propriétaire le 2026-11-06 (« oui ajoute la tâche de correction »), hors plan initial. Elle vient de `EXPORTER-BASE-PILOTE` : journal de `docs/suivi.md` des 2026-11-05 et 2026-11-06, et « Idées hors périmètre » du 2026-11-06. `crible attach` d'un gros lot `replace_all` dans un index vide atteint son **point de commit** — 57 s pour `titres` (1 477 883 passages), 174 s pour `jorf` (1 833 500), 297 s pour `articles` (2 476 715), 448 s pour `decisions` (3 589 776) — puis **ne rend pas la main** : le processus est encore vivant 10 minutes après, et il est arrêté par `SIGTERM`. Les piles relevées par `sample` placent 96 à 98 % des échantillons en temps propre dans `FieldData::clear`, en partie dans `roaring::Container::contains`, sous `FilterIndex::after_commit`, appelé par `build_snapshot_after_commit` (`crible-store`). Le lot reste cohérent : à la réouverture, Crible reconstruit le manifeste et rejoue le lot (`already applied`) ; une attache en génération 2 sans changement rend la main normalement. L'hypothèse d'un coût quadratique du nettoyage des champs au premier commit de nombreux documents est **non prouvée**. À 9,6 M passages, l'import complet resterait bloqué des heures : cette tâche passe donc avant `IMPORTER-BASE-COMPLETE`.
 - **Objectif** : supprimer le blocage qui suit le point de commit, en corrigeant sa **cause**, sans changer le résultat des filtres ni le protocole de commit.
-- **Dépend de** : EXPORTER-BASE-LEGIFACILE (les six lots de `data/legifacile-full/` et les piles relevées existent)
-- **À lire** : `adr/0048-rejeu-de-mes-15-en-p3-et-compresseur-zstd-reutilise.md` (coût d'un commit de génération, rejeu de MES-15) ; `adr/0066-derivation-de-l-instantane-apres-commit-sans-balayage-complet.md` (`after_commit` reçoit le delta écrit par la transaction, les accès SQL restants sont bornés) ; `02-architecture.md` (« Générations et point de commit », INV-03 et INV-04) ; `03-recherche.md` (filtres et structures dérivées) ; `08-invariants-et-tests.md` (INV-04, INV-07) ; `crates/crible-store/src/filters_index.rs` (`impl FieldData` vers `:221`, `fn clear` vers `:301`, `fn after_commit` vers `:920`, `clear_document_fields` vers `:1053`, `clear_removed_documents` vers `:1136`) ; les piles `data/legifacile-full/verif/attach-{jorf,articles,decisions}-sample.txt`, gitignorées et conservées.
+- **Dépend de** : EXPORTER-BASE-PILOTE (les six lots de `data/pilot-full/` et les piles relevées existent)
+- **À lire** : `adr/0048-rejeu-de-mes-15-en-p3-et-compresseur-zstd-reutilise.md` (coût d'un commit de génération, rejeu de MES-15) ; `adr/0066-derivation-de-l-instantane-apres-commit-sans-balayage-complet.md` (`after_commit` reçoit le delta écrit par la transaction, les accès SQL restants sont bornés) ; `02-architecture.md` (« Générations et point de commit », INV-03 et INV-04) ; `03-recherche.md` (filtres et structures dérivées) ; `08-invariants-et-tests.md` (INV-04, INV-07) ; `crates/crible-store/src/filters_index.rs` (`impl FieldData` vers `:221`, `fn clear` vers `:301`, `fn after_commit` vers `:920`, `clear_document_fields` vers `:1053`, `clear_removed_documents` vers `:1136`) ; les piles `data/pilot-full/verif/attach-{jorf,articles,decisions}-sample.txt`, gitignorées et conservées.
 - **Livrables** :
   1. un **diagnostic, avant toute correction, écrit dans le compte rendu de `@dev`**, qui dit :
      - la cause exacte : laquelle des quatre étapes d'`after_commit` porte le coût, quel appel à `FieldData::clear` la produit, et pourquoi le temps propre se concentre dans `roaring::Container::contains` ;
@@ -73,7 +73,7 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
      - sans changer le **protocole de commit** de `02-architecture.md` : ordre des étapes, point de commit unique, publication de l'instantané avant qu'il ne soit servi (INV-03, INV-04) ;
      - sans changer le schéma de `records.sqlite`, `format_version`, ni les index de `docs/02` ; sans dépendance nouvelle.
   3. un test de non-régression **non flaky** : aucun seuil de temps en CI ; par exemple un test qui borne le nombre d'opérations, ou un test de la complexité sur des tailles croissantes, au choix et à la main de `@dev`. Le test doit échouer sur le code d'avant la correction et passer après. Les tests **existants** des filtres et du commit restent verts et inchangés.
-  4. une **preuve à l'échelle** : rejouer `crible attach` d'un lot réel de `data/legifacile-full/` dans un index jetable, au moins `jorf`, et `decisions` si le temps le permet, avec le **temps entre le point de commit et la fin du processus**. Comparer aux 174 s et 448 s relevés, et vérifier que le processus rend la main sans `SIGTERM` et que l'index reste cohérent à la réouverture.
+  4. une **preuve à l'échelle** : rejouer `crible attach` d'un lot réel de `data/pilot-full/` dans un index jetable, au moins `jorf`, et `decisions` si le temps le permet, avec le **temps entre le point de commit et la fin du processus**. Comparer aux 174 s et 448 s relevés, et vérifier que le processus rend la main sans `SIGTERM` et que l'index reste cohérent à la réouverture.
   5. si le diagnostic révèle un comportement que la conception ne tranche pas, une `QUESTION-CONCEPTION` : ADR-0066 fixe la dérivation après le commit, `docs/02` et `docs/03` fixent les structures dérivées et l'ordre du commit ; toute autre voie demande une décision.
 - **Critères d'acceptation** :
   - le diagnostic précède la correction dans le compte rendu, nomme la cause exacte et sa complexité, et ne présente pas l'hypothèse quadratique comme prouvée avant de l'avoir établie ;
@@ -86,7 +86,7 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
 - **Hors périmètre** : les autres coûts de l'attache et du commit déjà mesurés (compression zstd, matérialisation des iid vivants, relecture des `segment.json`) ; la compaction, la reconstruction lexicale et le cache ; le script d'export, les lots exportés et l'écart de volume de 9,6 M passages, qui appartient à `IMPORTER-BASE-COMPLETE` ; l'import complet et les mesures MES-07 et MES-09 à l'échelle réelle ; toute modification d'un ADR accepté ou des documents de conception sans décision du propriétaire.
 
 ### CORRIGER-MEMOIRE-APRES-COMMIT
-- **Origine** : ajoutée par le propriétaire le 2026-11-06 (« oui, ajoute la tâche »), hors plan initial. Elle vient de la campagne d'`IMPORTER-BASE-COMPLETE` (ADR-0139, passe A du 2026-11-06, rapport partiel `docs/mesures/import-legifacile-2026-11-06.md`) : l'attache d'`articles` y a été tuée par l'OOM de la VM Docker (11,67 Gio) **après son point de commit**, alors que cinq index sur six étaient importés. Le diagnostic natif de `@dev`, mesuré par `/usr/bin/time -l`, `ps` toutes les 5 s, `vmmap` et `sample` (bruts gitignorés sous `data/p10-import/diag/`), donne un pic RSS de **8,24 Go** pour `articles` (3,079 Go de texte, 2 476 715 passages, 2 135 023 documents ; reproduit à 8,23 Go) et de **5,34 Go** pour `jorf` (1,704 Go de texte, 1 833 500 passages, 1 636 145 documents). La loi mesurée sur ces deux points est : pic ≈ 1,1 à 1,5 Go + 1,0 × octets de texte + 1,2 ko × documents. Deux structures gardent tout le lot jusqu'à la fin du commit : le texte de tous les passages dans `CommitDelta.created`, pour l'étape lexicale, et un cache d'un `serde_json::Value` par **document** dans un `HashMap<&str, Option<Value>>` de `FilterIndex::insert_created_passages` (`crates/crible-store/src/filters_index.rs`, vers `:1101`), soit environ 1,2 ko par document et +2,7 Go pour `articles`. Tantivy n'est pas en cause : son budget est de 50 MiB et ses fusions retombent avant le pic. Le verdict de `@architecte` du 2026-11-06 juge l'axe retenu, borner ou supprimer ce cache, **`CONFORME`** à ADR-0066 (décision 1 : les accès SQL restants sont bornés, dont « les champs d'un document par sa clé primaire `documents(doc_id)` » ; le détail de `refresh` et `rewrite` reste dans `filters_index.rs` et `attach.rs`). C'est donc un raffinement sans ADR, comme `CORRIGER-BLOCAGE-APRES-COMMIT`. L'effet attendu sur `decisions` (1 196 623 documents, 5,04 Go de texte) est **supposé** : environ −1,44 Go, soit un pic de 6,2 à 6,8 Go, et de 9,4 à 10,1 Go avec les cinq autres index ouverts dans le serveur, sous les 11,67 Gio de la VM.
+- **Origine** : ajoutée par le propriétaire le 2026-11-06 (« oui, ajoute la tâche »), hors plan initial. Elle vient de la campagne d'`IMPORTER-BASE-COMPLETE` (ADR-0139, passe A du 2026-11-06, rapport partiel `docs/mesures/import-pilote-2026-11-06.md`) : l'attache d'`articles` y a été tuée par l'OOM de la VM Docker (11,67 Gio) **après son point de commit**, alors que cinq index sur six étaient importés. Le diagnostic natif de `@dev`, mesuré par `/usr/bin/time -l`, `ps` toutes les 5 s, `vmmap` et `sample` (bruts gitignorés sous `data/p10-import/diag/`), donne un pic RSS de **8,24 Go** pour `articles` (3,079 Go de texte, 2 476 715 passages, 2 135 023 documents ; reproduit à 8,23 Go) et de **5,34 Go** pour `jorf` (1,704 Go de texte, 1 833 500 passages, 1 636 145 documents). La loi mesurée sur ces deux points est : pic ≈ 1,1 à 1,5 Go + 1,0 × octets de texte + 1,2 ko × documents. Deux structures gardent tout le lot jusqu'à la fin du commit : le texte de tous les passages dans `CommitDelta.created`, pour l'étape lexicale, et un cache d'un `serde_json::Value` par **document** dans un `HashMap<&str, Option<Value>>` de `FilterIndex::insert_created_passages` (`crates/crible-store/src/filters_index.rs`, vers `:1101`), soit environ 1,2 ko par document et +2,7 Go pour `articles`. Tantivy n'est pas en cause : son budget est de 50 MiB et ses fusions retombent avant le pic. Le verdict de `@architecte` du 2026-11-06 juge l'axe retenu, borner ou supprimer ce cache, **`CONFORME`** à ADR-0066 (décision 1 : les accès SQL restants sont bornés, dont « les champs d'un document par sa clé primaire `documents(doc_id)` » ; le détail de `refresh` et `rewrite` reste dans `filters_index.rs` et `attach.rs`). C'est donc un raffinement sans ADR, comme `CORRIGER-BLOCAGE-APRES-COMMIT`. L'effet attendu sur `decisions` (1 196 623 documents, 5,04 Go de texte) est **supposé** : environ −1,44 Go, soit un pic de 6,2 à 6,8 Go, et de 9,4 à 10,1 Go avec les cinq autres index ouverts dans le serveur, sous les 11,67 Gio de la VM.
 - **Objectif** : ne plus garder en mémoire, pendant la dérivation des filtres après le commit, une valeur par document pour tout le lot. Le résultat des filtres et le protocole de commit ne changent pas.
 - **Dépend de** : CORRIGER-BLOCAGE-APRES-COMMIT (même chemin `after_commit`, déjà corrigé)
 - **À lire** : ADR-0066 (le delta reçu par `after_commit`, les accès SQL restants et leur caractère borné) ; ADR-0048 (coût d'un commit de génération) ; `02-architecture.md` (« Générations et point de commit », « Mémoire : ce qui est en RAM ») ; `03-recherche.md` (filtres) ; `08-invariants-et-tests.md` (INV-04, INV-07) ; `crates/crible-store/src/filters_index.rs` (`insert_created_passages` vers `:1101`, `after_commit` vers `:947`) ; les bruts gitignorés de `data/p10-import/diag/`.
@@ -111,7 +111,7 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
 
 ### IMPORTER-BASE-COMPLETE
 - **Objectif** : charger les 8,58 M passages.
-- **Dépend de** : EXPORTER-BASE-LEGIFACILE (ADR-0129), CORRIGER-BLOCAGE-APRES-COMMIT, CORRIGER-MEMOIRE-APRES-COMMIT
+- **Dépend de** : EXPORTER-BASE-PILOTE (ADR-0129), CORRIGER-BLOCAGE-APRES-COMMIT, CORRIGER-MEMOIRE-APRES-COMMIT
 - **Livrables** :
   - un **contrôle d'espace disque avant la campagne** : le pic extrapolé est d'environ **105 Go** contre **151 Gio** libres sur la machine de développement, et il n'est pas mesuré (ADR-0129) ;
   - des lots `replace_all` attachés dans une instance Crible sur la **machine de développement**, sous Docker Desktop, avec la RAM de la VM indiquée (ADR-0129) ;
@@ -128,15 +128,15 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
 
 ### CONSTITUER-JEU-DE-REFERENCE
 - **Objectif** : le jeu de requêtes qui tranchera la v1.
-- **Dépend de** : DEFINIR-INDEX-LEGIFACILE
+- **Dépend de** : DEFINIR-INDEX-PILOTE
 - **Livrables** :
-  - un jeu JSONL de requêtes réelles, avec leurs périmètres et `expected` quand il est connu (en repartant de `docs/mcp/EVALUATION.md` de Legifacile et du jeu de MES-00) ;
+  - un jeu JSONL de requêtes réelles, avec leurs périmètres et `expected` quand il est connu (en repartant de `docs/mcp/EVALUATION.md` du projet pilote et du jeu de MES-00) ;
   - les cas « article 1240 » et leurs variantes ;
   - les requêtes filtrées les plus fréquentes.
 - **Critères d'acceptation** :
   - le jeu est validé par le propriétaire ;
   - il est le même pour pgvector et pour Crible.
-- **Note (ADR-0129)** : le jeu de P10 sert aussi au projet Legifacile (nouveau dépôt), qui en garde la propriété après la passation.
+- **Note (ADR-0129)** : le jeu de P10 sert aussi au projet pilote (nouveau dépôt), qui en garde la propriété après la passation.
 
 ### COMPARER-AVEC-PGVECTOR
 - **Objectif** : la mesure décisive.
@@ -145,7 +145,7 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
   - le rappel par périmètre ;
   - p50, p95 et p99 ;
   - les requêtes gagnantes et perdantes ;
-  - la latence p50/p95 des requêtes **avec filtre d'intervalle** sur l'index réel de Legifacile, par rejeu de MES-14 sur cet index (mêmes cas : domaine plein, domaine réduit par une clause en bitmap), comparée à la cible de latence v1.
+  - la latence p50/p95 des requêtes **avec filtre d'intervalle** sur l'index réel du projet pilote, par rejeu de MES-14 sur cet index (mêmes cas : domaine plein, domaine réduit par une clause en bitmap), comparée à la cible de latence v1.
 - **Critères d'acceptation** :
   - le **rappel** et la **fidélité** de la v1 sont atteints : ce sont eux qui sont **contraignants** ici ;
   - la **latence** est rapportée comme **indicative** sur la machine de développement (ADR-0129, décision 6) ; elle ne tranche pas J10 ;
@@ -156,16 +156,16 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
 - **Origine** : ajoutée par le propriétaire le 2026-11-06 (« pour la cible non atteinte de textes_vigueur tu peux investiguer les résultats et essayer de comprendre l'écart, si les questions attendent des textes plus en vigueur je veux bien que tu mettes à jour les tests stp »), hors plan initial. Elle vient de `COMPARER-AVEC-PGVECTOR` (ADR-0140, rapport `docs/mesures/comparaison-pgvector-2026-11-06.md`). Le dense primaire atteint le seuil global — 0,482143 sur 56 questions — et la cible de `juri_texte_integral` — 0,322581 sur 31 questions —, mais pas celle de `textes_vigueur` : 0,666667 sur 12 questions contre une cible de 0,750 (`:108-110`). pgvector, rejoué le même jour, donne aussi 0,666667 (`:110`). Le rapport attribue l'écart à l'`expected` de `Q04` : une version antérieure de l'article, exclue par le filtre d'état de sa propre ligne, alors que la version courante est au rang 3 (`:305-312`). `Q01`, `Q02` et `Q06` sont manquées des deux côtés, aux rangs de Crible au-delà de 968, 14 et 171 (`:320-322`).
 - **Objectif** : comprendre l'écart de `textes_vigueur` question par question, puis, quand un `expected` du jeu de référence désigne un texte qui n'est **plus en vigueur** — version antérieure, abrogé ou périmé — alors que sa requête vise le droit en vigueur, le remplacer par le document en vigueur qui lui correspond.
 - **Dépend de** : COMPARER-AVEC-PGVECTOR.
-- **À lire** : `docs/legifacile/jeu-de-reference.md` (en particulier « Lecture du jeu », `:245-261`, et la date figée au 2026-11-03, `:112-120`) ; `docs/legifacile/reference/*.jsonl` et `mcp.jsonl` ; ADR-0138 (`:40-46`) ; ADR-0125, décisions 4 et 16 (`:80-90` et `:226-235`) ; ADR-0140 et son complément du 2026-11-06 (`:144-168`) ; `docs/mesures/comparaison-pgvector-2026-11-06.md` (section sur les populations, `:100-112` ; `Q04`, `:305-312` ; `Q30`, `:313-318` ; « Actions soumises au propriétaire », `:409-424`) ; les données brutes de `data/p10-compare/` (gitignoré) ; le module de test `reference_game` de `crates/crible/src/eval.rs:2000`.
+- **À lire** : `docs/pilote/jeu-de-reference.md` (en particulier « Lecture du jeu », `:245-261`, et la date figée au 2026-11-03, `:112-120`) ; `docs/pilote/reference/*.jsonl` et `mcp.jsonl` ; ADR-0138 (`:40-46`) ; ADR-0125, décisions 4 et 16 (`:80-90` et `:226-235`) ; ADR-0140 et son complément du 2026-11-06 (`:144-168`) ; `docs/mesures/comparaison-pgvector-2026-11-06.md` (section sur les populations, `:100-112` ; `Q04`, `:305-312` ; `Q30`, `:313-318` ; « Actions soumises au propriétaire », `:409-424`) ; les données brutes de `data/p10-compare/` (gitignoré) ; le module de test `reference_game` de `crates/crible/src/eval.rs:2000`.
 - **Livrables** :
   1. une analyse, pour chacune des 12 questions de `textes_vigueur` et pour toute ligne du jeu dont un `expected` n'est pas en vigueur ou n'est pas admis par le filtre de sa propre ligne : l'état et les dates de version de l'`expected`, l'existence d'une version en vigueur et son rang dans Crible et dans pgvector, et la cause du non-rappel. Les preuves viennent de l'index Crible importé et, au besoin, de pgvector en lecture seule, hors de la fenêtre quotidienne (`$PROD_DAILY_WINDOW`, `docs/mesures/MES-00-reference-pgvector.md:22` ; ADR-0032, point 2, `:23-27`) ;
-  2. la mise à jour des `expected` concernés dans `docs/legifacile/reference/<index>.jsonl` : seuls les `expected` changent ; les `id`, les textes, les filtres et `mcp.jsonl` ne changent pas. Chaque changement est justifié dans une **note datée** de `docs/legifacile/jeu-de-reference.md`, qui donne l'ancien et le nouveau `doc_id` et la raison ;
+  2. la mise à jour des `expected` concernés dans `docs/pilote/reference/<index>.jsonl` : seuls les `expected` changent ; les `id`, les textes, les filtres et `mcp.jsonl` ne changent pas. Chaque changement est justifié dans une **note datée** de `docs/pilote/jeu-de-reference.md`, qui donne l'ancien et le nouveau `doc_id` et la raison ;
   3. le rappel recalculé sur le jeu actualisé, pour le dense primaire, l'hybride et pgvector, avec les mêmes populations et les mêmes cibles : depuis les top-10 déjà enregistrés s'ils suffisent, sinon par un rejeu de `crible eval` sur les index touchés. Il est publié dans une section datée ajoutée au rapport de comparaison ; les chiffres d'origine du rapport restent tels quels ;
   4. si un cas demande un choix que rien ne tranche, par exemple comparer par article plutôt que par version, une `QUESTION-CONCEPTION`.
 - **Critères d'acceptation** :
   - chaque `expected` modifié désigne un document en vigueur à la date du jeu, et le changement est justifié par une preuve ;
   - un `expected` en vigueur n'est jamais remplacé pour améliorer un score ;
-  - `Q30`, non satisfaisable par construction, n'est pas modifiée (`docs/mesures/comparaison-pgvector-2026-11-06.md:313-318` ; `docs/legifacile/jeu-de-reference.md:252-255`) ;
+  - `Q30`, non satisfaisable par construction, n'est pas modifiée (`docs/mesures/comparaison-pgvector-2026-11-06.md:313-318` ; `docs/pilote/jeu-de-reference.md:252-255`) ;
   - la population des 56 questions satisfaisables et les cibles (0,482 ; 0,290 ; 0,750) sont inchangées (`docs/suivi.md:30-31`) ;
   - les tests `reference_game` de `crates/crible/src/eval.rs` sont verts (`cargo test -p crible reference_game`) ;
   - aucun texte de requête ni valeur de filtre n'apparaît dans un rapport, seulement des `id` (ADR-0125, décision 16, `:226-235`) ; aucune valeur de `.env.prod` n'est citée (ADR-0032, point 1, `:19-22`).
@@ -183,7 +183,7 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
   - un rapport dans `docs/mesures/`, comparé à MES-00 du 2026-10-20 (pgvector, mesurée sur le même Mac mini).
 - **Contraintes de lecture seule** (ADR-0129, décision 9 ; ADR-0032) :
   - seules les commandes de **lecture** de Crible sont lancées sur l'instance servie ;
-  - aucune écriture sous le dossier de données de Crible ni dans le dépôt Legifacile ; temporaires hors des deux arbres ;
+  - aucune écriture sous le dossier de données de Crible ni dans le dépôt du projet pilote ; temporaires hors des deux arbres ;
   - toute mesure qui demanderait une écriture d'index se fait sur un **dossier de données distinct** ;
   - aucun **arrêt, redémarrage ni `docker stop`** par un agent, même pour libérer le `WRITER_LOCK`.
 - **Critères d'acceptation** :
@@ -203,4 +203,4 @@ La **tâche quotidienne stable 14 jours** et le **retour arrière testé** ne co
   - les leçons ;
   - la liste priorisée pour la v2 (rerank, IVF, fusions progressives, découpeur par défaut…).
 - **Critères d'acceptation** : le bilan est validé par le propriétaire. La v1 est taguée **par le propriétaire**.
-- **Note (ADR-0129, décision 7)** : la tâche quotidienne stable 14 jours et le retour arrière testé ne conditionnent plus ce bilan ; ils appartiennent au projet Legifacile.
+- **Note (ADR-0129, décision 7)** : la tâche quotidienne stable 14 jours et le retour arrière testé ne conditionnent plus ce bilan ; ils appartiennent au projet pilote.

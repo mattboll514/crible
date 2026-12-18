@@ -1,11 +1,11 @@
 {
   "question": {
-    "ticket": "legifacile/tickets-crible/17-latence-hybride-et-temps-par-etape.md",
+    "ticket": "pilot/tickets-crible/17-latence-hybride-et-temps-par-etape.md",
     "container_client_p50_ms": 322.276,
     "container_crible_p50_ms": 301.227,
     "container_crible_share_pct": 84.3,
-    "legifacile_target_p50_ms": 150,
-    "legifacile_target_p95_ms": 800,
+    "pilot_target_p50_ms": 150,
+    "pilot_target_p95_ms": 800,
     "target_machine": "Mac mini, at rest"
   },
   "campaign": {

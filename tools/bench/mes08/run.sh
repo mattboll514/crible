@@ -6,14 +6,14 @@
 #
 #   sh tools/bench/mes08/run.sh
 #
-# - `data/mes07/indexes/articles`: the Legifacile sample, structure `articles`
+# - `data/mes07/indexes/articles`: the pilot sample, structure `articles`
 #   (50 000 passages, real texts and fp16 vectors, `onnx` model mdenseon). The
 #   daily batches carry real texts and vectors; the attach runs the acceptance
 #   check of `docs/04`, control 9, as production does.
 # - `data/synth-large/indexes/synth-large`: 8,6 M passages (`gen_synth.py
 #   --large`, `external` model). The daily batches carry the same real texts as
 #   the sample batches, and random normalized vectors, so that the compression
-#   cost is the one of a real Legifacile passage; the acceptance check does not
+#   cost is the one of a real pilot passage; the acceptance check does not
 #   run on an `external` model.
 #
 # The base indexes are the ones of `tools/bench/mes07/run.sh`: run that script
@@ -52,7 +52,7 @@ DAY=${MES08_DAY:-$(date -u +%F)}
 MACHINE="Apple M3 / 24 GB / macOS 15.7.7"
 ARTICLES="$MES07/indexes/articles"
 LARGE="$ROOT/data/synth-large/indexes/synth-large"
-SAMPLE="$ROOT/data/legifacile-sample"
+SAMPLE="$ROOT/data/pilot-sample"
 BATCHES="$DATA/batches"
 
 if [ "$ONLY" = all ] || [ "$ONLY" = articles ]; then
@@ -61,19 +61,19 @@ fi
 
 prepare_batches() {
     if [ ! -d "$BATCHES/articles/daily-articles-1000" ]; then
-        echo "== write the daily batches of the Legifacile sample"
+        echo "== write the daily batches of the pilot sample"
         (cd "$ROOT/tools" && uv run --no-sync python bench/mes08/make_batches.py \
             daily \
             --config "$SAMPLE/configs/articles.json" \
             --model "$ROOT/data/models/mdenseon/model.json" \
-            --text-source "$SAMPLE/batches/legifacile-sample-articles-v1" \
+            --text-source "$SAMPLE/batches/pilot-sample-articles-v1" \
             --passages 1000 --out "$BATCHES/articles" \
             --batch-id daily-articles-1000 --seed 20261025 --vectors source)
         (cd "$ROOT/tools" && uv run --no-sync python bench/mes08/make_batches.py \
             daily \
             --config "$SAMPLE/configs/articles.json" \
             --model "$ROOT/data/models/mdenseon/model.json" \
-            --text-source "$SAMPLE/batches/legifacile-sample-articles-v1" \
+            --text-source "$SAMPLE/batches/pilot-sample-articles-v1" \
             --passages 3000 --out "$BATCHES/articles" \
             --batch-id daily-articles-3000 --seed 20261025 --vectors source)
     fi
@@ -82,13 +82,13 @@ prepare_batches() {
         (cd "$ROOT/tools" && uv run --no-sync python bench/mes08/make_batches.py \
             daily \
             --config "$ROOT/data/synth-large/index.json" \
-            --text-source "$SAMPLE/batches/legifacile-sample-articles-v1" \
+            --text-source "$SAMPLE/batches/pilot-sample-articles-v1" \
             --passages 1000 --out "$BATCHES/synth-large" \
             --batch-id daily-synth-1000 --seed 20261025 --vectors random)
         (cd "$ROOT/tools" && uv run --no-sync python bench/mes08/make_batches.py \
             daily \
             --config "$ROOT/data/synth-large/index.json" \
-            --text-source "$SAMPLE/batches/legifacile-sample-articles-v1" \
+            --text-source "$SAMPLE/batches/pilot-sample-articles-v1" \
             --passages 3000 --out "$BATCHES/synth-large" \
             --batch-id daily-synth-3000 --seed 20261025 --vectors random)
     fi

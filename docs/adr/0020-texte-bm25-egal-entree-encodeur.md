@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Le corps de l'art. 1240 du Code civil ne contient pas « 1240 » : le numéro est une métadonnée. Un BM25 qui n'indexerait que le corps ne le trouverait pas, alors que le gabarit de Legifacile ajoute déjà la hiérarchie et le numéro au texte encodé.
+Le corps de l'art. 1240 du Code civil ne contient pas « 1240 » : le numéro est une métadonnée. Un BM25 qui n'indexerait que le corps ne le trouverait pas, alors que le gabarit du projet pilote ajoute déjà la hiérarchie et le numéro au texte encodé.
 
 ## Décision
 

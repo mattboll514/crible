@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Le dense rate les références exactes : l'art. 1240 du Code civil sort au rang 70. Le BM25 les trouve si le numéro figure dans le texte indexé (ADR-0020). Aujourd'hui, Legifacile a bien un outil plein texte, mais il n'est pas fusionné avec le dense. Dans le sandbox, `relative_score` bat RRF quand un des deux signaux est faible.
+Le dense rate les références exactes : l'art. 1240 du Code civil sort au rang 70. Le BM25 les trouve si le numéro figure dans le texte indexé (ADR-0020). Aujourd'hui, le projet pilote a bien un outil plein texte, mais il n'est pas fusionné avec le dense. Dans le sandbox, `relative_score` bat RRF quand un des deux signaux est faible.
 
 ## Décision
 

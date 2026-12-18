@@ -1,7 +1,7 @@
 """Pure helpers for the pgvector replay of ``COMPARER-AVEC-PGVECTOR`` (P10).
 
 Everything in this module runs without a database and without importing the
-Legifacile production package: it reads the versioned reference game, maps the
+pilot production package: it reads the versioned reference game, maps the
 MCP parameters onto the SQL parameters of ``api.recherche_semantique``, ranks
 candidates the way the MCP does, and builds the publishable report (``id`` and
 ``doc_id`` only, ADR-0125 decision 16).
@@ -19,7 +19,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 SCHEMA_VERSION = 1
 
-#: The six reference files, one per Crible index (``docs/legifacile/jeu-de-reference.md``).
+#: The six reference files, one per Crible index (``docs/pilote/jeu-de-reference.md``).
 INDEXES = ("articles", "decisions", "dole", "jorf", "sarde", "titres")
 
 #: Prefix of the 24 lines taken from the MES-00 fidelity set.
@@ -426,7 +426,7 @@ def build_publishable(
         "fixed_date": fixed_date,
         "machine": machine,
         "dataset": {
-            "name": "jeu de référence Legifacile",
+            "name": "jeu de référence du projet pilote",
             "queries": len(measurements),
             "k": meta.get("k"),
             "dedupliquer": "document",

@@ -2,7 +2,7 @@
 
 Pass B measures Crible on the six indexes of ``crible-p10-data`` with
 ``crible eval`` (ADR-0140, decisions 2 to 7 and 10). Everything here runs
-without Docker, without an index and without the Legifacile package: it builds
+without Docker, without an index and without the pilot package: it builds
 the four input games of an index, reads the raw ``eval`` reports, aggregates
 the quality by population, and compares the dense primary pass with the
 pgvector replay of pass A.

@@ -21,7 +21,7 @@ Une recherche prend un `Arc<Snapshot>` de la génération G (`docs/02-architectu
 
 L'ADR-0041 (décision 1) supprime la ligne `documents` d'un document retiré dans la transaction du commit de génération ; ses passages restent en pierres tombales jusqu'à la compaction (ADR-0041:53, ADR-0006:23). La suppression produit donc un écart **plus fort** que celui décrit par `docs/02-architecture.md:137` : non pas un champ plus récent, mais **une ligne `documents` absente**. `docs/02-architecture.md:137` ne prévoit pas ce cas, et l'application d'ADR-0041 (`:112`) n'a pas fait aligner cette phrase.
 
-Le volume n'est pas négligeable : environ **220 suppressions par nuit** pour Legifacile (ADR-0006:12). Un 500 sur un cas normal n'est pas acceptable, et `internal` est réservé à une « erreur inattendue » (`docs/05-api.md:44`). Le statut `error` dans les analytics (`docs/06-observabilite.md:26`) et le bruit dans le journal de debug (`:55`, `:72`) en découleraient.
+Le volume n'est pas négligeable : environ **220 suppressions par nuit** pour le projet pilote (ADR-0006:12). Un 500 sur un cas normal n'est pas acceptable, et `internal` est réservé à une « erreur inattendue » (`docs/05-api.md:44`). Le statut `error` dans les analytics (`docs/06-observabilite.md:26`) et le bruit dans le journal de debug (`:55`, `:72`) en découleraient.
 
 ### Ce que la conception garantit déjà
 

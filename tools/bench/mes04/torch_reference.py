@@ -4,7 +4,7 @@
 
 The reference is the model itself under ``transformers==5.14.1`` and
 ``torch==2.14.1`` (CPU), the versions that produced the production vectors of
-Legifacile (ADR-0050, ``tools/pyproject.toml`` group ``export``). The pipeline is
+the pilot project (ADR-0050, ``tools/pyproject.toml`` group ``export``). The pipeline is
 the one of ``tools/export_onnx.py``: ``query: `` prompt, the tokenizer of the
 model directory, no truncation (every query is far below ``max_tokens``), CLS
 pooling and L2 normalization.

@@ -379,7 +379,7 @@ dispersion est plus faible que celle de la campagne native (16,1 % entre exécut
   campagne native du complément a été prise sous une charge montée de 2,28 à 6,62, ce qui est un
   candidat pour l'écart favorable aux grands pools, pas une démonstration.
 - **Aucune comparaison à un budget n'est faite ici.** La cible de latence de `docs/08` (p95 au plus
-  égal à pgvector à l'échelle de Legifacile) se mesure sur le Mac mini en conteneur, par
+  égal à pgvector à l'échelle du projet pilote) se mesure sur le Mac mini en conteneur, par
   `MESURER-SUR-MAC-MINI` (P10) ; ailleurs, la latence est **indicative** (ADR-0129). Ces chiffres ne
   valident ni n'invalident la cible.
 - **La case multi-segments reste ouverte** : la copie à 8 segments est prête dans le volume, mais

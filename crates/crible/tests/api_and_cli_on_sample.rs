@@ -4,15 +4,15 @@
 // only, and the helpers of this file are fixtures or assertions.
 #![allow(clippy::expect_used, clippy::panic)]
 
-//! Local proof "API = CLI" on the Legifacile sample (ADR-0109, decision 3 (a)).
+//! Local proof "API = CLI" on the pilot sample (ADR-0109, decision 3 (a)).
 //!
 //! The test is `#[ignore]`d and named exactly
-//! `api_and_cli_return_the_same_results_on_the_legifacile_sample`: the name is
+//! `api_and_cli_return_the_same_results_on_the_pilot_sample`: the name is
 //! the contract the fifth `--skip` of the `rust-onnx` job filters, and the data
 //! derives from production (ADR-0032, ADR-0057, ADR-0062, ADR-0063, ADR-0085,
 //! ADR-0109).
 //!
-//! For every labelled question of `data/legifacile-sample/queries.jsonl` and for
+//! For every labelled question of `data/pilot-sample/queries.jsonl` and for
 //! the three modes `dense`, `lexical` and `hybrid` at `k = 10`, it compares the
 //! body of `POST /v1/indexes/{index}/search` with the JSON of `crible search`:
 //! same keys, same order, same payload, scores **bit for bit**, same `generation`
@@ -45,12 +45,12 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use crate::common::{
-    LEGIFACILE_STRUCTURES, SamplePaths, crible_ok, legifacile_sample_paths, path, read_json_lines,
+    PILOT_STRUCTURES, SamplePaths, crible_ok, path, pilot_sample_paths, read_json_lines,
     repository_root, text,
 };
 
 /// Name of the ignored test, the contract of the fifth `--skip` (ADR-0109).
-const TEST_NAME: &str = "api_and_cli_return_the_same_results_on_the_legifacile_sample";
+const TEST_NAME: &str = "api_and_cli_return_the_same_results_on_the_pilot_sample";
 
 /// Secret of the `read` key of the fixture.
 const READ_SECRET: &str = "sample-read";
@@ -131,7 +131,7 @@ query_cache_entries = 1024
 /// Creates and fills the six indexes of the sample through the CLI.
 fn build(fixture: &Fixture, sample: &SamplePaths) {
     let models = path(&sample.models);
-    for structure in LEGIFACILE_STRUCTURES {
+    for structure in PILOT_STRUCTURES {
         crible_ok(&[
             "index",
             "create",
@@ -253,9 +253,9 @@ fn compared(answer: &Value) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "needs data/legifacile-sample, data/models/mdenseon and ONNX Runtime (ADR-0109)"]
-async fn api_and_cli_return_the_same_results_on_the_legifacile_sample() {
-    let sample = legifacile_sample_paths(&repository_root(), TEST_NAME)
+#[ignore = "needs data/pilot-sample, data/models/mdenseon and ONNX Runtime (ADR-0109)"]
+async fn api_and_cli_return_the_same_results_on_the_pilot_sample() {
+    let sample = pilot_sample_paths(&repository_root(), TEST_NAME)
         .unwrap_or_else(|message| panic!("{message}"));
     let fixture = Fixture::new();
     build(&fixture, &sample);

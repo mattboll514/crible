@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Convert the Legifacile sample questions into the input of `crible eval`.
+"""Convert the pilot sample questions into the input of `crible eval`.
 
 ADR-0125, decision 3: the input of `crible eval` is a closed JSONL file, one
 query per line, `{"id", "query" | "vector", "filter"?, "expected"?}`. The sample
-file `data/legifacile-sample/queries.jsonl` carries another shape — `id`,
+file `data/pilot-sample/queries.jsonl` carries another shape — `id`,
 `question`, `corpus`, `structure`, `satisfiable` and an `expected` list of
 objects — so this harness converts it, and nothing else.
 
@@ -22,7 +22,7 @@ One output file per structure, because an index serves one structure (ADR-0003):
 Usage, from the repository root::
 
     (cd tools && uv run --no-sync python bench/convert_queries.py \\
-        --queries ../data/legifacile-sample/queries.jsonl \\
+        --queries ../data/pilot-sample/queries.jsonl \\
         --out ../data/eval-queries)
 
 Neither stdout nor the files carry more than identifiers, counts and paths: the
@@ -138,7 +138,7 @@ def main() -> int:
     parser.add_argument(
         "--queries",
         type=Path,
-        default=ROOT / "data" / "legifacile-sample" / "queries.jsonl",
+        default=ROOT / "data" / "pilot-sample" / "queries.jsonl",
         help="sample questions, one JSON object per line",
     )
     parser.add_argument(

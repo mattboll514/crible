@@ -8,13 +8,13 @@
 
 ## Contexte
 
-La campagne `IMPORTER-BASE-COMPLETE` (P10) a importé les six index de Legifacile dans une instance Crible : 6 660 239 documents et 9 600 105 passages, égaux à pgvector (`docs/mesures/import-legifacile-2026-11-06.md:35-36`). Elle a laissé deux constats mesurés que rien de la conception ne tranche : le temps de reconstruction lexicale dépasse la cible de 60 s sur trois index, et l'attache complète d'un grand index laisse très peu de marge mémoire. Le propriétaire a décidé, le 2026-11-08, de les accepter comme limites de la v1. Les deux lignes du suivi qui portent cette décision sont `docs/suivi.md:789` (reconstruction lexicale) et `docs/suivi.md:790` (marge mémoire).
+La campagne `IMPORTER-BASE-COMPLETE` (P10) a importé les six index du projet pilote dans une instance Crible : 6 660 239 documents et 9 600 105 passages, égaux à pgvector (`docs/mesures/import-pilote-2026-11-06.md:35-36`). Elle a laissé deux constats mesurés que rien de la conception ne tranche : le temps de reconstruction lexicale dépasse la cible de 60 s sur trois index, et l'attache complète d'un grand index laisse très peu de marge mémoire. Le propriétaire a décidé, le 2026-11-08, de les accepter comme limites de la v1. Les deux lignes du suivi qui portent cette décision sont `docs/suivi.md:789` (reconstruction lexicale) et `docs/suivi.md:790` (marge mémoire).
 
 ### Fait 1 — la reconstruction lexicale dépasse 60 s sur trois index
 
-La cible de 60 s vient d'ADR-0047 : c'est un **budget de démarrage** écrit à l'échelle de Legifacile, et non une cible de reconstruction lexicale (`docs/adr/0047-phase-de-mes-13-et-ordre-des-remedes-au-temps-de-demarrage.md:25`). ADR-0047 le rappelle une seconde fois en classant les remèdes (`:44`), et sa conséquence « À surveiller » en fait un budget de service : « tout index dont le redémarrage dépasserait 60 s » (`:66`). ADR-0139 précise que ce budget se lit **par index**, jamais pour l'instance entière (`docs/adr/0139-protocole-de-la-campagne-d-import-a-l-echelle-reelle.md:27`).
+La cible de 60 s vient d'ADR-0047 : c'est un **budget de démarrage** écrit à l'échelle du projet pilote, et non une cible de reconstruction lexicale (`docs/adr/0047-phase-de-mes-13-et-ordre-des-remedes-au-temps-de-demarrage.md:25`). ADR-0047 le rappelle une seconde fois en classant les remèdes (`:44`), et sa conséquence « À surveiller » en fait un budget de service : « tout index dont le redémarrage dépasserait 60 s » (`:66`). ADR-0139 précise que ce budget se lit **par index**, jamais pour l'instance entière (`docs/adr/0139-protocole-de-la-campagne-d-import-a-l-echelle-reelle.md:27`).
 
-La passe B a mesuré `crible rebuild-lexical` sur les six index, dans un conteneur d'une VM de 11,67 Gio (`docs/mesures/import-legifacile-2026-11-06.md:357-365`) :
+La passe B a mesuré `crible rebuild-lexical` sur les six index, dans un conteneur d'une VM de 11,67 Gio (`docs/mesures/import-pilote-2026-11-06.md:357-365`) :
 
 | Index | Passages | Jetons analysés | Durée | Cible de 60 s |
 |---|---:|---:|---:|---|
@@ -25,7 +25,7 @@ La passe B a mesuré `crible rebuild-lexical` sur les six index, dans un contene
 | `articles` | 2 476 715 | 310 806 138 | 127 s | dépassée (×2,12) |
 | `decisions` | 3 589 776 | 494 570 237 | 185 s | dépassée (×3,08) |
 
-La somme, 402 s pour 1,02 milliard de jetons, n'est pas comparable à 60 s, puisque le budget est par index (`docs/mesures/import-legifacile-2026-11-06.md:372-373`). Le rapport conclut que trois index dépassent la cible, sans rien coder, et rappelle que `WRITER_THREADS` reste à 1 (`:374-377`).
+La somme, 402 s pour 1,02 milliard de jetons, n'est pas comparable à 60 s, puisque le budget est par index (`docs/mesures/import-pilote-2026-11-06.md:372-373`). Le rapport conclut que trois index dépassent la cible, sans rien coder, et rappelle que `WRITER_THREADS` reste à 1 (`:374-377`).
 
 Cette reconstruction ne se produit pas à chaque requête ni à chaque attache : elle survient à la **reprise** lexicale, à l'ouverture en écriture (ADR-0087, décision 1, `docs/adr/0087-reprise-lexicale-et-ouverture-en-lecture-seule.md:34`), pendant la **compaction**, et sur la commande explicite `crible rebuild-lexical`. C'est donc un coût de démarrage ou de maintenance, jamais un coût de service.
 
@@ -33,9 +33,9 @@ Le levier de correction est connu et déjà écrit : paralléliser l'écrivain l
 
 ### Fait 2 — l'attache complète d'un grand index laisse 0,58 Gio de marge
 
-L'attache de `decisions`, avec les cinq autres index ouverts, culmine à **10,99 Gio de mémoire anonyme** et 11,09 GiB de `memory.current`, soit **0,58 Gio de marge** sous les 11,67 Gio de la VM (`docs/mesures/import-legifacile-2026-11-06.md:40` et `:469-471`). Le propriétaire avait réglé cette VM à **12 Gio**, et ADR-0139, décision 3, la retient comme RAM de référence de la campagne (`docs/adr/0139-protocole-de-la-campagne-d-import-a-l-echelle-reelle.md:65` et `:69`).
+L'attache de `decisions`, avec les cinq autres index ouverts, culmine à **10,99 Gio de mémoire anonyme** et 11,09 GiB de `memory.current`, soit **0,58 Gio de marge** sous les 11,67 Gio de la VM (`docs/mesures/import-pilote-2026-11-06.md:40` et `:469-471`). Le propriétaire avait réglé cette VM à **12 Gio**, et ADR-0139, décision 3, la retient comme RAM de référence de la campagne (`docs/adr/0139-protocole-de-la-campagne-d-import-a-l-echelle-reelle.md:65` et `:69`).
 
-`@mesureur` propose de porter la VM à **16 Gio** (`docs/mesures/import-legifacile-2026-11-06.md:469-471` et `:519-520`). Ce chiffre n'a pas été mesuré en 16 Gio, et il remplacerait ADR-0139, décision 3. Un autre levier existe, plus profond : retirer les textes de `CommitDelta.created`, axe (ii) du diagnostic de `CORRIGER-MEMOIRE-APRES-COMMIT`, pour environ **5 Go** sur `decisions` (`docs/suivi.md:790`). `@architecte` a jugé cet axe (ii) **NON-COUVERT** par ADR-0066, donc soumis à un ADR propre (`docs/suivi.md:1370`) ; seul l'axe (i) a été corrigé, et il a fait passer le pic d'`articles` de 8,24 à 6,54 Go (`docs/suivi.md:152`).
+`@mesureur` propose de porter la VM à **16 Gio** (`docs/mesures/import-pilote-2026-11-06.md:469-471` et `:519-520`). Ce chiffre n'a pas été mesuré en 16 Gio, et il remplacerait ADR-0139, décision 3. Un autre levier existe, plus profond : retirer les textes de `CommitDelta.created`, axe (ii) du diagnostic de `CORRIGER-MEMOIRE-APRES-COMMIT`, pour environ **5 Go** sur `decisions` (`docs/suivi.md:790`). `@architecte` a jugé cet axe (ii) **NON-COUVERT** par ADR-0066, donc soumis à un ADR propre (`docs/suivi.md:1370`) ; seul l'axe (i) a été corrigé, et il a fait passer le pic d'`articles` de 8,24 à 6,54 Go (`docs/suivi.md:152`).
 
 ### Fait 3 — la machine de service est plus petite que celle des mesures
 
@@ -86,7 +86,7 @@ Ce qui n'est **pas** décidé ici : aucun seuil chiffré ne sépare un « grand 
 |---|---|
 | Relever la cible de 60 s pour le cas de la reprise | Le budget d'ADR-0047 est un budget de service, écrit pour un redémarrage. Le relever effacerait le signal au lieu de le documenter, et ferait passer une limite mesurée pour une cible atteinte. La limite est écrite, la cible reste. |
 | Corriger tout de suite, en v1, en parallélisant l'écrivain lexical | Revient sur la constante notée par ADR-0087 (`:28`), demande du code, un budget mémoire, un nombre de segments et une mesure ; MES-06 n'a pas montré ce budget structurant (`docs/suivi.md:103`). C'est un travail de v2, pas un correctif de fin de v1. |
-| Remplacer ADR-0139 par une VM de 16 Gio | Le chiffre n'est pas mesuré en 16 Gio (`docs/mesures/import-legifacile-2026-11-06.md:519-520`) ; il change le réglage d'une machine de service ; et il traite un pic d'attache unique, alors que la règle d'exploitation le supprime à la source. |
+| Remplacer ADR-0139 par une VM de 16 Gio | Le chiffre n'est pas mesuré en 16 Gio (`docs/mesures/import-pilote-2026-11-06.md:519-520`) ; il change le réglage d'une machine de service ; et il traite un pic d'attache unique, alors que la règle d'exploitation le supprime à la source. |
 | Retirer les textes de `CommitDelta.created` en v1 | `@architecte` juge l'axe (ii) NON-COUVERT par ADR-0066 (`docs/suivi.md:1370`) : il touche la construction du delta de commit, donc un ADR propre et une mesure. Le gain d'environ 5 Go est prédit, pas mesuré. |
 | Ne pas écrire de règle et laisser l'exploitant décider au cas par cas | Les deux machines n'ont pas la même marge (11,67 Gio contre 9,703 GiB), et un `replace_all` complet est justement le geste qui ne se rejoue pas sans conséquence. Une règle écrite vaut mieux qu'un arbitrage de session, qui serait perdu. |
 | Faire les `replace_all` complets sur le Mac mini avec un plafond `--memory` bas | Un plafond ne réduit pas le besoin de 10,99 Gio ; il transforme un dépassement mesuré en échec du conteneur, au milieu d'une attache. Le transfert par instantané est le chemin prévu par ADR-0064 et ADR-0065. |
@@ -103,7 +103,7 @@ Cet ADR est accepté par le propriétaire le 2026-11-08. L'application de ses d�
 ## Références
 
 - `docs/suivi.md:789` et `:790` : les deux lignes datées du 2026-11-06 qui portent la décision du propriétaire ; `:787` (mémoire anonyme après attache), `:103` (MES-06), `:1370` (verdict d'`@architecte` sur l'axe (ii)).
-- `docs/mesures/import-legifacile-2026-11-06.md` : `:35-36` (comptes), `:40` (pic d'attache), `:357-377` (reconstruction lexicale), `:465-471` et `:519-520` (points ouverts et proposition de 16 Gio).
+- `docs/mesures/import-pilote-2026-11-06.md` : `:35-36` (comptes), `:40` (pic d'attache), `:357-377` (reconstruction lexicale), `:465-471` et `:519-520` (points ouverts et proposition de 16 Gio).
 - `docs/mesures/mac-mini-2026-11-07.md:17`, `:252` et `:338-349` (VM de 9,703 GiB, swap de 2,275 GiB, points à signaler).
 - `docs/phases/P10-validation-a-l-echelle-reelle.md:197-205` (fiche `BILAN-V1`, livrable `docs/jalons/J10-bilan.md`).
 - `docs/07-stack-et-deploiement.md:145-148` (contraintes propres au Mac, lieu proposé pour la règle d'exploitation).

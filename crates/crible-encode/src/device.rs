@@ -238,7 +238,7 @@ fn with_cuda(
 /// The plugin allocates from a CUDA memory pool (`cudaMallocAsync`) instead of
 /// its default arena, which doubles its chunks and never gives memory back: the
 /// arena of 1.2.0 grew from 4.3 to 19.7 GiB on a shared GPU (ticket 08 of
-/// CSA-AI). After each run, the pool gives back to the driver what it holds
+/// the client project). After each run, the pool gives back to the driver what it holds
 /// above `kept_mib`. The plugin reads its arena options under the `arena.`
 /// prefix; the `arena_extend_strategy` key that 1.2.0 passed was not one of
 /// them, and was ignored.

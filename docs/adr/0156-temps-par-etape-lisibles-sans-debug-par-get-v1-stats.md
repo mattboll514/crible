@@ -3,7 +3,7 @@
 - **Statut** : Accepté (décidé par le propriétaire le 2026-11-15, sa réponse : « ADR-0156 accepté, tu peux continuer T17 »)
 - **Date** : 2026-11-12 (proposition) ; acceptation le 2026-11-15
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, tâche `T17-TEMPS-PAR-ETAPE-SANS-DEBUG` (v1.1), sur le verdict de `@architecte` du 2026-11-12 et le point 2 du ticket 17 de Legifacile
+- **Proposé par** : agent `@greffier`, tâche `T17-TEMPS-PAR-ETAPE-SANS-DEBUG` (v1.1), sur le verdict de `@architecte` du 2026-11-12 et le point 2 du ticket 17 du projet pilote
 - **Remplace** : — (remplace en partie ADR-0124, **décision 3 seulement** : le filtre `mode` s'ajoute à `index` et `operation`. Les autres décisions d'ADR-0124 ne changent pas.)
 - **Décision** : accepté par le propriétaire le 2026-11-15, sa réponse : « ADR-0156 accepté, tu peux continuer T17 », **dans sa version complétée de la campagne du 2026-11-15** (`docs/mesures/latence-hybride-servie-2026-11-15.md`) ; le tableau d'application de la décision 7 est appliqué aux documents de conception le 2026-11-15, la note de version restant à `PUBLIER-V1.1.0` et l'OpenAPI et l'exemple de `docs/05` restant à la tâche.
 
@@ -11,9 +11,9 @@
 
 ### Le besoin, et pourquoi `debug` ne le couvre pas
 
-Le point 2 du ticket 17 de Legifacile (`../legifacile/tickets-crible/17-latence-hybride-et-temps-par-etape.md`) demande un temps par étape lisible **sans `debug`** en production. Il accepte deux formes : un membre de corps qui ne rend que `timings_ms`, ou « une métrique équivalente dans `GET /v1/stats`, agrégée par index, sans contenu ». Tous les numéros d'ADR du présent document sont des numéros **de Crible** ; le seul document de Legifacile cité est son ticket 17.
+Le point 2 du ticket 17 du projet pilote (`../pilote/tickets-crible/17-latence-hybride-et-temps-par-etape.md`) demande un temps par étape lisible **sans `debug`** en production. Il accepte deux formes : un membre de corps qui ne rend que `timings_ms`, ou « une métrique équivalente dans `GET /v1/stats`, agrégée par index, sans contenu ». Tous les numéros d'ADR du présent document sont des numéros **de Crible** ; le seul document du projet pilote cité est son ticket 17.
 
-Legifacile refuse `debug: true` comme mesure permanente, et sa raison est écrite : `debug` ajoute `plan` et `per_result`, et le journal de debug, s'il était activé, écrirait le texte des questions (ADR-0122, décision 2). Or INV-01 de Legifacile interdit qu'un texte de question entre dans un journal persistant de ce projet, et le journal de Crible n'est pas sous son contrôle.
+Le projet pilote refuse `debug: true` comme mesure permanente, et sa raison est écrite : `debug` ajoute `plan` et `per_result`, et le journal de debug, s'il était activé, écrirait le texte des questions (ADR-0122, décision 2). Or INV-01 du projet pilote interdit qu'un texte de question entre dans un journal persistant de ce projet, et le journal de Crible n'est pas sous son contrôle.
 
 ### Ce que la conception fournit déjà
 
@@ -154,7 +154,7 @@ Aucun de ces documents n'est modifié avant l'acceptation. La spécification Ope
 
 ## Références
 
-- Ticket 17 de Legifacile, point 2 et point 3 : `../legifacile/tickets-crible/17-latence-hybride-et-temps-par-etape.md`.
+- Ticket 17 du projet pilote, point 2 et point 3 : `../pilote/tickets-crible/17-latence-hybride-et-temps-par-etape.md`.
 - Campagne de mesure du 2026-11-15 : `docs/mesures/latence-hybride-servie-2026-11-15.md`, section « Contre-lecture par `GET /v1/stats` » (`:166-190`) et section « Lecture » (`:192-211`), agrégats dans `docs/mesures/latence-hybride-servie-2026-11-15.json`.
 - ADR-0117 (analytics : schéma, histogrammes, percentile, formes de filtre), décisions 1, 2, 4 et 5.
 - ADR-0124 (route `GET /v1/stats`), décisions 1, 2, 3, 4, 10 et 13, et sa note du 2026-11-01 sur `top_filter_shapes`.

@@ -2149,7 +2149,7 @@ fn markdown(report: &Value, preconditions: Option<&Preconditions>) -> String {
              requêtes du jeu ; son `exact_threshold` et son N sont des préconditions lues au \
              début de la campagne (ADR-0131, décisions 7 et 9).\n\
              - Le mode API vise la route simple `POST /v1/indexes/{index}/search` : le top-k \
-             servi par la route multi-index `POST /v1/search`, celui de Legifacile, n'est pas \
+             servi par la route multi-index `POST /v1/search`, celui du projet pilote, n'est pas \
              enregistré ici (ADR-0110, décision 1 ; ADR-0131, décision 1 ; ADR-0155, \
              décision 4).\n\
              - Les requêtes partent l'une après l'autre, sur la génération épinglée au début de \
@@ -2414,9 +2414,9 @@ mod tests {
     }
 }
 
-/// The reference game of Legifacile (`CONSTITUER-JEU-DE-REFERENCE`, P10).
+/// The reference game of the pilot project (`CONSTITUER-JEU-DE-REFERENCE`, P10).
 ///
-/// The six `<index>.jsonl` files of `docs/legifacile/reference/` are read by
+/// The six `<index>.jsonl` files of `docs/pilote/reference/` are read by
 /// [`read_queries`], the parser of `crible eval` itself (ADR-0125, decision 3),
 /// so the game is accepted by the command that will run it. Every `filter` is
 /// then parsed and validated against the schema of its index by
@@ -2436,7 +2436,7 @@ mod reference_game {
     use super::Query;
     use super::read_queries;
 
-    /// The six indexes of `docs/legifacile/configs/`.
+    /// The six indexes of `docs/pilote/configs/`.
     const INDEXES: [&str; 6] = ["articles", "jorf", "decisions", "titres", "sarde", "dole"];
 
     /// The eight perimeters of the MCP (`serveur_mcp/perimetres.py`).
@@ -2475,7 +2475,7 @@ mod reference_game {
     /// One game, read by the parser of the command.
     fn game(name: &str) -> Vec<Query> {
         let path = docs()
-            .join("legifacile/reference")
+            .join("pilote/reference")
             .join(format!("{name}.jsonl"));
         read_queries(&path).unwrap_or_else(|error| {
             panic!(
@@ -2487,9 +2487,7 @@ mod reference_game {
 
     /// The configuration of one index, read as `crible-store` reads it.
     fn config(name: &str) -> IndexConfig {
-        let path = docs()
-            .join("legifacile/configs")
-            .join(format!("{name}.json"));
+        let path = docs().join("pilote/configs").join(format!("{name}.json"));
         let raw = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("{} must be readable: {error}", path.display()));
         IndexConfig::from_json_str(&raw).unwrap_or_else(|error| {
@@ -2552,7 +2550,7 @@ mod reference_game {
             }
         }
 
-        let path = docs().join("legifacile/reference/mcp.jsonl");
+        let path = docs().join("pilote/reference/mcp.jsonl");
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("{} must be readable: {error}", path.display()));
         let mut seen: BTreeSet<String> = BTreeSet::new();

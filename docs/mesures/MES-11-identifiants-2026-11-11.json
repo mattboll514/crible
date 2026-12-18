@@ -12,7 +12,7 @@
  },
  "data": {
   "root": "data/t14-mes11/data",
-  "batches": "data/legifacile-full",
+  "batches": "data/pilot-full",
   "model": "data/models/mdenseon"
  },
  "indexes": {
@@ -1006,7 +1006,7 @@
  },
  "protocol": {
   "search_convention": "crible search --k 1000, flat (passage) and --group-by document; absent = null with present_in_top 1000",
-  "eval": "crible eval --modes lexical,hybrid --k 10, report format 2, repeat 3, game of docs/legifacile/reference unchanged",
+  "eval": "crible eval --modes lexical,hybrid --k 10, report format 2, repeat 3, game of docs/pilote/reference unchanged",
   "bootstrap": "ADR-0092 decision 6: 10000 resamples, seed 20261111, difference v1 - none, percentile 95%",
   "identifier_setting": "no CLI writes lexical.identifiers; the six index.json of the measure copy were edited by hand to the to_value form (key added inside lexical), then rebuilt"
  }

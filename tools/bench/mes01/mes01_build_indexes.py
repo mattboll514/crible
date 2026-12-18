@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Build the measurement indexes of MES-01 and MES-12.
 
-Copies the provisional configuration of each structure of the Legifacile sample,
+Copies the provisional configuration of each structure of the pilot sample,
 forces ``search.exact_threshold`` to ``0`` (ADR-0076, decision 4: BINARY is kept
 for every non-empty pool), and builds a fresh index under ``data/mes01/indexes``
 from the sample batches. The sample batches and the sample indexes are never
@@ -28,7 +28,7 @@ STRUCTURES = ("articles", "decisions", "dole", "jorf", "sarde", "titres")
 
 def patched_config(structure: str, rescore: int) -> dict:
     """Returns the sample configuration with the measurement settings."""
-    source = ROOT / "data/legifacile-sample/configs" / f"{structure}.json"
+    source = ROOT / "data/pilot-sample/configs" / f"{structure}.json"
     config = json.loads(source.read_text(encoding="utf-8"))
     config["search"]["scan"] = "binary"
     config["search"]["rescore_candidates"] = rescore
@@ -85,8 +85,8 @@ def main() -> None:
                 structure,
                 str(
                     ROOT
-                    / "data/legifacile-sample/batches"
-                    / f"legifacile-sample-{structure}-v1"
+                    / "data/pilot-sample/batches"
+                    / f"pilot-sample-{structure}-v1"
                 ),
             ]
         )

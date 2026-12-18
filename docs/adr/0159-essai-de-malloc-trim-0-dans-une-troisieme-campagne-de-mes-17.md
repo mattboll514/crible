@@ -3,15 +3,15 @@
 - **Statut** : Accepté (décidé par le propriétaire le 2026-11-22, sa réponse : « ADR-0159 accepté », tel que proposé)
 - **Date** : 2026-11-22 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, sur la demande du propriétaire du 2026-11-22, tâche `T05-ESSAI-MALLOC-TRIM` (v1.1), suite du ticket 05 de Legifacile
+- **Proposé par** : agent `@greffier`, sur la demande du propriétaire du 2026-11-22, tâche `T05-ESSAI-MALLOC-TRIM` (v1.1), suite du ticket 05 du projet pilote
 - **Remplace** : — (lève, **pour cette campagne seule**, l'exclusion de `malloc_trim` par `gdb -p` posée par ADR-0157, décision 6 ; le corps d'ADR-0157 n'est pas modifié)
 
 ## Contexte
 
 ### Le ticket, et les deux campagnes déjà faites
 
-Le ticket 05 de Legifacile, en lecture seule
-(`/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md`), constate que la
+Le ticket 05 du projet pilote, en lecture seule
+(`/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md`), constate que la
 mémoire du conteneur ne redescend ni après une campagne d'attache ni après la suppression des index
 jetables. Ses numéros d'ADR et de mesure recouvrent ceux de Crible et ne désignent pas les mêmes
 documents.
@@ -100,7 +100,7 @@ gdb -p <pid> -batch -ex 'call (int) malloc_trim(0)'
 
 Le conteneur annexe partage l'espace de PID du conteneur mesuré (`--pid=container:<nom>`) et reçoit
 `--cap-add SYS_PTRACE`. `ptrace` n'est autorisé **que** sur ce conteneur de mesure jetable, jamais
-sur `legifacile-dev-crible-1`, jamais sur la production (ADR-0032). La campagne tourne sur la machine
+sur `pilot-dev-crible-1`, jamais sur la production (ADR-0032). La campagne tourne sur la machine
 de développement seulement, avec la VM et le jeu de la première campagne.
 
 L'exclusion d'ADR-0157, décision 6, sur `malloc_trim` par `gdb -p` et sur `ptrace` est **levée pour
@@ -192,7 +192,7 @@ sur la latence.
 ### 6. Garde, arrêt de l'instance et appel au repos
 
 - **Disque** : au moins **15 Gio libres**, `df` relevé au début et à la fin (ADR-0157, `:226-228`).
-- **Exploitation** : l'instance `legifacile-dev-crible-1` est arrêtée pendant la campagne ; aucune
+- **Exploitation** : l'instance `pilot-dev-crible-1` est arrêtée pendant la campagne ; aucune
   autre charge Docker ne tourne ; aucun volume ni réseau autre que ceux de MES-17 n'est créé ou
   touché. La garde mémoire existante du harnais est conservée.
 - **Appel au repos seulement.** `gdb call` gèle le processus et prend les verrous d'arène : il
@@ -244,7 +244,7 @@ propriétaire.
   ultérieure ; un résultat nul renforce la piste « structure vivante », qui demande alors un autre
   moyen.
 - **Négatives / coûts** : deux parcours complets du protocole, avec l'instance de développement de
-  Legifacile arrêtée, soit environ le coût de deux parcours de la campagne précédente. Une image
+  Le projet pilote arrêtée, soit environ le coût de deux parcours de la campagne précédente. Une image
   annexe à construire, donc un téléchargement de base et de paquet. `gdb` dans un conteneur qui
   partage l'espace de PID et porte `SYS_PTRACE` est un geste d'exploitation lourd, borné à une
   machine de développement et à un conteneur jetable. Un `gdb call` peut bloquer le processus mesuré
@@ -272,8 +272,8 @@ propriétaire.
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md` (projet
-  Legifacile, lecture seule ; ses numéros d'ADR et de mesure ne sont pas ceux de Crible).
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md` (projet
+  Le projet pilote, lecture seule ; ses numéros d'ADR et de mesure ne sont pas ceux de Crible).
 - Mesure : `docs/mesures/MES-17-classes-de-memoire.md` — première campagne (conclusion `:135-162`,
   dont `:150` sur la nature de l'anonyme retenu) ; section « Campagne du 2026-11-22 » (`:173` et
   suivantes), recommandation 3 (`:546-549`) ; `docs/mesures/README.md:5` (section datée).

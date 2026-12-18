@@ -1,9 +1,9 @@
 # ADR-0167 — Compaction déclenchée par le serveur au seuil de morts
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : orchestrateur (Claude Code), tâche `COMPACTER-AU-SEUIL` de la version 1.2.1 (ticket 01 de CSA-AI)
+- **Proposé par** : orchestrateur (Claude Code), tâche `COMPACTER-AU-SEUIL` de la version 1.2.1 (ticket 01 du projet client)
 - **Remplace** : — (met en œuvre la ligne « Compaction » de `docs/02-architecture.md`, sans la changer)
 
 ## Contexte
@@ -13,7 +13,7 @@
 `crible-store::compact`, mais aucun code du serveur ne l'appelait : jusqu'à la 1.2.0, seule la route
 `POST /v1/indexes/{index}/compact` (et `crible compact`) compactait.
 
-CSA-AI a mesuré l'écart sur la 1.2.0 (ticket 01, banc `crible-repro`) : sur un index de 1 117 passages, trois renvois
+Le projet client a mesuré l'écart sur la 1.2.0 (ticket 01, banc `crible-repro`) : sur un index de 1 117 passages, trois renvois
 du même texte de 213 passages portent les morts à 639 (ratio 0,364) et les segments de 7 à 10, sans aucune compaction,
 même 60 s plus tard. Un client qui écrit par petits lots en ligne accumule des segments et des morts jusqu'à un appel
 explicite, avec la clé admin.
@@ -41,10 +41,10 @@ explicite, avec la clé admin.
 ## Conséquences
 
 - **Positives** : la conception est tenue. Un client qui écrit par petits lots n'a plus besoin de la clé admin pour
-  garder un index compact, et CSA-AI peut retirer son contournement (compaction lancée par son API).
+  garder un index compact, et le projet client peut retirer son contournement (compaction lancée par son API).
 - **Négatives / coûts** :
   - une compaction suspend l'écrivain de l'index pendant sa copie : les écritures suivantes attendent derrière elle.
-    Sur un grand index (Legifacile, 9,6 M passages), une écriture qui fait passer le seuil déclenche une longue
+    Sur un grand index (projet pilote, 9,6 M passages), une écriture qui fait passer le seuil déclenche une longue
     compaction, alors qu'elle ne se faisait jusqu'ici qu'à la main ;
   - un index qui passait au-dessus du seuil sans être compacté le sera au premier job réussi après la montée de
     version.
@@ -65,5 +65,5 @@ explicite, avec la clé admin.
 ## Références
 
 - `docs/02-architecture.md`, section « Mises à jour », ligne « Compaction » ; ADR-0017, ADR-0107, ADR-0108.
-- Ticket 01 de CSA-AI (`CSA-AI/tickets-crible/01-compaction-jamais-declenchee.md`).
+- Ticket 01 du projet client (`tickets-crible/01-compaction-jamais-declenchee.md`).
 - Tests : `crates/crible-server/tests/compaction_automatic.rs`.

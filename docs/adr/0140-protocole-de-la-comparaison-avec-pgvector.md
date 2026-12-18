@@ -12,13 +12,13 @@ La tâche `COMPARER-AVEC-PGVECTOR` (P10) est la mesure décisive de la v1 : elle
 
 ### Les faits
 
-- **La base complète est sur la machine de développement.** Six index, **6 660 239 documents** et **9 600 105 passages**, comptes **égaux à pgvector** (`docs/mesures/import-legifacile-2026-11-06.md:35-36`). Ils sont dans le volume Docker `crible-p10-data` de l'image `crible:p10` (`:87` ; `docs/suivi.md:785`).
-- **Six instantanés existent déjà.** Ils ont été pris hors ligne le 2026-11-06 dans `data/p10-exchange/snapshots/`, pour **23,73 GiB (25,48 Go)** au total, et sont complets (`import-legifacile-2026-11-06.md:19`, `:396`, `:411`, `:414` ; `docs/suivi.md:153`).
+- **La base complète est sur la machine de développement.** Six index, **6 660 239 documents** et **9 600 105 passages**, comptes **égaux à pgvector** (`docs/mesures/import-pilote-2026-11-06.md:35-36`). Ils sont dans le volume Docker `crible-p10-data` de l'image `crible:p10` (`:87` ; `docs/suivi.md:785`).
+- **Six instantanés existent déjà.** Ils ont été pris hors ligne le 2026-11-06 dans `data/p10-exchange/snapshots/`, pour **23,73 GiB (25,48 Go)** au total, et sont complets (`import-pilote-2026-11-06.md:19`, `:396`, `:411`, `:414` ; `docs/suivi.md:153`).
 - **pgvector est en production sur le Mac mini.** Il est interrogé en lecture seule par SSH (ADR-0032, point 2). MES-00 a mesuré la référence le 2026-10-20, hors de `$PROD_DAILY_WINDOW`, par SQL direct sur `api.recherche_semantique` (`docs/mesures/MES-00-reference-pgvector.md:21`, `:73-77`).
-- **Le jeu de référence compte 97 lignes.** Six fichiers `<index>.jsonl`, 97 requêtes, 97 `expected`, 35 filtres, et une ligne `mcp.jsonl` par `id` (`docs/legifacile/jeu-de-reference.md:12-20` ; ADR-0138 `:31`). Aucune ligne ne porte de `vector` : le jeu versionné est textuel (`jeu-de-reference.md:41-42`).
+- **Le jeu de référence compte 97 lignes.** Six fichiers `<index>.jsonl`, 97 requêtes, 97 `expected`, 35 filtres, et une ligne `mcp.jsonl` par `id` (`docs/pilote/jeu-de-reference.md:12-20` ; ADR-0138 `:31`). Aucune ligne ne porte de `vector` : le jeu versionné est textuel (`jeu-de-reference.md:41-42`).
 - **La mesure de rappel de référence porte sur 56 questions.** Le seuil de **0,482** se lit sur les **57 identifiants de base** (`Q01` à `Q58` sans `Q40`), dont `Q30` est non satisfiable et comptée à part ; la moyenne des 97 n'est pas comparable à 0,482 (`jeu-de-reference.md:245-251`). MES-00 donne 0,482 sur 56 questions (`MES-00-reference-pgvector.md:73-77`).
 - **Les cibles par corpus portent sur 31 et 12 questions.** `juri_texte_integral` ≥ 0,290 sur 31 questions et `textes_vigueur` ≥ 0,750 sur 12 questions ; les corpus de 2 à 4 questions ne sont pas contraints un par un (`docs/suivi.md:31`). La latence chaude vaut p95 ≤ 698 ms, contraignante seulement sur le Mac mini en conteneur (`docs/suivi.md:32`).
-- **`decisions` n'a pas de champ `corpus`.** Ses champs de document sont `section`, `juridiction`, `formation`, `nature`, `numero`, `annee` et `date_decision`, plus `partie` au passage (`docs/legifacile/configs/decisions.json`). `articles` porte `fonds`, `etat`, `annee`, `code`, `num`, `texte_cid`, `date_debut` et `date_fin` (`docs/legifacile/configs/articles.json`). pgvector, lui, partitionne `juri_sommaires` et `juri_texte_integral`, que le périmètre `jurisprudence` fusionne : c'est l'écart connu 3 du jeu (`jeu-de-reference.md:220-224`).
+- **`decisions` n'a pas de champ `corpus`.** Ses champs de document sont `section`, `juridiction`, `formation`, `nature`, `numero`, `annee` et `date_decision`, plus `partie` au passage (`docs/pilote/configs/decisions.json`). `articles` porte `fonds`, `etat`, `annee`, `code`, `num`, `texte_cid`, `date_debut` et `date_fin` (`docs/pilote/configs/articles.json`). pgvector, lui, partitionne `juri_sommaires` et `juri_texte_integral`, que le périmètre `jurisprudence` fusionne : c'est l'écart connu 3 du jeu (`jeu-de-reference.md:220-224`).
 - **Le banc de MES-14 ne mesure que le filtre.** Il appelle `Pool::evaluate` seul, sur des fixtures synthétiques qui suivent la distribution de `synth-small`, et ne mesure ni l'encodage ni le scan (`docs/mesures/MES-14-cout-filtres-intervalles.md:40-64`).
 - **Le jeu de latence de MES-00 est déjà local.** Les 1 000 titres sont dans `data/mes00/` (`queries.json`, `query-vectors.json`, `titres.csv`) ; le jeu de référence ne les reprend pas, pour ne pas fausser la moyenne de qualité (`jeu-de-reference.md:122-127`).
 
@@ -49,9 +49,9 @@ La tâche `COMPARER-AVEC-PGVECTOR` (P10) est la mesure décisive de la v1 : elle
 - **`$PROD_DAILY_WINDOW` n'est pas nommée par ADR-0032.** ADR-0032, point 2 (`:23-28`), exige seulement de mesurer hors des heures d'usage et jamais pendant la tâche quotidienne. La variable est nommée par MES-00 §1 (`:21`), qui l'a réellement employée. Le présent ADR cite donc MES-00 pour le nom et ADR-0032 pour la règle.
 - **« La même machine » est un écart, pas une erreur de citation.** La fiche `:144` l'exige ; ADR-0129, décisions 2 et 7 point 5, le contredisent pour la latence. C'est l'`ECART` relevé par `@architecte`, et la décision 1 ci-dessous le tranche.
 - **La restriction de l'hybride sur `vector` vient du format de ligne.** Le complément d'ADR-0125 (`:270-274`) l'explique pour un index `external`, mais la cause vaut pour tout index : une ligne porte exactement un de `query` ou `vector` (décision 2, `:57-67`), et l'hybride demande un texte pour le lexical et un vecteur pour le dense. Le jeu de référence est textuel (ADR-0138 `:31`), donc l'hybride se mesure en texte seulement.
-- **Les 25 Go sont ceux des six instantanés.** Le total mesuré est de 23,73 GiB, soit 25,48 Go (`import-legifacile-2026-11-06.md:411`, `:414`), et non 25 Go par index. La décision 2 s'appuie sur ce total.
+- **Les 25 Go sont ceux des six instantanés.** Le total mesuré est de 23,73 GiB, soit 25,48 Go (`import-pilote-2026-11-06.md:411`, `:414`), et non 25 Go par index. La décision 2 s'appuie sur ce total.
 - **« 31/12 » désigne deux populations, pas un ratio.** Les cibles par corpus portent sur 31 questions (`juri_texte_integral`) et 12 questions (`textes_vigueur`) (`docs/suivi.md:31`).
-- **Les noms de champs sont ceux des configurations.** Ils ont été relus dans `docs/legifacile/configs/decisions.json` et `articles.json` ; la décision 8 les emploie tels quels.
+- **Les noms de champs sont ceux des configurations.** Ils ont été relus dans `docs/pilote/configs/decisions.json` et `articles.json` ; la décision 8 les emploie tels quels.
 
 ## Décision
 
@@ -67,13 +67,13 @@ La tâche `COMPARER-AVEC-PGVECTOR` (P10) est la mesure décisive de la v1 : elle
 ### Décision 2 — Crible mesure en local, dans un conteneur neuf sur le volume existant, serveur arrêté
 
 - **Lieu.** `crible eval` tourne dans un **conteneur neuf** sur le volume `crible-p10-data`, avec le volume des modèles monté. Le serveur est arrêté pendant la campagne, même si `eval` est une lecture permise à côté d'un serveur (ADR-0125, décision 1 ; ADR-0116, décision 2a) : l'arrêt rend la mesure reproductible et évite toute charge tierce.
-- **Pas de restauration native.** Les six index sont déjà sur le volume. Restaurer un instantané coûterait 25,48 Go pour un jeu d'index identique, sans utilité pour une lecture (voir les corrections de citation ci-dessus ; `import-legifacile-2026-11-06.md:411`).
+- **Pas de restauration native.** Les six index sont déjà sur le volume. Restaurer un instantané coûterait 25,48 Go pour un jeu d'index identique, sans utilité pour une lecture (voir les corrections de citation ci-dessus ; `import-pilote-2026-11-06.md:411`).
 - **Pas de mode API.** Le mode API refuse `--exact-threshold` et `--rescore-candidates` (ADR-0131, décision 6, `:99-109`), donc il ne peut pas forcer BINARY : il est inapte à la fidélité au protocole de la décision 6 ci-dessous (ADR-0131, décision 9, `:135-145`).
 - **Ce qui n'est pas décidé ici.** Aucune écriture sous `/data`, aucune création d'index, aucun redémarrage de service.
 
 ### Décision 3 — Trois passes : dense avec le vecteur de pgvector, dense avec l'encodage de Crible, hybride en texte
 
-- **Passe primaire, dense.** Elle emploie le **vecteur de requête de pgvector**, le même des deux côtés : le vecteur est calculé par l'encodeur de Legifacile, en lecture seule, puis fourni à `crible eval` par la forme `vector` (ADR-0125, décision 2, `:57-67`). C'est la passe qui compare les **classements** sans mélanger la différence d'encodeur. Le format numérique est celui que pgvector emploie, `halfvec(768)` (`MES-00-reference-pgvector.md:44`).
+- **Passe primaire, dense.** Elle emploie le **vecteur de requête de pgvector**, le même des deux côtés : le vecteur est calculé par l'encodeur du projet pilote, en lecture seule, puis fourni à `crible eval` par la forme `vector` (ADR-0125, décision 2, `:57-67`). C'est la passe qui compare les **classements** sans mélanger la différence d'encodeur. Le format numérique est celui que pgvector emploie, `halfvec(768)` (`MES-00-reference-pgvector.md:44`).
 - **Passe secondaire, dense.** Elle emploie l'encodage de Crible sur le même texte. L'écart entre les deux passes mesure la part de l'encodeur dans le résultat ; il est rapporté, jamais corrigé.
 - **Passe hybride.** Elle est **textuelle seulement** : une ligne du jeu porte un texte pour la branche lexicale et ne peut pas porter en même temps un vecteur pour la branche dense (ADR-0125, complément `:270-274` ; ADR-0138 `:31`).
 - **Où vivent les fichiers.** Le jeu versionné reste textuel. Le fichier des 97 vecteurs de requête va sous `data/`, gitignoré, comme tout fichier d'entrée (ADR-0125, décision 16, `:226-236`).
@@ -83,7 +83,7 @@ La tâche `COMPARER-AVEC-PGVECTOR` (P10) est la mesure décisive de la v1 : elle
 - **Agrégation.** Les lignes sont agrégées par `id`, avec le corpus de la question de base lu dans `questions.yaml` ; pour les 24 lignes `MES00-*`, le corpus est celui de `data/mes00/queries.json`. **Aucun filtre n'est ajouté** pour reconstituer un corpus : les filtres sont ceux du jeu.
 - **Comparaisons contraignantes.** Deux seulement : le **global** sur les 56 questions satisfaisables, `Q30` à part (`jeu-de-reference.md:245-251`), et les **deux corpus contraints**, `juri_texte_integral` sur 31 questions et `textes_vigueur` sur 12 questions (`docs/suivi.md:31`). Chaque question où Crible perd un attendu trouvé par pgvector est listée et expliquée.
 - **Lectures non contraignantes.** Les autres périmètres sont rapportés pour lecture, avec leur `n`. Les corpus de 2 à 4 questions ne sont pas contraints un par un (`docs/suivi.md:31`).
-- **`jurisprudence` est marquée non comparable.** `decisions` n'a pas de champ `corpus` (`docs/legifacile/configs/decisions.json`), et pgvector fusionne deux classements sous `jurisprudence` : la comparaison par corpus n'a pas de forme côté Crible (`jeu-de-reference.md:220-224`).
+- **`jurisprudence` est marquée non comparable.** `decisions` n'a pas de champ `corpus` (`docs/pilote/configs/decisions.json`), et pgvector fusionne deux classements sous `jurisprudence` : la comparaison par corpus n'a pas de forme côté Crible (`jeu-de-reference.md:220-224`).
 - **Ce qui n'est pas décidé ici.** Aucune cible nouvelle, aucun seuil relevé ou abaissé.
 
 ### Décision 5 — Le dense porte J10, l'hybride est rapporté
@@ -107,16 +107,16 @@ La tâche `COMPARER-AVEC-PGVECTOR` (P10) est la mesure décisive de la v1 : elle
 
 ### Décision 8 — Rejeu de MES-14 sur l'index réel : `decisions` et `articles`, domaine plein et domaine réduit
 
-- **Index mesurés.** `decisions` (3 589 776 passages) et `articles` (2 476 715 passages). Ce sont les deux plus gros index ; ils portent des champs de date et d'année et des champs en bitmap (`docs/legifacile/configs/decisions.json`, `articles.json`).
+- **Index mesurés.** `decisions` (3 589 776 passages) et `articles` (2 476 715 passages). Ce sont les deux plus gros index ; ils portent des champs de date et d'année et des champs en bitmap (`docs/pilote/configs/decisions.json`, `articles.json`).
 - **Cas « domaine plein ».** Une clause d'intervalle qui couvre tout le domaine observé d'un champ de date ou d'année : `date_decision` ou `annee` pour `decisions` ; `date_debut`, `date_fin` ou `annee` pour `articles`.
-- **Cas « domaine réduit ».** La même clause, combinée à une clause en bitmap : `section` (le `fonds` du MCP, `docs/legifacile/index-legifacile.md:110`) ou `juridiction` pour `decisions` ; `etat`, `fonds` ou `code` pour `articles`.
+- **Cas « domaine réduit ».** La même clause, combinée à une clause en bitmap : `section` (le `fonds` du MCP, `docs/pilote/index-pilote.md:110`) ou `juridiction` pour `decisions` ; `etat`, `fonds` ou `code` pour `articles`.
 - **Outil.** `crible eval` sur un **jeu filtré généré** donne la p50 et la p95 de **bout en bout** ; le banc de MES-14 est rejoué en complément, pour le coût de `Pool::evaluate` seul (`MES-14-cout-filtres-intervalles.md:57-64`). Le jeu généré reste sous `data/`, une entrée par cas et par index.
 - **Comparaison.** Les chiffres sont comparés à **698 ms** à titre **indicatif** ici. La règle d'ouverture d'un ADR d'index de plage reste celle de la fiche : une p95 de bout en bout au-dessus de la cible, mesurée **sur le Mac mini** par `MESURER-SUR-MAC-MINI` (ADR-0046 `:43` ; fiche `:153`).
 - **Ce qui n'est pas décidé ici.** Aucun index de plage, aucune correction de performance, aucune modification du banc.
 
 ### Décision 9 — Points réservés : `dedup` renvoyé à `BRANCHER-MCP`, date figée, écart `partie_exclue`
 
-- **(a) `dedupliquer: "contenu"` n'est pas mesurable par ce jeu.** Le SQL du MCP déduplique sur l'empreinte du document, alors que `dedup: "content"` de Crible fusionne les passages de contenu identique ; aucune ligne du jeu ne porte cette option, et `crible eval` n'expose pas `dedup` (ADR-0125, décision 4, `:80-91` ; `jeu-de-reference.md:215-219`). La mesure est renvoyée à `BRANCHER-MCP`, côté projet Legifacile (ADR-0129, décision 8, `:164-184`). Le rapport de comparaison le dit, sans conclure.
+- **(a) `dedupliquer: "contenu"` n'est pas mesurable par ce jeu.** Le SQL du MCP déduplique sur l'empreinte du document, alors que `dedup: "content"` de Crible fusionne les passages de contenu identique ; aucune ligne du jeu ne porte cette option, et `crible eval` n'expose pas `dedup` (ADR-0125, décision 4, `:80-91` ; `jeu-de-reference.md:215-219`). La mesure est renvoyée à `BRANCHER-MCP`, côté projet pilote (ADR-0129, décision 8, `:164-184`). Le rapport de comparaison le dit, sans conclure.
 - **(b) La date est figée au 2026-11-03.** pgvector et Crible sont rejoués avec cette date, et le rapport la nomme (`jeu-de-reference.md:112-120`).
 - **(c) L'écart `partie_exclue` est documenté.** L'écart 1 du jeu (`jeu-de-reference.md:206-214`) est écrit dans le rapport, avec ses deux requêtes `Q13-PARTIE-EXCLUE-DEFAUT` et `Q31-PARTIE-EXCLUE-DEFAUT`. Elles sont hors des 56 questions satisfaisables et ne pèsent donc pas sur le seuil.
 
@@ -147,7 +147,7 @@ Ce complément répond aux deux points de la relecture du tour 1 de la tâche `C
 
 ### Décision 8 : le banc de MES-14 n'est pas rejoué sur l'index réel
 
-La décision 8 demande le banc « rejoué en complément » (`:113`) et interdit en même temps « aucune modification du banc » (`:115`). Ces deux clauses ne peuvent pas tenir ensemble sur l'index réel. Les onze cas du banc (`crates/crible-search/benches/pool_filter.rs:461-539`) nomment des champs des fixtures synthétiques — `categorie`, `partie`, `annee`, `date_publication` et `score` —, et le banc ne tourne que sur `synth-small`, `fixture-1m` et `fixture-8m58` (`tools/bench/mes14/run.sh:17-19`). Trois de ces champs, `categorie`, `date_publication` et `score`, n'existent dans aucun des six index réels (`docs/legifacile/configs/`) : le banc ne peut pas y tourner sans être modifié, ce que la décision 8 interdit.
+La décision 8 demande le banc « rejoué en complément » (`:113`) et interdit en même temps « aucune modification du banc » (`:115`). Ces deux clauses ne peuvent pas tenir ensemble sur l'index réel. Les onze cas du banc (`crates/crible-search/benches/pool_filter.rs:461-539`) nomment des champs des fixtures synthétiques — `categorie`, `partie`, `annee`, `date_publication` et `score` —, et le banc ne tourne que sur `synth-small`, `fixture-1m` et `fixture-8m58` (`tools/bench/mes14/run.sh:17-19`). Trois de ces champs, `categorie`, `date_publication` et `score`, n'existent dans aucun des six index réels (`docs/pilote/configs/`) : le banc ne peut pas y tourner sans être modifié, ce que la décision 8 interdit.
 
 La règle est donc la suivante.
 
@@ -204,7 +204,7 @@ La règle est donc la suivante.
 | Faire porter J10 par l'hybride | Le MCP ne fusionne pas ses deux outils, et l'hybride n'a pas d'équivalent direct (`jeu-de-reference.md:153-161`). Le dense est le mode confronté ; l'hybride est rapporté. |
 | Contraindre chaque corpus un par un | Les corpus de 2 à 4 questions ne sont pas contraints ; seuls `juri_texte_integral` (31 questions) et `textes_vigueur` (12 questions) le sont (`docs/suivi.md:31`). |
 | Comparer `jurisprudence` par corpus | `decisions` n'a pas de champ `corpus`, et pgvector fusionne `juri_sommaires` et `juri_texte_integral` ; la comparaison par corpus n'a pas de forme (`jeu-de-reference.md:220-224`). |
-| Restaurer un instantané pour mesurer | Les six index sont déjà sur `crible-p10-data` ; une restauration coûte 25,48 Go pour un jeu identique, sans utilité pour une lecture (`import-legifacile-2026-11-06.md:411`). |
+| Restaurer un instantané pour mesurer | Les six index sont déjà sur `crible-p10-data` ; une restauration coûte 25,48 Go pour un jeu identique, sans utilité pour une lecture (`import-pilote-2026-11-06.md:411`). |
 | Mesurer par le mode API de `crible eval` | Le mode API refuse `--exact-threshold` et `--rescore-candidates` (ADR-0131, décision 6) ; il ne peut pas forcer BINARY, donc il ne mesure pas la fidélité. |
 | Exiger un second jeu de 1 000 titres pour J10 | La latence est indicative ici, et le second jeu ne change pas le rappel. Les 1 000 titres restent disponibles sous `data/mes00/` si le propriétaire l'exige. |
 | Prendre la p95 locale comme déclencheur d'un ADR d'index de plage | ADR-0046 `:43` et la fiche `:153` réservent le déclencheur à la p95 de bout en bout mesurée sur le Mac mini par `MESURER-SUR-MAC-MINI`. |
@@ -216,12 +216,12 @@ La règle est donc la suivante.
 ## Références
 
 - `docs/phases/P10-validation-a-l-echelle-reelle.md`, section `### COMPARER-AVEC-PGVECTOR` (`:141-153`) et section `### MESURER-SUR-MAC-MINI` (`:155-175`).
-- `docs/mesures/import-legifacile-2026-11-06.md` : synthèse (`:35-44`), volume (`:87`), instantanés (`:396-414`).
+- `docs/mesures/import-pilote-2026-11-06.md` : synthèse (`:35-44`), volume (`:87`), instantanés (`:396-414`).
 - `docs/mesures/MES-00-reference-pgvector.md` : état de la base et fenêtre (`:21`, `:26-70`), qualité (`:73-77`), fidélité HNSW (`:111-155`), latence (`:177`), passe non refaite (`:521-527`).
 - `docs/mesures/MES-14-cout-filtres-intervalles.md` : fixtures et protocole (`:40-64`).
-- `docs/legifacile/jeu-de-reference.md` : format (`:12-42`), date figée (`:112-120`), modes (`:153-161`), écarts (`:206-224`), lecture (`:245-261`).
-- `docs/legifacile/configs/decisions.json` et `docs/legifacile/configs/articles.json` (champs réels).
-- `docs/legifacile/index-legifacile.md` (`section` = `fonds` du MCP, `:110`).
+- `docs/pilote/jeu-de-reference.md` : format (`:12-42`), date figée (`:112-120`), modes (`:153-161`), écarts (`:206-224`), lecture (`:245-261`).
+- `docs/pilote/configs/decisions.json` et `docs/pilote/configs/articles.json` (champs réels).
+- `docs/pilote/index-pilote.md` (`section` = `fonds` du MCP, `:110`).
 - `docs/suivi.md` : cibles (`:31-32`), import (`:153`), tâche (`:155`), volumes conservés (`:785`).
 - ADR-0032 (accès à la production), ADR-0046 (déclencheur de l'index de plage), ADR-0076 (fidélité du scan binaire), ADR-0078 (N = 5000), ADR-0116 (lecture à côté d'un serveur), ADR-0125 (commande `eval`, décisions 1, 2, 4, 6, 7, 9, 11 et 16), ADR-0129 (replanification, décisions 2, 7 et 8), ADR-0131 (mode API de `eval`, décisions 6 et 9), ADR-0138 (jeu de référence versionné), ADR-0139 (protocole d'import).
 - Verdicts de `@architecte` du 2026-11-06, recopiés dans le contexte de cet ADR.

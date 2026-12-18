@@ -41,7 +41,7 @@ Exemple : `{ "a": 1, "$or": [ { "b": 2 }, { "c": 3 } ] }` compte **3 clauses** e
 - **Négatives / coûts** :
   - la règle doit être documentée côté client, sinon un filtre refusé surprend ;
   - certaines formes très plates atteignent la limite de clauses sans atteindre celle de profondeur, et inversement.
-- **À surveiller** : si des filtres légitimes de Legifacile dépassent 64 clauses, rouvrir la limite avec un exemple réel à l'appui plutôt que de la relever sans mesure.
+- **À surveiller** : si des filtres légitimes du projet pilote dépassent 64 clauses, rouvrir la limite avec un exemple réel à l'appui plutôt que de la relever sans mesure.
 
 ## Alternatives écartées
 

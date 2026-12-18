@@ -7,7 +7,7 @@
 - **Machine** : Mac15,12 (Apple M3, 8 cœurs, 24 Go de RAM), macOS 15.7.7 (24G720), arm64 ; Rust 1.99.1 (`cargo 1.99.1 (5f94df478 2026-08-27)`)
 - **Verdict de l'agent** : `PRET-POUR-VALIDATION` — les deux conditions du matin sont levées (§ 6) ; il reste une étape de validation, à faire après la fusion dans `main` : constater le cache de modèle chaud (§ 6).
 
-Les trois points du jalon de la fiche P3 sont couverts sur cette machine : trois lots quotidiens puis une compaction donnent des résultats identiques (`synth-small` bit-identique, échantillon Legifacile à 1e-6), l'aller-retour export → import donne des résultats identiques sur les deux jeux, et un arrêt brutal à chacun des 12 points d'injection est suivi d'une reprise propre. Les cinq invariants nommés par le jalon (INV-03, INV-04, INV-08, INV-09, INV-14) sont verts, MES-07, MES-08 et MES-13 sont consignées sans cible dépassée, les 13 tâches de la phase sont `FAIT` et la démo se rejoue sans écart. Le run de CI distante `40351374130` est vert sur `9896b99`, `failpoints` compris (§ 2). **Rien n'a été validé par cet agent** ; seule reste l'étape de validation du cache de `main`, après la fusion (§ 6).
+Les trois points du jalon de la fiche P3 sont couverts sur cette machine : trois lots quotidiens puis une compaction donnent des résultats identiques (`synth-small` bit-identique, échantillon pilote à 1e-6), l'aller-retour export → import donne des résultats identiques sur les deux jeux, et un arrêt brutal à chacun des 12 points d'injection est suivi d'une reprise propre. Les cinq invariants nommés par le jalon (INV-03, INV-04, INV-08, INV-09, INV-14) sont verts, MES-07, MES-08 et MES-13 sont consignées sans cible dépassée, les 13 tâches de la phase sont `FAIT` et la démo se rejoue sans écart. Le run de CI distante `40351374130` est vert sur `9896b99`, `failpoints` compris (§ 2). **Rien n'a été validé par cet agent** ; seule reste l'étape de validation du cache de `main`, après la fusion (§ 6).
 
 ## 1. Tâches de la phase
 
@@ -19,9 +19,9 @@ Les trois points du jalon de la fiche P3 sont couverts sur cette machine : trois
 | DURCIR-ARTEFACT-MODELE-EN-CI | FAIT | `de5e2ed` | 4 essais, `Retry-After` ≤ 60 s, échéance globale de 600 s, workflow `model-cache.yml` seul écrivain du cache ; runs distants verts (CI `40183664440`, cache `40183664493`) |
 | PATCHER-METADONNEES | FAIT | `5534963` | `crible-store::patch` et `crible patch`, 17 + 4 tests, ADR-0060 |
 | COMPACTER-INDEX | FAIT | `7b49e7f` | `crible-store::compact` et `crible compact`, époque E+1, `batches` conservés, 11 tests `inv_14_*` et 2 `inv_02_*` |
-| VERIFIER-EQUIVALENCE-COMPACTION | FAIT | `690f82a` | `inv_09_…` sur `synth-small` (scores bit-identiques) et sur l'échantillon Legifacile (ADR-0062) |
+| VERIFIER-EQUIVALENCE-COMPACTION | FAIT | `690f82a` | `inv_09_…` sur `synth-small` (scores bit-identiques) et sur l'échantillon pilote (ADR-0062) |
 | EXPORTER-LOT | FAIT | `331c009` | `crible-store::export` et `crible export`, lot `replace_all` lu sur l'instantané, `inv_01_export_no_iid` |
-| VERIFIER-ALLER-RETOUR-EXPORT | FAIT | `c891bb3` | `inv_08_…` sur `synth-small` et sur l'échantillon Legifacile (ADR-0063) |
+| VERIFIER-ALLER-RETOUR-EXPORT | FAIT | `c891bb3` | `inv_08_…` sur `synth-small` et sur l'échantillon pilote (ADR-0063) |
 | CREER-ET-RESTAURER-INSTANTANE | FAIT | `cd51c02` | `crible snapshot` / `crible restore`, `snapshot.json` versionné, 25 tests (ADR-0064, ADR-0065) |
 | TESTER-REPRISE-APRES-PANNE | FAIT | `46c2dd1` | `inv_04_crash_recovery.rs`, 12 points d'injection, 13 tests sous `--features failpoints` |
 | REUTILISER-COMPRESSEUR-ZSTD | FAIT | `d5a8ea9` | `records::TextCompressor`, niveau inchangé, gain chiffré par MES-08 |
@@ -54,7 +54,7 @@ Run du workflow `CI`, déclenché par le `push` de `phase/P3-cycle-de-vie` au co
 | Job | Fenêtre (UTC) | Résultat |
 |---|---|---|
 | `Rust` | 15:38:56 → 15:48:05 | fmt et clippy verts ; `cargo test --locked` **502 passés / 0 échec / 22 ignorés** ; étapes d'ADR-0068 « Lint the failpoint build » et « Test the failpoint build » vertes, **266 passés / 0 échec / 1 ignoré** ; client Python contre le binaire, **1 passé** |
-| `Rust with ONNX Runtime` | 15:38:56 → 15:47:49 | **521 passés / 0 échec / 0 ignoré / 3 filtrés** ; les trois filtres sont les tests de l'échantillon Legifacile, exclus par leur nom (ADR-0057, ADR-0062, ADR-0063) |
+| `Rust with ONNX Runtime` | 15:38:56 → 15:47:49 | **521 passés / 0 échec / 0 ignoré / 3 filtrés** ; les trois filtres sont les tests de l'échantillon pilote, exclus par leur nom (ADR-0057, ADR-0062, ADR-0063) |
 | `Python` | 15:38:55 → 15:39:05 | **65 passés, 1 sauté** |
 | `Tools` | 15:38:55 → 15:41:25 | **264 passés, 10 sautés** |
 
@@ -62,9 +62,9 @@ Les totaux distants concordent avec les totaux locaux de la table ci-dessus (502
 
 Précisions :
 
-- **22 ignorés** : les 20 d'avant P3 plus les deux tests de l'échantillon Legifacile ajoutés par ADR-0062 (`inv_09_…`) et ADR-0063 (`inv_08_…`), tous deux exclus de la CI par leur nom et rejoués ici (§ 2, dernière ligne). Sous `failpoints`, l'unique ignoré est `crash_child_entry`, le processus enfant des tests de panne, marqué `#[ignore]` par construction — **aucun test d'invariant n'est sauté**.
+- **22 ignorés** : les 20 d'avant P3 plus les deux tests de l'échantillon pilote ajoutés par ADR-0062 (`inv_09_…`) et ADR-0063 (`inv_08_…`), tous deux exclus de la CI par leur nom et rejoués ici (§ 2, dernière ligne). Sous `failpoints`, l'unique ignoré est `crash_child_entry`, le processus enfant des tests de panne, marqué `#[ignore]` par construction — **aucun test d'invariant n'est sauté**.
 - **Le défaut connu de P3 est fermé** : `attacher_lot::no_sqlite_write_follows_the_commit_point`, rouge sous `failpoints` depuis avant `COMPACTER-INDEX`, passe (point 1 de NETTOYER-P3). Aucun rouge ne subsiste sous `failpoints`.
-- **Les trois tests locaux de l'échantillon Legifacile tournent** : `inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import`, `inv_09_legifacile_sample_queries_return_the_same_results_after_compaction` et `inv_12_the_legifacile_sample_passes_the_acceptance_check` sont passés en `--release` avec `ORT_DYLIB_PATH` et les données locales. Leurs durées (1 283,17 s, 578,90 s et 232,83 s de binaire) sont relevées, pas bornées (ADR-0062).
+- **Les trois tests locaux de l'échantillon pilote tournent** : `inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import`, `inv_09_pilot_sample_queries_return_the_same_results_after_compaction` et `inv_12_the_pilot_sample_passes_the_acceptance_check` sont passés en `--release` avec `ORT_DYLIB_PATH` et les données locales. Leurs durées (1 283,17 s, 578,90 s et 232,83 s de binaire) sont relevées, pas bornées (ADR-0062).
 - **Aucun `uv sync` n'a été lancé** : `uv run --no-sync` partout dans `tools/`, pour ne pas retirer le groupe `export` ni la bibliothèque ONNX Runtime locale.
 - **Run de CI distante vert** : le run `40351374130` porte sur `9896b99`, deux commits après `b66fddf`, dont les seules différences sont documentaires (statuts d'ADR-0068 et d'ADR-0063, `docs/adr/README.md`, `docs/suivi.md`). Les chiffres de la sous-section « CI distante » sont ceux des journaux du run ; les chiffres de la table sont locaux.
 - Le total de 502 tests et celui de 266 tests sous `failpoints` concordent avec le suivi de NETTOYER-P3 (502 et 266) et avec le run distant ; l'orchestrateur avait relevé 524 tests avec ONNX Runtime et 0 ignoré sur le workspace en `--release` le matin même, sur un commit antérieur aux corrections du tour 1.
@@ -79,8 +79,8 @@ Les fiches de P3 citent INV-01 (EXPORTER-LOT), INV-02 (COMPACTER-INDEX, BORNER-C
 | INV-02 — une lecture n'est jamais bloquée par une écriture | `inv_02_reads_during_compaction_complete_without_waiting`, `inv_02_payload_reads_on_held_epoch_during_compaction` (sous `failpoints`), `inv_02_commit_publishes_without_mutating_the_structures_a_reader_holds` (`construire_bitmaps`) | **2 + 1 passés, 0 échoué**, 0,21 s pour le fichier de compaction |
 | INV-03 — une génération est visible entièrement ou pas du tout | `inv_03_generation_visibility.rs` (7 tests), `inv_03_a_crashed_attach_never_exposes_half_a_generation` (sous `failpoints`), `inv_03_failed_attach_leaves_the_records_database_untouched`, `inv_03_doc_id_in_documents_and_in_deletions_rejects_the_batch`, `inv_03_after_mixed_attach_and_metadata_patch_equals_a_full_rebuild` (BORNER-COUT-DU-COMMIT) | **7 passés, 0 échoué**, 0,46 s pour `inv_03_generation_visibility` ; le cas de panne est dans le fichier d'INV-04 ci-dessous |
 | INV-04 — au redémarrage, l'état est la dernière génération commitée | `crates/crible-store/tests/inv_04_crash_recovery.rs` (sous `failpoints`) : 12 points d'injection (attache 1 à 6, compaction 1 à 6), `SIGKILL` du processus enfant, redémarrage, état exactement G ou G+1, rejeu jusqu'à G+1, aucun `tmp-*` ; `inv_04_recovery.rs` (4 tests) | **13 passés, 0 échoué, 1 ignoré** (`crash_child_entry`, le processus enfant), 1,02 s ; `inv_04_recovery` passe aussi (forme CI) |
-| INV-08 — export puis import ⇒ mêmes résultats | `inv_08_synth_small_200_queries_return_the_same_results_after_export_and_import` et `inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import` (300 questions, ONNX Runtime), plus 8 gardes `comparison_guards` et le test anti-saut | **11 passés, 0 échoué** en `--release` avec `--include-ignored`, 1 283,17 s |
-| INV-09 — compaction ⇒ mêmes résultats avant et après | `inv_09_synth_small_200_queries_return_the_same_results_after_compaction` (scores bit-identiques) et `inv_09_legifacile_sample_queries_return_the_same_results_after_compaction` (300 questions, ONNX Runtime), plus le test anti-saut | **3 passés, 0 échoué** en `--release` avec `--include-ignored`, 578,90 s |
+| INV-08 — export puis import ⇒ mêmes résultats | `inv_08_synth_small_200_queries_return_the_same_results_after_export_and_import` et `inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import` (300 questions, ONNX Runtime), plus 8 gardes `comparison_guards` et le test anti-saut | **11 passés, 0 échoué** en `--release` avec `--include-ignored`, 1 283,17 s |
+| INV-09 — compaction ⇒ mêmes résultats avant et après | `inv_09_synth_small_200_queries_return_the_same_results_after_compaction` (scores bit-identiques) et `inv_09_pilot_sample_queries_return_the_same_results_after_compaction` (300 questions, ONNX Runtime), plus le test anti-saut | **3 passés, 0 échoué** en `--release` avec `--include-ignored`, 578,90 s |
 | INV-14 — rien de ce qui a coûté du GPU n'est détruit sans copie valide | `inv_14_compaction_retention.rs` (sous `failpoints`) : 11 tests, dont `inv_14_epoch_held_by_reader_survives_compaction`, `inv_14_epoch_unchanged_and_readable_while_compaction_runs` et les deux pannes de bascule ; `inv_14_restore_rolls_back_and_keeps_the_replaced_epoch` (`instantane.rs`) | **11 passés, 0 échoué**, 1,22 s ; le test de restauration passe dans la série à 502 |
 
 Le jalon demande explicitement INV-03, INV-04, INV-08, INV-09 et INV-14 : **les cinq sont verts**. INV-01 et INV-02, cités par les fiches, le sont aussi. Les invariants de P1 et P2 (INV-06, INV-07, INV-10, INV-11, INV-12, INV-15) passent dans les séries à 502 et 266 tests, et les trois tests longs de l'échantillon dans celle du § 2.
@@ -92,8 +92,8 @@ Le jalon demande explicitement INV-03, INV-04, INV-08, INV-09 et INV-14 : **les 
 | Mesure | Rapport | Chiffre clé | Cible | Atteinte ? |
 |---|---|---|---|---|
 | MES-07 — durée d'une compaction | `docs/mesures/MES-07-duree-compaction.md` (campagne du 2026-10-25, corrections du 2026-10-26) | p50 **2 214 ms** sur `articles` (44 890 passages vivants, textes réels) et **377 924 ms** (6 min 18 s) sur `synth-large` (7 740 000 passages vivants) ; extrapolation à 8,58 M passages : **≈ 377 s** (loi directe) à **≈ 423 s** (borne haute, 10 % de morts) ; postes isolés : `passage_read` 9,6 %, `vector_read` 4,4 %, `segment_open` 2,1 % à 7,74 M, le reste (83,9 %) non décomposé | **Aucune** dans `docs/08`, `docs/03` ni `docs/04` (le seul délai écrit, `wait_timeout_ms` = 60 s, borne une attache côté client) | Sans objet : la mesure ne peut pas conclure à un dépassement. Trois recommandations sont ouvertes (§ 7) |
-| MES-08 — durée d'une attache quotidienne type | `docs/mesures/MES-08-duree-attache-quotidienne.md` (campagnes du 2026-10-25 et du 2026-10-26) | `synth-large` (7 740 000 passages vivants), p50 : **63 ms** pour 1 000 passages et **143 ms** pour 3 002 le 2026-10-26, contre 3 257 et 3 333 ms le 2026-10-25 (−95,7 % à −98,1 %) ; part de l'étape `snapshot` : 15,9 % et 20,3 %, contre 96,6 % et 98,5 %. Échantillon Legifacile avec `mdenseon` : 52,3 s (1 000 passages) et 68,5 s (3 002), dont 96,3 à 98,3 % de recette. Gain du compresseur zstd réutilisé : **82,9 à 86,0 %**, soit 32,7 à 116,2 ms par lot | **Aucune** dans `docs/08`, `docs/03` ni `docs/04` | Sans objet comme durée. Constat : un lot de 3 002 passages sur l'échantillon (68,5 s) dépasse `wait_timeout_ms` = 60 s ; traité par ADR-0067 (critère ajouté à `FILE-D-ECRITURE-ET-JOBS` en P6, tâche `ACCELERER-RECETTE` en P4), pas par une mesure |
-| MES-13 — temps de démarrage | `docs/mesures/MES-13-temps-de-demarrage.md` (campagne du 2026-10-25, corrections du 2026-10-26) | Extrapolation à 8,58 M passages : **16,6 s** (borne pondérée) et **18,5 s** avec 10 % de morts ; borne la plus chère **28,9 s**, **32,1 s** avec 10 % de morts (9,53 M lignes) ; part du décodage JSON **27,6 %** (lecture SQLite 39,0 %, insertion `keyword` 33,4 %) ; **1,2551** passage par document sur l'échantillon complet | **60 s** à l'échelle de Legifacile (`MESURER-CYCLE-DE-VIE`, ADR-0047) | **Oui** : 32,1 s au pire, soit 54 % du budget, marge de 1,9 à 3,6. Ni `DECODER-DOCUMENTS-UNE-FOIS` ni `AJOUTER-CACHE-BITMAPS` ne sont proposées ; ADR-0047 fixe la condition de réouverture |
+| MES-08 — durée d'une attache quotidienne type | `docs/mesures/MES-08-duree-attache-quotidienne.md` (campagnes du 2026-10-25 et du 2026-10-26) | `synth-large` (7 740 000 passages vivants), p50 : **63 ms** pour 1 000 passages et **143 ms** pour 3 002 le 2026-10-26, contre 3 257 et 3 333 ms le 2026-10-25 (−95,7 % à −98,1 %) ; part de l'étape `snapshot` : 15,9 % et 20,3 %, contre 96,6 % et 98,5 %. Échantillon du projet pilote avec `mdenseon` : 52,3 s (1 000 passages) et 68,5 s (3 002), dont 96,3 à 98,3 % de recette. Gain du compresseur zstd réutilisé : **82,9 à 86,0 %**, soit 32,7 à 116,2 ms par lot | **Aucune** dans `docs/08`, `docs/03` ni `docs/04` | Sans objet comme durée. Constat : un lot de 3 002 passages sur l'échantillon (68,5 s) dépasse `wait_timeout_ms` = 60 s ; traité par ADR-0067 (critère ajouté à `FILE-D-ECRITURE-ET-JOBS` en P6, tâche `ACCELERER-RECETTE` en P4), pas par une mesure |
+| MES-13 — temps de démarrage | `docs/mesures/MES-13-temps-de-demarrage.md` (campagne du 2026-10-25, corrections du 2026-10-26) | Extrapolation à 8,58 M passages : **16,6 s** (borne pondérée) et **18,5 s** avec 10 % de morts ; borne la plus chère **28,9 s**, **32,1 s** avec 10 % de morts (9,53 M lignes) ; part du décodage JSON **27,6 %** (lecture SQLite 39,0 %, insertion `keyword` 33,4 %) ; **1,2551** passage par document sur l'échantillon complet | **60 s** à l'échelle du projet pilote (`MESURER-CYCLE-DE-VIE`, ADR-0047) | **Oui** : 32,1 s au pire, soit 54 % du budget, marge de 1,9 à 3,6. Ni `DECODER-DOCUMENTS-UNE-FOIS` ni `AJOUTER-CACHE-BITMAPS` ne sont proposées ; ADR-0047 fixe la condition de réouverture |
 | MES-15 (rejouée, P1) | `docs/mesures/MES-15-cout-commit-generation.md` (§ datés du 2026-10-25 et du 2026-10-26) | Commit de génération, p50, à 8 580 000 passages vivants : **598,3 ms** le 2026-10-21, **3 085,1 ms** le 2026-10-25, **89,8 ms** le 2026-10-26 (S = 10 ; 111,1 ms à S = 1 000) | Aucune cible ; le seuil d'alerte du § 10 de la fiche `BORNER-COUT-DU-COMMIT` est le retour sous les 598,3 ms du 2026-10-21 | **Oui** : −85,0 % contre le 2026-10-21 et −97,1 % contre le 2026-10-25 ; les deux index SQLite de recours (ADR-0066, décision 2) ne sont pas nécessaires |
 
 Aucune mesure de la phase n'est manquante et aucune cible n'est dépassée. `data/synth-large` (28 Go) et `data/mes07/` restent dans `data/` (gitignoré), hors dépôt.
@@ -227,7 +227,7 @@ Attendu (observé à l'identique) :
 same keys/scores: True | max abs diff 0.0
 ```
 
-Les scores sont **bit-identiques** ; le banc de 200 requêtes et celui de l'échantillon Legifacile sont au § 3.
+Les scores sont **bit-identiques** ; le banc de 200 requêtes et celui de l'échantillon pilote sont au § 3.
 
 **Étape 6 — aller-retour export → import** (EXPORTER-LOT, VERIFIER-ALLER-RETOUR-EXPORT). L'import se fait dans une **seconde instance**, sous `data/j3-import`, pour ne pas mélanger les deux `records.sqlite`.
 
@@ -301,7 +301,7 @@ cargo test --locked -p crible-store --features failpoints --test inv_04_crash_re
 
 Attendu : **13 tests passés, 0 échoué**, 1 ignoré (`crash_child_entry`, le processus enfant qui se tue) ; observé à l'identique en 1,02 s. Chaque point d'injection laisse l'état exactement G ou G+1, le rejeu converge vers G+1, et aucun `tmp-*` ne reste dans les dossiers contrôlés, `epochs/` compris.
 
-**Étape 10 — les trois tests longs de l'échantillon Legifacile** (ADR-0062, ADR-0063). Ils demandent ONNX Runtime et les données `data/legifacile-sample` et `data/models/mdenseon` ; ils sont **exclus de la CI par leur nom** et prennent plusieurs minutes, à lancer en `--release` :
+**Étape 10 — les trois tests longs de l'échantillon pilote** (ADR-0062, ADR-0063). Ils demandent ONNX Runtime et les données `data/pilot-sample` et `data/models/mdenseon` ; ils sont **exclus de la CI par leur nom** et prennent plusieurs minutes, à lancer en `--release` :
 
 ```sh
 export ORT_DYLIB_PATH="$PWD/tools/.venv/lib/python3.13/site-packages/onnxruntime/capi/libonnxruntime.1.31.0.dylib"
@@ -309,7 +309,7 @@ cargo test --locked --release -p crible --test inv_08_export_import_roundtrip --
 cargo test --locked --release -p crible --test recette_import -- --include-ignored
 ```
 
-Attendu, et **observé** : `inv_08` **11 passés** en 1 283,17 s (dont `inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import`), `inv_09` **3 passés** en 578,90 s (dont le test de l'échantillon), `recette_import` **10 passés** en 232,83 s (dont `inv_12_the_legifacile_sample_passes_the_acceptance_check`). Les durées sont relevées, pas bornées (ADR-0062) ; la machine n'est pas dédiée à la mesure.
+Attendu, et **observé** : `inv_08` **11 passés** en 1 283,17 s (dont `inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import`), `inv_09` **3 passés** en 578,90 s (dont le test de l'échantillon), `recette_import` **10 passés** en 232,83 s (dont `inv_12_the_pilot_sample_passes_the_acceptance_check`). Les durées sont relevées, pas bornées (ADR-0062) ; la machine n'est pas dédiée à la mesure.
 
 **Nettoyage.**
 
@@ -317,7 +317,7 @@ Attendu, et **observé** : `inv_08` **11 passés** en 1 283,17 s (dont `inv_08_l
 rm -rf data/indexes/synth-small data/j3-import data/j3-exchange data/j3-broken /tmp/j3
 ```
 
-Seuls ces chemins sont retirés ; `data/synth-small/`, `data/legifacile-sample/` et `data/models/` restent en place. L'index `synth-small` est recréé par l'étape 1.
+Seuls ces chemins sont retirés ; `data/synth-small/`, `data/pilot-sample/` et `data/models/` restent en place. L'index `synth-small` est recréé par l'étape 1.
 
 **Bilan de la démo** : les dix blocs ont été exécutés dans l'ordre, sans écart. Sorties obtenues : trois lots quotidiens puis compaction, scores **bit-identiques** avant et après (écart maximal 0,0) ; filtre sur un champ patché à 15 passages, sans ré-encodage ; export puis import dans une seconde instance, mêmes clés et mêmes scores (écart 0,0) ; instantané puis restauration à la génération sauvegardée, dans une nouvelle époque ; instantané incomplet refusé en `invalid_request` sans toucher l'index ; 12 points de panne et INV-03 verts. Seules varient les valeurs que ce rapport annonce comme variables (`took_ms`, durées de compaction et d'instantané).
 
@@ -331,8 +331,8 @@ ADR créés ou modifiés entre la fusion de P2 (`5ad5eb8`) et `b66fddf`, d'aprè
 | ADR-0059 | Robustesse du téléchargement de l'artefact du modèle en CI | Accepté (2026-10-25) ; complète ADR-0057 sans modifier son corps | Non |
 | ADR-0060 | Contrat du patch de métadonnées des documents | Accepté (2026-10-25) ; erratum du 2026-10-25 sur la forme de la CLI | Non |
 | ADR-0061 | Manifeste d'un lot exporté | Accepté (2026-10-25) | Non |
-| ADR-0062 | Second test local de l'échantillon Legifacile, exclu de la CI par son nom | Accepté (2026-10-25) | Non ; appliqué, la durée est relevée ici et aucune borne n'est prescrite |
-| ADR-0063 | Troisième test local de l'échantillon Legifacile, exclu de la CI par son nom | Accepté (2026-10-25) ; erratum du 2026-10-26 **confirmé par le propriétaire le 2026-10-26** | Non |
+| ADR-0062 | Second test local de l'échantillon pilote, exclu de la CI par son nom | Accepté (2026-10-25) | Non ; appliqué, la durée est relevée ici et aucune borne n'est prescrite |
+| ADR-0063 | Troisième test local de l'échantillon pilote, exclu de la CI par son nom | Accepté (2026-10-25) ; erratum du 2026-10-26 **confirmé par le propriétaire le 2026-10-26** | Non |
 | ADR-0064 | Format et contenu d'un instantané | Accepté (2026-10-25, confirmé le 2026-10-26) | Non |
 | ADR-0065 | Instantané hors ligne, époque de restauration et rétention | Accepté (2026-10-25, confirmé le 2026-10-26) ; **laissé tel quel**, sans erratum (décision du propriétaire du 2026-10-26) | Non |
 | ADR-0066 | Dérivation de l'instantané après commit, sans balayage complet | Accepté (2026-10-26) | Non |
@@ -355,7 +355,7 @@ ADR-0047 et ADR-0048, acceptés le 2026-10-22 avant l'ouverture de P3, sont appl
 ## 7. Écarts, idées, risques
 
 - **Écarts à la conception** : aucun écart ouvert pour P3. Les écarts constatés pendant la phase sont tous tranchés par un ADR `Accepté` (ADR-0060 à ADR-0068, plus ADR-0058 et ADR-0059) ; l'erratum d'ADR-0063 et la borne du patch à 32 000 000 octets sont confirmés par le propriétaire le 2026-10-26, et ADR-0065 est laissé tel quel. La table « Écarts à la conception » de `docs/suivi.md` ne porte aucune ligne P3 sans décision.
-- **Risque — la CI ne couvre pas les trois tests de l'échantillon Legifacile.** Ils restent locaux par décision (ADR-0062, ADR-0063) et n'ont été vus qu'ici et par l'orchestrateur. Une régression sur ces trois chemins ne serait vue qu'au prochain passage local.
+- **Risque — la CI ne couvre pas les trois tests de l'échantillon pilote.** Ils restent locaux par décision (ADR-0062, ADR-0063) et n'ont été vus qu'ici et par l'orchestrateur. Une régression sur ces trois chemins ne serait vue qu'au prochain passage local.
 - **Risque — recette à l'attache et `wait_timeout_ms`.** Sur l'échantillon avec `mdenseon`, une attache de 3 002 passages dure 68,5 s, au-delà des 60 s de `wait_timeout_ms` (`docs/05`). ADR-0067 tranche (l'attache est déjà asynchrone, `?wait=true` rend `202` à l'échéance, critère ajouté à `FILE-D-ECRITURE-ET-JOBS` en P6) et ouvre `ACCELERER-RECETTE` en P4. Ce n'est pas un critère de J3, mais le serveur (P6) doit le tenir.
 - **Risque — coût de la compaction non décomposé.** 83,9 % du temps de compaction à 7,74 M passages reste hors des trois postes isolés (MES-07), et la mémoire de la compaction à 8,58 M passages n'est couverte par aucune mesure. À instruire en P9 (MES-07 rejouée), pas ici.
 - **Risque — reprise des époques non courantes.** `docs/02` ne traite que l'époque courante : une époque abandonnée avant la bascule (`epochs/tmp-*`) ou une époque restée après une panne post-bascule ne sont nettoyées qu'à la compaction suivante. `inv_04` prouve l'état et l'absence de fichier temporaire dans les dossiers contrôlés, mais la question de conception reste ouverte (« Idées hors périmètre », 2026-10-25, `COMPACTER-INDEX`).

@@ -18,7 +18,7 @@
 //! `<dir>` is a model directory holding `model.json` and its tokenizer, for
 //! example `data/models/mdenseon`. `<passages.parquet>` is one passage file of a
 //! batch, for example
-//! `data/legifacile-sample/batches/legifacile-sample-articles-v1/passages-0001.parquet`;
+//! `data/pilot-sample/batches/pilot-sample-articles-v1/passages-0001.parquet`;
 //! the harness reads the first `--count` rows of that file and stops.
 //!
 //! No path of the machine and no text is compiled into the harness or printed:

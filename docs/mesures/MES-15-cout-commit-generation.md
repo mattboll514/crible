@@ -239,7 +239,7 @@ Ce que la mesure permet d'affirmer, à cache chaud, pour un commit de 2 000 pass
 et 50 pierres tombales :
 
 1. **Le commit est en O(N) et en O(S), et c'est la matérialisation des iid vivants
-   qui porte le coût à l'échelle de Legifacile** : 0,9 ms à 10 k passages (0,8 % du
+   qui porte le coût à l'échelle du projet pilote** : 0,9 ms à 10 k passages (0,8 % du
    commit), 62,7 ms à 1 M (39 %), 517,8 ms à 8,58 M (**86,5 %**). Le coût est
    linéaire, 60 à 65 ns par passage vivant, cache chaud.
 2. **La transaction SQLite ne dépend pas de N** : 77,6 à 100,4 ms, dominée par la
@@ -363,7 +363,7 @@ données brutes. Le relevé `tmp-s1000.json` vient d'un banc antérieur à celui
 dépôt : il ne porte pas le champ `warm_up_ns`, et la passe n'est pas rejouable par
 `run.sh` tel que commité. Il a servi de diagnostic, pas de point de campagne.
 
-À l'échelle de Legifacile, un commit dont les pages sont sur disque coûte donc
+À l'échelle du projet pilote, un commit dont les pages sont sur disque coûte donc
 **+0,6 s en p50 et jusqu'à +2,1 s sur la répétition la plus lente**, par rapport au
 même commit à cache chaud (p50 au rang le plus proche, § 2). L'état du cache n'étant
 pas contrôlé, ces valeurs bornent l'effet sans le mesurer en régime établi.
@@ -675,7 +675,7 @@ client.
    revient sous les 598,3 ms du 2026-10-21.
 2. **Ne pas citer les 517,8 ms comme un gain acquis.** Le chiffre du rejeu est
    3 085,1 ms à 8,58 M / 10. Tant que le § 10.5 n'est pas traité, la dérivation
-   coûte plus qu'elle ne rapporte à l'échelle de Legifacile.
+   coûte plus qu'elle ne rapporte à l'échelle du projet pilote.
 3. **Aucun seuil** n'est proposé : ni `N`, ni `exact_threshold` ne dépendent de ce
    rejeu.
 

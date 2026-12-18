@@ -12,7 +12,7 @@
 # The caller restarts `crible-p10` before `rest`, sends the reference game
 # through `direct_latency.py`, then calls `record after-load`. The script reads
 # the container's own cgroup and process counters; it never touches Supabase,
-# the Legifacile repository or Docker Desktop.
+# the pilot repository or Docker Desktop.
 
 set -eu
 

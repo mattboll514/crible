@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive one attachable lot per structure of `data/legifacile-sample`.
+"""Derive one attachable lot per structure of `data/pilot-sample`.
 
 MES-17 attaches several real lots to a single throwaway index. An index has one
 schema, and the six sample lots carry disjoint document fields, so each derived
@@ -27,7 +27,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
-SAMPLE = REPO / "data" / "legifacile-sample" / "batches"
+SAMPLE = REPO / "data" / "pilot-sample" / "batches"
 
 DOCUMENT_KEYWORDS = [
     "fonds", "etat", "code", "num", "texte_cid", "section",

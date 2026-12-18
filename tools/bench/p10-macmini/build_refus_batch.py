@@ -8,7 +8,7 @@ before the acceptance check and before the file checksums, so no vector is
 re-encoded and no query text is involved.
 
     python3 tools/bench/p10-macmini/build_refus_batch.py \
-        --source data/legifacile-full/dole/dole-full-v1 \
+        --source data/pilot-full/dole/dole-full-v1 \
         --out data/p10-macmini/pass-c/refus/dole-refus-model
 """
 

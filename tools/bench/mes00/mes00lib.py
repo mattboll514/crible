@@ -2,7 +2,7 @@
 
 The scripts run on the production Mac mini, in read-only mode (ADR-0032).
 This module only uses the standard library so that it can run with any
-Python 3.11+ interpreter, including the one managed by Legifacile.
+Python 3.11+ interpreter, including the one managed by the pilot project.
 
 Nothing here connects to Postgres. The helpers guard environment variables,
 guarded output paths, subprocess calls and percentile aggregation.
@@ -346,7 +346,7 @@ def find_repo_root(start: str | os.PathLike[str] | None = None) -> Path | None:
 
 
 def resolve_project_dir(raw: str | None) -> Path:
-    """Return an absolute, existing Legifacile checkout.
+    """Return an absolute, existing pilot checkout.
 
     An empty value (including ``$PROD_REPO`` unset) is refused instead of
     silently becoming ``Path('.')``, which would load the local copy.

@@ -3,7 +3,7 @@
 - **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-11-11, confirmé par le propriétaire le 2026-11-11)
 - **Date** : 2026-11-11 (proposition et acceptation anticipée)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, pour la tâche `BORNER-DEFAULT-TIMEOUT` de la v1.1 (hors tickets de Legifacile), sur la base du verdict de `@architecte` du 2026-11-11 rendu pendant la relecture de `T06-LISTE-INDEX-AU-DEMARRAGE`
+- **Proposé par** : agent `@greffier`, pour la tâche `BORNER-DEFAULT-TIMEOUT` de la v1.1 (hors tickets du projet pilote), sur la base du verdict de `@architecte` du 2026-11-11 rendu pendant la relecture de `T06-LISTE-INDEX-AU-DEMARRAGE`
 - **Remplace** : — (complète ADR-0097 et ADR-0102 sans modifier leur corps ; ne remplace aucun ADR)
 
 ## Contexte

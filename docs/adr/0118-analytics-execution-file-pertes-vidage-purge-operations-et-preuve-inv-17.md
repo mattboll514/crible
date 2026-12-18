@@ -48,7 +48,7 @@ Précisions :
 - `analytics_dropped` est **exposé par `GET /v1/stats`** (fiche `ROUTE-STATS`, `docs/phases/P7:94-104`) sous ce nom exact. La forme de la réponse et le reste de son contenu relèvent de ROUTE-STATS ; cet ADR ne fixe que le nom et la présence du compteur ;
 - à **chaque vidage où le compteur a augmenté**, l'écrivain journalise une ligne `warn` avec le nombre de pertes depuis le vidage précédent et le total depuis le démarrage. Une perte silencieuse serait un trou dans les chiffres que personne ne verrait ;
 - le compteur est **par processus**, jamais persisté : il mesure l'état d'une instance en service, pas une histoire. Un redémarrage le remet à zéro, et c'est cohérent avec une file qui ne survit pas non plus ;
-- 4 096 événements couvrent, à 400 requêtes par seconde, dix secondes de trafic, soit un intervalle de vidage entier : une file pleine signale un écrivain bloqué (disque lent, verrou SQLite), pas un pic de trafic normal, et un débit supérieur à 400 requêtes par seconde sur une instance Legifacile est déjà un incident en soi.
+- 4 096 événements couvrent, à 400 requêtes par seconde, dix secondes de trafic, soit un intervalle de vidage entier : une file pleine signale un écrivain bloqué (disque lent, verrou SQLite), pas un pic de trafic normal, et un débit supérieur à 400 requêtes par seconde sur une instance du projet pilote est déjà un incident en soi.
 
 ### Décision 3 — vidage toutes les 10 s et à l'arrêt, borne de 2 s
 

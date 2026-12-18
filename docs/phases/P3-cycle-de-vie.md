@@ -3,7 +3,7 @@
 **But** : une base qui vit au quotidien. On veut des mises à jour de métadonnées, la compaction, l'export et l'import, les instantanés et une reprise sûre après panne.
 
 **Jalon J3** :
-- Sur l'échantillon Legifacile et `synth-small` :
+- Sur l'échantillon pilote et `synth-small` :
   - trois lots quotidiens simulés, puis une compaction, donnent des résultats identiques avant et après ;
   - l'aller-retour export → import donne des résultats identiques ;
   - un arrêt brutal à chaque point d'injection est suivi d'une reprise propre.
@@ -94,7 +94,7 @@
 ### VERIFIER-EQUIVALENCE-COMPACTION
 - **Objectif** : prouver INV-09.
 - **Dépend de** : COMPACTER-INDEX
-- **Livrables** : un test d'intégration qui lance les 200 requêtes `synth-small`, et les requêtes de l'échantillon Legifacile en exact, avant et après la compaction.
+- **Livrables** : un test d'intégration qui lance les 200 requêtes `synth-small`, et les requêtes de l'échantillon pilote en exact, avant et après la compaction.
 - **Critères d'acceptation** : mêmes clés et mêmes scores à 1e-6 près, sur toutes les requêtes.
 - **Invariants** : INV-09.
 
@@ -162,16 +162,16 @@
 - **Objectif** : MES-07, MES-08, MES-13 et MES-15.
 - **Dépend de** : COMPACTER-INDEX, CREER-ET-RESTAURER-INSTANTANE
 - **À lire** : `docs/mesures/README.md`.
-- **Livrables** : les rapports de mesure sur l'échantillon Legifacile et sur `synth-large`, avec une extrapolation à l'échelle de Legifacile :
+- **Livrables** : les rapports de mesure sur l'échantillon pilote et sur `synth-large`, avec une extrapolation à l'échelle du projet pilote :
   - compaction ;
   - attache d'un lot quotidien type de 1 000 à 3 000 passages, avec le gain du compresseur zstd réutilisé chiffré (ADR-0048) ;
-  - temps de démarrage, en reconstruisant les bitmaps puis en chargeant le cache, avec la part du décodage JSON dans ce temps et le nombre moyen de passages par document de l'échantillon Legifacile (ADR-0047) ;
+  - temps de démarrage, en reconstruisant les bitmaps puis en chargeant le cache, avec la part du décodage JSON dans ce temps et le nombre moyen de passages par document de l'échantillon pilote (ADR-0047) ;
   - l'ordre des remèdes à appliquer si le démarrage dépasse 60 s : d'abord `DECODER-DOCUMENTS-UNE-FOIS`, puis `AJOUTER-CACHE-BITMAPS` seulement si le seuil est encore dépassé (ADR-0047) ;
   - rejeu de MES-15 avec le même banc (`crates/crible-store/benches/commit_cost.rs`) et les mêmes points `N` et `S` que la campagne du 2026-10-21, comparé à cette campagne, pour chiffrer la dérivation incrémentale de la bitmap des vivants (ADR-0048).
 - **Critères d'acceptation** :
   - les protocoles sont reproductibles ;
-  - le rapport donne la part du décodage JSON dans le démarrage et le nombre moyen de passages par document de l'échantillon Legifacile ;
-  - si le démarrage dépasse 60 s à l'échelle de Legifacile, la mesure propose **d'abord** une tâche `DECODER-DOCUMENTS-UNE-FOIS` : décoder le JSON de chaque document une seule fois pendant la reconstruction des structures de filtrage, sans changement de format ni invalidation, avec un test d'égalité des structures et un rejeu de MES-13 ; la tâche est à valider par le propriétaire ;
+  - le rapport donne la part du décodage JSON dans le démarrage et le nombre moyen de passages par document de l'échantillon pilote ;
+  - si le démarrage dépasse 60 s à l'échelle du projet pilote, la mesure propose **d'abord** une tâche `DECODER-DOCUMENTS-UNE-FOIS` : décoder le JSON de chaque document une seule fois pendant la reconstruction des structures de filtrage, sans changement de format ni invalidation, avec un test d'égalité des structures et un rejeu de MES-13 ; la tâche est à valider par le propriétaire ;
   - la tâche `AJOUTER-CACHE-BITMAPS`, qui ajoute un format sur disque versionné et une invalidation, n'est proposée que si le démarrage dépasse encore 60 s après `DECODER-DOCUMENTS-UNE-FOIS`, et reste à valider par le propriétaire (ADR-0047) ;
   - le rapport donne, aux points `N` et `S` de la campagne du 2026-10-21, le commit p50 du rejeu de MES-15 et son écart avec cette campagne, et il chiffre ainsi la dérivation incrémentale de la bitmap des vivants (ADR-0048) ;
   - le rapport chiffre le gain de `REUTILISER-COMPRESSEUR-ZSTD` sur l'attache d'un lot quotidien type, par comparaison avec la compression mesurée par MES-15 (ADR-0048).

@@ -1,6 +1,6 @@
 # ADR-0173 — La 1.2.1 porte des ajouts de contrat, par exception à ADR-0143
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
 - **Proposé par** : orchestrateur (Claude Code), tâche `VERSION-1.2.1`
@@ -12,8 +12,8 @@ ADR-0143 fixe une version sémantique stricte pour la ligne 1.x : un correctif (
 contrat, ni route, ni champ, ni clé, ni code d'erreur, ni valeur par défaut.
 
 Le propriétaire a demandé le 2026-12-18 une version **1.2.1** qui corrige les neuf constats de l'intégration de la 1.2.0
-par CSA-AI, en nommant lui-même les changements de contrat attendus : une nouvelle route de liste, un réglage de la
-compaction, des champs de troncature, le statut d'un conflit de lot, des options de mémoire et de GPU. CSA-AI attend
+par le projet client, en nommant lui-même les changements de contrat attendus : une nouvelle route de liste, un réglage de la
+compaction, des champs de troncature, le statut d'un conflit de lot, des options de mémoire et de GPU. Le projet client attend
 l'image `ghcr.io/mattboll514/crible:1.2.1-cuda` et son banc vérifie `--version-attendue 1.2.1`.
 
 Au sens d'ADR-0143, ces changements font une mineure, 1.3.0.

@@ -5,7 +5,7 @@
 - Tâche : `MESURER-HYBRIDE`
 - Commit : `b9e0ea6` (le harnais et l'agrégateur de cette campagne ne sont pas encore commités ; le message proposé est en fin de compte rendu)
 - Machine : MacBook Air M3, 8 cœurs, 24 Go, macOS 15.7.7, natif (pas de Docker)
-- Jeu de données : `data/mes10/`, 1,8 Go, copie de l'échantillon Legifacile (257 626 passages, six structures) plus 55 documents attendus absents (445 passages), soit **258 071 passages** mesurés ; extrait de production en lecture seule (ADR-0032), `data/mes10/extraction.json` (SHA-256 `4aa4a1721c5047412ac0586a6c05b4cf39ddf54f09924384f45f2394e2b7eadb`)
+- Jeu de données : `data/mes10/`, 1,8 Go, copie de l'échantillon pilote (257 626 passages, six structures) plus 55 documents attendus absents (445 passages), soit **258 071 passages** mesurés ; extrait de production en lecture seule (ADR-0032), `data/mes10/extraction.json` (SHA-256 `4aa4a1721c5047412ac0586a6c05b4cf39ddf54f09924384f45f2394e2b7eadb`)
 - Vecteurs de requête : `data/mes10/query-vectors-2026-10-28.json`, fp32, 309 textes, 0 tronqué, SHA-256 `0a0348e670172fe1b800e53fec9af557434f7c4b507c64dc50510c38100ea482`
 - Configuration : défauts de production sur les copies de mesure, `scan: binary`, `rescore_candidates` = 5000, `exact_threshold` = 5000, `k` = 10, `group_by: document`, `passages_per_document` = 1, profondeur de branche `clamp(k × 20, 200, 1000)` = **200**, `rrf` à 60, `lexical.positions` = `false`, α ∈ {0 ; 0,3 ; 0,5 ; 0,75 ; 1}. Colonne secondaire dense **EXACT** : clone de l'index avec `exact_threshold` = 4294967295. Ces quatre réglages (`k`, `grouping`, `passages_per_document`, `candidates_per_branch`) sont lus dans chacun des douze documents bruts, qui doivent s'accorder.
 
@@ -20,7 +20,7 @@ sh tools/bench/mes10/run.sh encode     # 309 textes en fp32, vecteurs archivés
 sh tools/bench/mes10/run.sh eval       # six campagnes binaires, puis six colonnes EXACT
 ```
 
-`prepare` copie les lots de l'échantillon par clone APFS (`cp -cR`), copie les configurations puis les passe à 5000/5000 **sur les copies**, crée chaque index, attache le lot de l'échantillon (génération 1), puis le lot enrichi (génération 2) ; il clone enfin l'index et porte `exact_threshold` au maximum dans le clone. `data/legifacile-sample/` n'est jamais modifié.
+`prepare` copie les lots de l'échantillon par clone APFS (`cp -cR`), copie les configurations puis les passe à 5000/5000 **sur les copies**, crée chaque index, attache le lot de l'échantillon (génération 1), puis le lot enrichi (génération 2) ; il clone enfin l'index et porte `exact_threshold` au maximum dans le clone. `data/pilot-sample/` n'est jamais modifié.
 
 Le harnais est `crates/crible/examples/hybrid_eval.rs` (mode `eval`). Il appelle `pipeline::search` avec la même configuration que le CLI ; aucune mesure ne passe par du code de production modifié.
 

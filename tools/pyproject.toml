@@ -31,7 +31,7 @@ export = [
     "tokenizers>=0.22.2",
     "torch>=2.14.1",
     # Exact pin (ADR-0050): this is the version that produced the production
-    # vectors of Legifacile. Raising it requires a new fidelity measurement.
+    # vectors of the pilot project. Raising it requires a new fidelity measurement.
     "transformers==5.14.1",
 ]
 

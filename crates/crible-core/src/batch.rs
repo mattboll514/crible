@@ -80,7 +80,7 @@ impl VectorDtype {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Producer {
-    /// Program name, for example `legifacile-sync`.
+    /// Program name, for example `pilot-sync`.
     pub name: String,
     /// Version of the producer.
     pub version: String,

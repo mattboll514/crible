@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Replays INV-12 on the Mac mini, in the distinct volume of ADR-0141 decision 1:
-# an empty `dole` index is created from `docs/legifacile/configs/dole.json`, the
+# an empty `dole` index is created from `docs/pilote/configs/dole.json`, the
 # original `dole-full-v1` batch is attached, and `crible inspect` reads the
 # result. The served `crible-p10-data` volume is never written.
 #

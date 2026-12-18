@@ -22,9 +22,9 @@ MES-13 avait deux questions à trancher, et les deux se posaient en même temps.
 
 Le rapport établit aussi que `FilterIndex::from_records` décode le JSON d'un document à **chaque passage** qui l'hérite : la fixture porte un document pour cinq passages. Décoder chaque document une seule fois épargnerait au mieux environ **7,5 s** — calculé, pas mesuré (§ 4 et § 8).
 
-**Comparaison au seul budget écrit.** Il n'existe pas de cible chiffrée du démarrage dans `docs/08`. Le seul budget est celui de la fiche `MESURER-CYCLE-DE-VIE` : un cache des bitmaps est proposé si le démarrage dépasse 60 s à l'échelle de Legifacile. Les 20,12 s mesurés valent **33,5 % de ce budget**, soit une marge de 2,98 ; avec 10 % de lignes mortes, ≈ 22,4 s, soit 37 % (§ 8). Le rapport conclut : « Ne pas ouvrir `AJOUTER-CACHE-BITMAPS` sur la foi de ce chiffre », et renvoie la décision à P3, sur l'échantillon Legifacile et le schéma réel.
+**Comparaison au seul budget écrit.** Il n'existe pas de cible chiffrée du démarrage dans `docs/08`. Le seul budget est celui de la fiche `MESURER-CYCLE-DE-VIE` : un cache des bitmaps est proposé si le démarrage dépasse 60 s à l'échelle du projet pilote. Les 20,12 s mesurés valent **33,5 % de ce budget**, soit une marge de 2,98 ; avec 10 % de lignes mortes, ≈ 22,4 s, soit 37 % (§ 8). Le rapport conclut : « Ne pas ouvrir `AJOUTER-CACHE-BITMAPS` sur la foi de ce chiffre », et renvoie la décision à P3, sur l'échantillon pilote et le schéma réel.
 
-**Ce que la mesure ne dit pas.** Le point à 8,58 M est une fixture au schéma de `synth-small`, **pas** l'échantillon Legifacile ; le nombre de champs filtrables, la cardinalité des `keyword` et le nombre de passages par document changent le coût, et aucun n'est mesuré (§ 8). Le gain du décodage unique par document n'est pas mesuré non plus. Enfin, le cache des bitmaps n'existe pas : la mesure ne dit rien de son gain, de son format ni de son invalidation.
+**Ce que la mesure ne dit pas.** Le point à 8,58 M est une fixture au schéma de `synth-small`, **pas** l'échantillon pilote ; le nombre de champs filtrables, la cardinalité des `keyword` et le nombre de passages par document changent le coût, et aucun n'est mesuré (§ 8). Le gain du décodage unique par document n'est pas mesuré non plus. Enfin, le cache des bitmaps n'existe pas : la mesure ne dit rien de son gain, de son format ni de son invalidation.
 
 **Le coût d'un remède n'est pas le même selon le remède.** Le décodage unique par document ne change ni le format sur disque ni l'invalidation : il réordonne un calcul à l'intérieur de la reconstruction. Le cache des bitmaps ajoute, lui, **un format sur disque versionné** et une invalidation à chaque génération nouvelle. Le second est donc le plus coûteux, alors que la fiche de P3 le proposait en premier.
 
@@ -39,10 +39,10 @@ La colonne de phase de MES-13 devient « P1, P3 » ; **aucun cache de bitmaps et
 2. **Aucune optimisation du démarrage avant P3.** Ni le cache des bitmaps, ni une tâche de décodage unique par document, ni aucune autre tâche d'optimisation ne s'ouvre avant `MESURER-CYCLE-DE-VIE`. Trois raisons :
    - 20 s représentent **un tiers** du seuil de 60 s : la marge est de presque trois, et rien n'oblige à payer maintenant ;
    - le coût ne se paie qu'à **l'ouverture d'un index**, c'est-à-dire à un redémarrage ; il ne pèse ni sur la latence d'une requête, ni sur le débit d'attache ;
-   - la fixture **n'a pas les proportions de Legifacile** (nombre de champs filtrables, cardinalités, passages par document). Optimiser sur ces proportions reviendrait à calibrer sur un schéma qui n'est pas celui du projet servi.
+   - la fixture **n'a pas les proportions du projet pilote** (nombre de champs filtrables, cardinalités, passages par document). Optimiser sur ces proportions reviendrait à calibrer sur un schéma qui n'est pas celui du projet servi.
 
-3. **Ordre des remèdes dans `MESURER-CYCLE-DE-VIE`.** Le critère est précisé, pas remplacé : le seuil reste 60 s à l'échelle de Legifacile.
-   - Le rapport de mesure donne la **part du décodage JSON** dans le temps de démarrage et le **nombre moyen de passages par document** de l'échantillon Legifacile. Sans ces deux chiffres, l'ordre des remèdes ne peut pas être réévalué sur le schéma réel.
+3. **Ordre des remèdes dans `MESURER-CYCLE-DE-VIE`.** Le critère est précisé, pas remplacé : le seuil reste 60 s à l'échelle du projet pilote.
+   - Le rapport de mesure donne la **part du décodage JSON** dans le temps de démarrage et le **nombre moyen de passages par document** de l'échantillon pilote. Sans ces deux chiffres, l'ordre des remèdes ne peut pas être réévalué sur le schéma réel.
    - Si le démarrage dépasse 60 s, la mesure propose **d'abord** une tâche `DECODER-DOCUMENTS-UNE-FOIS`. Elle décode le JSON de chaque document une seule fois pendant la reconstruction des structures de filtrage, **sans changement de format et sans invalidation**, avec un test d'égalité des structures produites et un rejeu de MES-13.
    - La tâche `AJOUTER-CACHE-BITMAPS` n'est proposée que si le démarrage dépasse **encore** 60 s après cette première tâche, parce qu'elle ajoute un format sur disque versionné et une invalidation.
 
@@ -53,7 +53,7 @@ Ce qui n'est **pas** décidé ici : la forme exacte d'un futur cache des bitmaps
 - **Positives** :
   - `docs/08` et la fiche de P1 cessent de se contredire : MES-13 est en P1 pour le premier chiffre et en P3 pour la mesure complète, comme MES-14 ;
   - l'ordre des remèdes suit le coût : le décodage unique par document ne touche ni au format sur disque ni à l'invalidation, le cache des bitmaps touche aux deux ;
-  - aucune tâche d'optimisation n'est ouverte sur un chiffre qui vaut un tiers du seuil, ni sur un schéma qui n'est pas celui de Legifacile ;
+  - aucune tâche d'optimisation n'est ouverte sur un chiffre qui vaut un tiers du seuil, ni sur un schéma qui n'est pas celui du projet pilote ;
   - le rapport de P3 est obligé de livrer deux chiffres qui manquent aujourd'hui (part du décodage JSON, passages par document), sans quoi l'ordre des remèdes resterait une intuition.
 - **Négatives / coûts** :
   - un démarrage de 20 à 22 s subsiste jusqu'en P3, et jusqu'à la tâche de décodage si elle est ouverte ensuite : chaque redémarrage paie ce temps ;
@@ -61,7 +61,7 @@ Ce qui n'est **pas** décidé ici : la forme exacte d'un futur cache des bitmaps
   - la mesure complète de MES-13, en P3, devra encore comparer la reconstruction à un chargement de cache — comparaison que rien ne permet de faire aujourd'hui, le cache n'existant pas ;
   - l'ordre des remèdes est écrit alors que le gain du décodage unique n'est pas mesuré : si le rejeu de MES-13 le dément, l'ordre devra être revu par un nouvel ADR.
 - **À surveiller** :
-  - le démarrage mesuré sur l'échantillon Legifacile en P3 : s'il dépasse 60 s, l'ordre « décodage puis cache » s'applique ; s'il reste sous 20 s, la question du cache se referme pour la v1 ;
+  - le démarrage mesuré sur l'échantillon pilote en P3 : s'il dépasse 60 s, l'ordre « décodage puis cache » s'applique ; s'il reste sous 20 s, la question du cache se referme pour la v1 ;
   - le rejeu de MES-13 après `DECODER-DOCUMENTS-UNE-FOIS` : un gain très inférieur aux ≈ 7,5 s calculés indiquerait que la lecture SQLite ou le schéma réel dominent, et l'ordre des remèdes serait à corriger ;
   - tout index dont le redémarrage dépasserait 60 s en exploitation : le seuil est un budget de service, pas seulement un critère de mesure.
 
@@ -92,21 +92,21 @@ Aucune n'est appliquée par cet ADR : le propriétaire doit d'abord le passer en
    par
 
    ```
-     - temps de démarrage, en reconstruisant les bitmaps puis en chargeant le cache, avec la part du décodage JSON dans ce temps et le nombre moyen de passages par document de l'échantillon Legifacile (ADR-0047) ;
+     - temps de démarrage, en reconstruisant les bitmaps puis en chargeant le cache, avec la part du décodage JSON dans ce temps et le nombre moyen de passages par document de l'échantillon pilote (ADR-0047) ;
      - l'ordre des remèdes à appliquer si le démarrage dépasse 60 s : d'abord `DECODER-DOCUMENTS-UNE-FOIS`, puis `AJOUTER-CACHE-BITMAPS` seulement si le seuil est encore dépassé (ADR-0047).
    ```
 
 3. **`docs/phases/P3-cycle-de-vie.md`**, même fiche, section « Critères d'acceptation ». Remplacer le second critère
 
    ```
-     - si le démarrage dépasse 60 s à l'échelle de Legifacile, un cache des bitmaps est proposé, sous forme de tâche `AJOUTER-CACHE-BITMAPS` à valider par le propriétaire.
+     - si le démarrage dépasse 60 s à l'échelle du projet pilote, un cache des bitmaps est proposé, sous forme de tâche `AJOUTER-CACHE-BITMAPS` à valider par le propriétaire.
    ```
 
    par
 
    ```
-     - le rapport donne la part du décodage JSON dans le démarrage et le nombre moyen de passages par document de l'échantillon Legifacile ;
-     - si le démarrage dépasse 60 s à l'échelle de Legifacile, la mesure propose **d'abord** une tâche `DECODER-DOCUMENTS-UNE-FOIS` : décoder le JSON de chaque document une seule fois pendant la reconstruction des structures de filtrage, sans changement de format ni invalidation, avec un test d'égalité des structures et un rejeu de MES-13 ; la tâche est à valider par le propriétaire ;
+     - le rapport donne la part du décodage JSON dans le démarrage et le nombre moyen de passages par document de l'échantillon pilote ;
+     - si le démarrage dépasse 60 s à l'échelle du projet pilote, la mesure propose **d'abord** une tâche `DECODER-DOCUMENTS-UNE-FOIS` : décoder le JSON de chaque document une seule fois pendant la reconstruction des structures de filtrage, sans changement de format ni invalidation, avec un test d'égalité des structures et un rejeu de MES-13 ; la tâche est à valider par le propriétaire ;
      - la tâche `AJOUTER-CACHE-BITMAPS`, qui ajoute un format sur disque versionné et une invalidation, n'est proposée que si le démarrage dépasse encore 60 s après `DECODER-DOCUMENTS-UNE-FOIS`, et reste à valider par le propriétaire (ADR-0047).
    ```
 
@@ -118,10 +118,10 @@ Aucune n'est appliquée par cet ADR : le propriétaire doit d'abord le passer en
 
 | Alternative | Pourquoi écartée |
 |---|---|
-| Ouvrir dès maintenant une tâche `DECODER-DOCUMENTS-UNE-FOIS` en P3, avant `MESURER-CYCLE-DE-VIE` | Le gain n'est pas mesuré : les ≈ 7,5 s se déduisent du coût du décodage (46,8 %) et de l'hypothèse d'un document pour cinq passages, qui est celle de la fixture. La marge est de presque trois sous le seuil de 60 s, et le coût ne se paie qu'à un redémarrage. Ouvrir la tâche maintenant reviendrait à optimiser avant de savoir si Legifacile en a besoin, et sur des proportions qui ne sont pas les siennes. |
+| Ouvrir dès maintenant une tâche `DECODER-DOCUMENTS-UNE-FOIS` en P3, avant `MESURER-CYCLE-DE-VIE` | Le gain n'est pas mesuré : les ≈ 7,5 s se déduisent du coût du décodage (46,8 %) et de l'hypothèse d'un document pour cinq passages, qui est celle de la fixture. La marge est de presque trois sous le seuil de 60 s, et le coût ne se paie qu'à un redémarrage. Ouvrir la tâche maintenant reviendrait à optimiser avant de savoir si le projet pilote en a besoin, et sur des proportions qui ne sont pas les siennes. |
 | Aligner seulement `docs/08`, sans ordre des remèdes | La fiche de P3 continuerait de proposer le cache des bitmaps en premier, alors que c'est le remède le plus coûteux : un format sur disque versionné et une invalidation, pour un gain inconnu. Le défaut de phase serait corrigé et le défaut d'ordre conservé. |
 | Modifier la fiche P1 `CONSTRUIRE-BITMAPS` pour retirer la référence à MES-13 | La fiche est `FAIT` et satisfaite : le premier chiffre existe et a servi à J1. Réécrire une fiche terminée effacerait la trace de ce qui a été demandé, et laisserait MES-13 sans premier chiffre dans `docs/08`. Aligner `docs/08` suffit. |
-| Ouvrir `AJOUTER-CACHE-BITMAPS` maintenant, sur la foi des 20 s mesurés | Le seuil de 60 s n'est pas atteint, avec une marge de 2,98 ; la fixture n'a pas les proportions de Legifacile ; le cache ajoute un format sur disque versionné et une invalidation pour un gain non mesuré. C'est exactement ce que le § 8 de MES-13 recommande de ne pas faire. |
+| Ouvrir `AJOUTER-CACHE-BITMAPS` maintenant, sur la foi des 20 s mesurés | Le seuil de 60 s n'est pas atteint, avec une marge de 2,98 ; la fixture n'a pas les proportions du projet pilote ; le cache ajoute un format sur disque versionné et une invalidation pour un gain non mesuré. C'est exactement ce que le § 8 de MES-13 recommande de ne pas faire. |
 
 ## Références
 

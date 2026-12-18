@@ -1,9 +1,9 @@
 # P2 — Encodeur et recette
 
-**But** : Crible encode lui-même les requêtes, contrôle les longueurs, fait la recette d'import et accepte de petits lots en ligne. On constitue aussi l'échantillon réel de Legifacile, qui servira jusqu'à la fin.
+**But** : Crible encode lui-même les requêtes, contrôle les longueurs, fait la recette d'import et accepte de petits lots en ligne. On constitue aussi l'échantillon réel du projet pilote, qui servira jusqu'à la fin.
 
 **Jalon J2** :
-- `crible search --query "…"` fonctionne sur l'échantillon Legifacile ;
+- `crible search --query "…"` fonctionne sur l'échantillon pilote ;
 - un lot corrompu (mauvais prompt) est refusé par la recette, et le lot correct est accepté ;
 - un passage trop long est refusé ;
 - MES-04 et MES-05 sont consignées ;
@@ -26,25 +26,25 @@
   - sur 100 textes, le cosinus entre PyTorch et ONNX fp32 vaut au moins 0,9999 (chiffre dans le rapport de la tâche).
 - **Hors périmètre** : le code Rust.
 
-### CONSTITUER-ECHANTILLON-LEGIFACILE
-- **Objectif** : un échantillon réel, représentatif des six structures. **Se fait avec le propriétaire**, dans `legifacile-sandbox`.
+### CONSTITUER-ECHANTILLON-PILOTE
+- **Objectif** : un échantillon réel, représentatif des six structures. **Se fait avec le propriétaire**, dans `pilot-sandbox`.
 - **Dépend de** : ECRIRE-LOTS-PYTHON
 - **À lire** : `04-donnees-et-ingestion.md` (producteurs) ; `02-architecture.md` (découpage validé).
 - **Livrables** :
-  - un script dans le dépôt Legifacile qui sort, avec `BatchWriter`, ~50 000 passages par structure :
+  - un script dans le dépôt du projet pilote qui sort, avec `BatchWriter`, ~50 000 passages par structure :
     - les vecteurs existants de pgvector, en fp16 ;
     - les textes recomposés avec le code actuel et vérifiés contre `src_hash` ;
   - un jeu de ~300 requêtes réelles (jsonl, avec `expected` quand il est connu) ;
-  - les configs d'index provisoires dans `data/legifacile-sample/`.
+  - les configs d'index provisoires dans `data/pilot-sample/`.
 - **Critères d'acceptation** :
   - 100 % des textes recomposés correspondent à `src_hash`, ou les écarts sont listés et expliqués ;
   - les lots sont lus par `LIRE-LOT-PARQUET`.
 - **Hors périmètre** : les schémas définitifs (P10, ADR-0129).
 
 ### REEXPORTER-MODELE-TRANSFORMERS-5
-- **Objectif** : ré-exporter l'ONNX de mDenseOn sous `transformers==5.14.1`, la version qui a produit les vecteurs de production de Legifacile, et prouver la fidélité contre ces vecteurs.
-- **Dépend de** : EXPORTER-MODELE-ONNX, CONSTITUER-ECHANTILLON-LEGIFACILE
-- **À lire** : `04-donnees-et-ingestion.md` (le modèle) ; `08-invariants-et-tests.md` (INV-12, MES-04) ; `adr/0050-reference-mdenseon-sous-transformers-5-14-1-et-reexport-onnx.md` ; `data/legifacile-sample/README.md` (« Limite connue »).
+- **Objectif** : ré-exporter l'ONNX de mDenseOn sous `transformers==5.14.1`, la version qui a produit les vecteurs de production du projet pilote, et prouver la fidélité contre ces vecteurs.
+- **Dépend de** : EXPORTER-MODELE-ONNX, CONSTITUER-ECHANTILLON-PILOTE
+- **À lire** : `04-donnees-et-ingestion.md` (le modèle) ; `08-invariants-et-tests.md` (INV-12, MES-04) ; `adr/0050-reference-mdenseon-sous-transformers-5-14-1-et-reexport-onnx.md` ; `data/pilot-sample/README.md` (« Limite connue »).
 - **Livrables** :
   - `tools/pyproject.toml` et `tools/uv.lock` : `optimum` retiré du groupe `export`, `transformers==5.14.1` épinglé, `onnx` et `onnxscript` ajoutés si l'exportateur les exige ;
   - `tools/export_onnx.py` adapté : export fp32 par `torch.onnx.export`, quantification INT8 dynamique par `onnxruntime.quantization` ; `model.json` porte le champ `export` (versions de `transformers`, `torch`, `onnxruntime`) ;
@@ -53,7 +53,7 @@
   - les chiffres des deux critères, dans le rapport de la tâche.
 - **Critères d'acceptation** :
   - (i) sur les 100 textes de parité, cosinus PyTorch (transformers 5.14.1) contre ONNX fp32 ≥ 0,9999 ;
-  - (ii) sur un tirage déterministe de 100 passages par structure, soit 600 passages de `data/legifacile-sample/`, cosinus ONNX fp32 avec prompt de document contre les vecteurs de production ≥ 0,999 ; minimum, p1 et médiane dans le rapport ;
+  - (ii) sur un tirage déterministe de 100 passages par structure, soit 600 passages de `data/pilot-sample/`, cosinus ONNX fp32 avec prompt de document contre les vecteurs de production ≥ 0,999 ; minimum, p1 et médiane dans le rapport ;
   - `max_tokens` = 8192 vérifié sur le graphe ré-exporté ;
   - l'export est reproductible : même révision, mêmes hash fp32 ;
   - `tools/export_onnx.py` échoue proprement, sans `unwrap()` ni trace non interceptée, si le moteur d'export refuse le modèle.
@@ -90,7 +90,7 @@
 
 ### MESURER-PARITE-ENCODEUR
 - **Objectif** : MES-04 et MES-05.
-- **Dépend de** : ENCODER-REQUETES, CONSTITUER-ECHANTILLON-LEGIFACILE
+- **Dépend de** : ENCODER-REQUETES, CONSTITUER-ECHANTILLON-PILOTE
 - **À lire** : `08-invariants-et-tests.md` ; `docs/mesures/README.md`.
 - **Livrables** :
   - `docs/mesures/MES-04-parite-encodeur.md` : cosinus INT8 et fp32 contre PyTorch sur les requêtes réelles ; rappel@10 des requêtes encodées en INT8 contre fp32 sur l'échantillon (recherche exacte) ;
@@ -143,7 +143,7 @@
 - **Dépend de** : ENCODER-REQUETES, RECETTE-IMPORT
 - **Livrables** :
   - `crible search --query "…"`, avec l'affichage clé, score, champs et un extrait de texte ;
-  - `docs/jalons/J2-demo.md`, avec les commandes exactes sur l'échantillon Legifacile.
+  - `docs/jalons/J2-demo.md`, avec les commandes exactes sur l'échantillon pilote.
 - **Critères d'acceptation** : le scénario J2 passe tel qu'écrit.
 
 ### AJOUTER-ORT-CI
@@ -156,12 +156,12 @@
   - le manifeste versionné de l'artefact (`ci/model-artifact.toml`) : dépôt Hugging Face, sha du commit HF épinglé, noms des fichiers, hash blake3 **complets** de chaque fichier téléchargé, `model.json` compris ;
   - le téléchargement et la vérification : URL explicite `https://huggingface.co/mattboll/mdenseon-onnx/resolve/<sha du commit HF>/<fichier>`, sans jeton, cache GitHub Actions indexé sur les hash du manifeste et **jamais** source de confiance (le contenu restauré est vérifié comme un téléchargement neuf), fichiers placés dans `data/models/mdenseon/` ;
   - le dossier d'envoi de l'artefact préparé dans `data/` (gitignoré) : `model.onnx`, `model.int8.onnx`, `tokenizer.json` et `model.json`, copies exactes de `data/models/mdenseon/`, plus `LICENSE` (texte d'Apache-2.0) et `README.md` (carte du modèle) ;
-  - la correction de `crates/crible/tests/recette_import.rs` : le `return` silencieux (vers les lignes 1333-1352) devient un échec dont le message donne la commande qui produit `data/legifacile-sample/` et `data/models/mdenseon/` ;
+  - la correction de `crates/crible/tests/recette_import.rs` : le `return` silencieux (vers les lignes 1333-1352) devient un échec dont le message donne la commande qui produit `data/pilot-sample/` et `data/models/mdenseon/` ;
   - les cinq corrections ci-dessous ;
   - les durées du job `rust-onnx`, relevées **à froid** (sans cache) et **à cache chaud**, remises à l'orchestrateur pour `docs/suivi.md`.
 - **Critères d'acceptation** :
-  - sur un run **distant**, le job `rust-onnx` exécute la commande `cargo test --locked --workspace -- --include-ignored --skip inv_12_the_legifacile_sample_passes_the_acceptance_check` et les 19 tests ignorés y passent ;
-  - le test de l'échantillon Legifacile est le **seul** exclu, par son nom, et son exclusion est justifiée ;
+  - sur un run **distant**, le job `rust-onnx` exécute la commande `cargo test --locked --workspace -- --include-ignored --skip inv_12_the_pilot_sample_passes_the_acceptance_check` et les 19 tests ignorés y passent ;
+  - le test de l'échantillon pilote est le **seul** exclu, par son nom, et son exclusion est justifiée ;
   - le job Rust actuel reste inchangé et n'installe ni ONNX Runtime ni le groupe `ci` ;
   - le manifeste fige le dépôt, le sha du commit HF et les blake3 complets, `model.json` compris ;
   - un hash faux fait échouer le job en donnant le hash attendu et le hash obtenu ;
@@ -171,10 +171,10 @@
   - un test `#[ignore]` lancé sans son prérequis échoue avec la commande qui le produit, et un test le prouve sur `recette_import.rs` ;
   - les cinq corrections ci-dessous sont faites, chacune avec sa preuve (test, sortie ou diff) ;
   - les durées à froid et à cache chaud sont relevées et remises à l'orchestrateur.
-- **Note du 2026-10-25, après acceptation d'ADR-0062** : les critères ci-dessus décrivent l'état à la clôture d'`AJOUTER-ORT-CI` et ne sont pas réécrits. Depuis `ADR-0062`, la CI exclut **deux** tests de l'échantillon Legifacile, nommés un par un : `inv_12_the_legifacile_sample_passes_the_acceptance_check` et `inv_09_legifacile_sample_queries_return_the_same_results_after_compaction`. La phrase « les 19 tests ignorés » et celle du « seul exclu » valent donc pour la date de clôture, pas après ; `ADR-0062` fait foi pour ces décomptes.
-- **Note du 2026-10-25, après acceptation d'ADR-0063** : la note précédente est prolongée, sans réécriture des critères. Depuis `ADR-0063`, la CI exclut **trois** tests de l'échantillon Legifacile, nommés un par un : `inv_12_the_legifacile_sample_passes_the_acceptance_check`, `inv_09_legifacile_sample_queries_return_the_same_results_after_compaction` et `inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import`. `ADR-0063` fait foi pour ce décompte, et la phrase « les 19 tests ignorés » comme celle du « seul exclu » restent datées de la clôture de la tâche.
-- **Note du 2026-10-28, après acceptation d'ADR-0085** : la note précédente est prolongée, sans réécriture des critères. Depuis `ADR-0085`, la CI exclut **quatre** tests de l'échantillon Legifacile, nommés un par un : `inv_12_the_legifacile_sample_passes_the_acceptance_check`, `inv_09_legifacile_sample_queries_return_the_same_results_after_compaction`, `inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import` et `inv_12_the_reference_batch_acceptance_statistics_are_unchanged`. Les quatre passent par la recette, donc par ONNX Runtime et le vrai modèle. `ADR-0085` fait foi pour ce décompte, et la phrase « les 19 tests ignorés » comme celle du « seul exclu » restent datées de la clôture de la tâche.
-- **Invariants / mesures** : INV-11 (aucune troncature silencieuse : les tests `inv_11_*` passent en CI avec ONNX Runtime), INV-12 (recette d'import : les tests `inv_12_*` passent en CI, sauf l'échantillon Legifacile, local).
+- **Note du 2026-10-25, après acceptation d'ADR-0062** : les critères ci-dessus décrivent l'état à la clôture d'`AJOUTER-ORT-CI` et ne sont pas réécrits. Depuis `ADR-0062`, la CI exclut **deux** tests de l'échantillon pilote, nommés un par un : `inv_12_the_pilot_sample_passes_the_acceptance_check` et `inv_09_pilot_sample_queries_return_the_same_results_after_compaction`. La phrase « les 19 tests ignorés » et celle du « seul exclu » valent donc pour la date de clôture, pas après ; `ADR-0062` fait foi pour ces décomptes.
+- **Note du 2026-10-25, après acceptation d'ADR-0063** : la note précédente est prolongée, sans réécriture des critères. Depuis `ADR-0063`, la CI exclut **trois** tests de l'échantillon pilote, nommés un par un : `inv_12_the_pilot_sample_passes_the_acceptance_check`, `inv_09_pilot_sample_queries_return_the_same_results_after_compaction` et `inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import`. `ADR-0063` fait foi pour ce décompte, et la phrase « les 19 tests ignorés » comme celle du « seul exclu » restent datées de la clôture de la tâche.
+- **Note du 2026-10-28, après acceptation d'ADR-0085** : la note précédente est prolongée, sans réécriture des critères. Depuis `ADR-0085`, la CI exclut **quatre** tests de l'échantillon pilote, nommés un par un : `inv_12_the_pilot_sample_passes_the_acceptance_check`, `inv_09_pilot_sample_queries_return_the_same_results_after_compaction`, `inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import` et `inv_12_the_reference_batch_acceptance_statistics_are_unchanged`. Les quatre passent par la recette, donc par ONNX Runtime et le vrai modèle. `ADR-0085` fait foi pour ce décompte, et la phrase « les 19 tests ignorés » comme celle du « seul exclu » restent datées de la clôture de la tâche.
+- **Invariants / mesures** : INV-11 (aucune troncature silencieuse : les tests `inv_11_*` passent en CI avec ONNX Runtime), INV-12 (recette d'import : les tests `inv_12_*` passent en CI, sauf l'échantillon pilote, local).
 - **Étapes de publication de l'artefact** :
   1. la tâche prépare dans `data/` (gitignoré) le dossier d'envoi décrit dans les livrables ;
   2. le **propriétaire** crée le compte et le dépôt Hugging Face public `mattboll/mdenseon-onnx` (créé le 2026-10-24, encore vide), puis fait l'envoi lui-même avec son jeton (`hf upload`) ; **aucun agent ne publie à sa place** ;

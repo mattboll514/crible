@@ -85,7 +85,7 @@ DATA = REPO / "data"
 MES17 = DATA / "mes17"
 RAW_ROOT = MES17 / "raw"
 KEY_FILE = RAW_ROOT / "key.txt"
-QUERIES = DATA / "legifacile-sample" / "queries.jsonl"
+QUERIES = DATA / "pilot-sample" / "queries.jsonl"
 EXCHANGE = MES17 / "exchange"
 TOML = MES17 / "crible.toml"
 
@@ -105,12 +105,12 @@ GDB_BASE_DIGEST = "sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d
 TRIM_TIMEOUT = 120  # seconds, bounded delay of one `gdb call`
 
 LOTS = [
-    "mes17-legifacile-sample-articles-v1",
-    "mes17-legifacile-sample-jorf-v1",
-    "mes17-legifacile-sample-decisions-v1",
-    "mes17-legifacile-sample-titres-v1",
-    "mes17-legifacile-sample-sarde-v1",
-    "mes17-legifacile-sample-dole-v1",
+    "mes17-pilot-sample-articles-v1",
+    "mes17-pilot-sample-jorf-v1",
+    "mes17-pilot-sample-decisions-v1",
+    "mes17-pilot-sample-titres-v1",
+    "mes17-pilot-sample-sarde-v1",
+    "mes17-pilot-sample-dole-v1",
 ]
 
 # ADR-0157, decision 4. V4 is the combination of the variants that had an

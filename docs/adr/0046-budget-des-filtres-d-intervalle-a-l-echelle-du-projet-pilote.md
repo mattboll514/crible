@@ -1,4 +1,4 @@
-# ADR-0046 — Budget des filtres d'intervalle à l'échelle de Legifacile
+# ADR-0046 — Budget des filtres d'intervalle à l'échelle du projet pilote
 
 - **Statut** : Accepté (décision du propriétaire le 2026-10-22)
 - **Date** : 2026-10-22 (proposition et acceptation)
@@ -28,7 +28,7 @@ ADR-0018 avait annoncé le cas (« une clause d'intervalle seule parcourt toute 
 
 **Ce que pèse un dépassement à l'échelle de la requête.** Le pool se calcule avant le scan dense et avant la branche lexicale. Les autres étapes du budget de `docs/03` sont l'encodage de la requête (20 à 50 ms, MES-05) et le scan du pool (20 à 80 ms pour 8,6 M passages, MES-02). Les cibles de `docs/suivi.md` fixent la latence chaude mono-corpus à **p95 ≤ 698 ms**, contraignante seulement sur le Mac mini en conteneur, et rappellent le principe : « le rappel prime, la latence est indicative ».
 
-**Ce que la mesure ne dit pas.** Les points à l'échelle sont des fixtures écrites par le banc, sans pierres tombales, sans segments et sans vecteurs, et leur distribution est celle de `synth-small`, **pas celle de Legifacile** (longueur des plages de dates, cardinalité réelle des champs). La part de `RoaringBitmap::insert` dans `scan_column` est **calculée** (environ 70 ms des 194,4 ms du domaine plein ; environ 13,3 ms des 21,1 ms du cas `categorie=cat-03` ET `annee`), pas mesurée isolément : c'est une déduction du § 5 de MES-14, appuyée sur la lecture de `roaring` 0.11.5, où l'insertion fait un `binary_search` puis un `Vec::insert`.
+**Ce que la mesure ne dit pas.** Les points à l'échelle sont des fixtures écrites par le banc, sans pierres tombales, sans segments et sans vecteurs, et leur distribution est celle de `synth-small`, **pas celle du projet pilote** (longueur des plages de dates, cardinalité réelle des champs). La part de `RoaringBitmap::insert` dans `scan_column` est **calculée** (environ 70 ms des 194,4 ms du domaine plein ; environ 13,3 ms des 21,1 ms du cas `categorie=cat-03` ET `annee`), pas mesurée isolément : c'est une déduction du § 5 de MES-14, appuyée sur la lecture de `roaring` 0.11.5, où l'insertion fait un `binary_search` puis un `Vec::insert`.
 
 ## Décision
 
@@ -40,9 +40,9 @@ Le budget de filtrage est **séparé en deux lignes**, et le dépassement des fi
 
 3. **Nouvelle tâche `INSERER-POOL-EN-ORDRE`, en P4, juste avant `MESURER-LATENCE-DENSE`.** Elle construit la bitmap de résultat de `scan_column` dans l'ordre croissant des iid, au lieu d'insérer iid par iid. Pas de changement de format, pas de nouvelle structure, pas de dépendance nouvelle. Ses critères sont un test d'égalité des bitmaps produites contre l'implémentation actuelle, puis un rejeu de MES-14 avec les mêmes fixtures ; `docs/08` classe déjà MES-14 en P1 et en P4. La fiche complète figure dans les conséquences ci-dessous.
 
-4. **Index de plage différé (option b).** Le déclencheur d'ADR-0018 est conservé et précisé : la fiche `COMPARER-AVEC-PGVECTOR` (P9) reçoit un livrable de plus, la latence p50/p95 des requêtes avec filtre d'intervalle sur l'index réel de Legifacile (rejeu de MES-14 sur cet index). On n'ouvre un ADR d'index de plage que si la **p95 de bout en bout** de ces requêtes dépasse la cible de latence v1.
+4. **Index de plage différé (option b).** Le déclencheur d'ADR-0018 est conservé et précisé : la fiche `COMPARER-AVEC-PGVECTOR` (P9) reçoit un livrable de plus, la latence p50/p95 des requêtes avec filtre d'intervalle sur l'index réel du projet pilote (rejeu de MES-14 sur cet index). On n'ouvre un ADR d'index de plage que si la **p95 de bout en bout** de ces requêtes dépasse la cible de latence v1.
 
-   Trois raisons au report. Le gain d'un index de plage n'est pas mesuré. Les fixtures de MES-14 suivent la distribution de `synth-small`, pas celle de Legifacile, et une structure dimensionnée sur ces fixtures pourrait être inutile ou mal calibrée. Enfin l'index coûterait de la mémoire, du temps de démarrage (déjà 20 s à 8,58 M passages d'après MES-13) et de la maintenance en P3.
+   Trois raisons au report. Le gain d'un index de plage n'est pas mesuré. Les fixtures de MES-14 suivent la distribution de `synth-small`, pas celle du projet pilote, et une structure dimensionnée sur ces fixtures pourrait être inutile ou mal calibrée. Enfin l'index coûterait de la mémoire, du temps de démarrage (déjà 20 s à 8,58 M passages d'après MES-13) et de la maintenance en P3.
 
 Ce qui n'est **pas** décidé ici : la forme d'un futur index de plage, la valeur d'une éventuelle cible distincte pour les filtres d'intervalle, et tout changement de `N` ou de `exact_threshold` (MES-14 §7 ne permet pas de les déduire).
 
@@ -84,9 +84,9 @@ Aucune n'est appliquée par cet ADR : le propriétaire doit d'abord le passer en
 
 2. **`docs/phases/P4-recherche-rapide.md`** : insérer la fiche `INSERER-POOL-EN-ORDRE` juste avant `### MESURER-LATENCE-DENSE`, telle qu'écrite ci-dessous.
 
-3. **`docs/phases/P9-migration-legifacile.md`**, fiche `COMPARER-AVEC-PGVECTOR`, section « Livrables ». Ajouter un livrable, dans le même esprit que les autres :
+3. **`docs/phases/P9-migration-pilote.md`**, fiche `COMPARER-AVEC-PGVECTOR`, section « Livrables ». Ajouter un livrable, dans le même esprit que les autres :
 
-   - la latence p50/p95 des requêtes **avec filtre d'intervalle** sur l'index réel de Legifacile, par rejeu de MES-14 sur cet index (mêmes cas : domaine plein, domaine réduit par une clause en bitmap), comparée à la cible de latence v1.
+   - la latence p50/p95 des requêtes **avec filtre d'intervalle** sur l'index réel du projet pilote, par rejeu de MES-14 sur cet index (mêmes cas : domaine plein, domaine réduit par une clause en bitmap), comparée à la cible de latence v1.
 
    Et une phrase au critère d'acceptation : un ADR d'index de plage n'est ouvert que si cette p95 **de bout en bout** dépasse la cible (ADR-0046, qui prolonge ADR-0018).
 
@@ -120,7 +120,7 @@ Aucune n'est appliquée par cet ADR : le propriétaire doit d'abord le passer en
 
 | Alternative | Pourquoi écartée |
 |---|---|
-| (b) maintenant : ouvrir un ADR d'index de plage en v1, avec des bitmaps par année pour les dates et par tranche pour les entiers (MES-14 § 7, recommandation 2) | Le gain n'est pas mesuré : il se déduit seulement du coût d'une clause en bitmap (51 à 210 µs), sans campagne sur une implémentation. Les fixtures de MES-14 suivent la distribution de `synth-small`, pas celle de Legifacile. L'index coûterait de la mémoire, du temps de démarrage (déjà 20 s à 8,58 M d'après MES-13) et de la maintenance en P3. Le dépassement mesuré tient dans le budget de bout en bout, donc rien ne presse avant une mesure sur l'index réel. |
+| (b) maintenant : ouvrir un ADR d'index de plage en v1, avec des bitmaps par année pour les dates et par tranche pour les entiers (MES-14 § 7, recommandation 2) | Le gain n'est pas mesuré : il se déduit seulement du coût d'une clause en bitmap (51 à 210 µs), sans campagne sur une implémentation. Les fixtures de MES-14 suivent la distribution de `synth-small`, pas celle du projet pilote. L'index coûterait de la mémoire, du temps de démarrage (déjà 20 s à 8,58 M d'après MES-13) et de la maintenance en P3. Le dépassement mesuré tient dans le budget de bout en bout, donc rien ne presse avant une mesure sur l'index réel. |
 | (a) + (c) seuls, sans tâche d'insertion | Laisse en place un coût identifié comme évitable, environ 70 ms des 194,4 ms du pire cas d'intervalle (calculé, pas mesuré). La tâche est bornée, sans format nouveau ni dépendance, et son critère d'égalité des bitmaps rend le risque de régression faible. Sans elle, la part d'insertion resterait une interprétation. |
 | Ne rien changer : garder « Filtre (bitmaps) < 1 ms » pour tous les filtres | Le budget serait faux pour les filtres d'intervalle, de 100 à 200 fois à 8,58 M passages. Une revue ou une fiche pourrait le supposer tenu et bâtir un plan sur une cible inatteignable avec la structure d'ADR-0018. |
 | Fixer une cible distincte pour les filtres d'intervalle, par exemple 50 ms | Aucune référence ne la fonde, et le propriétaire a posé que le rappel prime et que la latence est indicative. Une cible inventée créerait un critère de jalon que rien ne justifie. |
@@ -132,5 +132,5 @@ Aucune n'est appliquée par cet ADR : le propriétaire doit d'abord le passer en
 - `docs/08-invariants-et-tests.md` : INV-07, MES-14 (P1, P4), MES-02, MES-05, MES-13.
 - ADR-0018, filtres d'intervalle par colonnes de valeurs en RAM (déclencheur conservé).
 - `docs/suivi.md`, « Cibles » (p95 ≤ 698 ms) et « Décisions en attente » (D1).
-- `docs/phases/P4-recherche-rapide.md` (`MESURER-LATENCE-DENSE`) ; `docs/phases/P9-migration-legifacile.md` (`COMPARER-AVEC-PGVECTOR`).
+- `docs/phases/P4-recherche-rapide.md` (`MESURER-LATENCE-DENSE`) ; `docs/phases/P9-migration-pilote.md` (`COMPARER-AVEC-PGVECTOR`).
 - `docs/mesures/MES-13-temps-de-demarrage.md` (démarrage à 8,58 M passages).

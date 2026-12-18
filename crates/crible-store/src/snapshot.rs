@@ -1343,7 +1343,7 @@ mod tests {
 
     #[test]
     fn an_index_name_is_one_path_component() {
-        assert!(validate_index_name("legifacile").is_ok());
+        assert!(validate_index_name("pilot").is_ok());
         for name in ["", ".", "..", "a/b", "a\\b", "/abs"] {
             assert!(
                 validate_index_name(name).is_err(),

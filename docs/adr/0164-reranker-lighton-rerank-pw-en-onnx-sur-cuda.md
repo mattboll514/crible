@@ -46,7 +46,7 @@ Inventaire des modèles de l'organisation `lightonai` sur Hugging Face au 2026-1
    - **PW-2B est mesuré dans la même campagne (MES-19)**, avec le même export. Le format de modèle
      ne distingue pas les tailles : changer de modèle est un changement de dossier.
    - Le français n'est servi qu'**en transfert** ; MES-19 en mesure l'effet réel sur les questions
-     de Legifacile.
+     du projet pilote.
 2. **Export** : le générateur d'`onnxruntime-genai` 0.19.0, en fp16, pour le fournisseur CUDA,
    avec `exclude_lm_head=true`. Crible calcule lui-même le score :
    `score = h · (W[Yes] − W[No])`, où `h` est l'état caché final (après la normalisation finale) de
@@ -76,7 +76,7 @@ Inventaire des modèles de l'organisation `lightonai` sur Hugging Face au 2026-1
      forme ; l'invite elle-même n'est jamais coupée.
    - **Paquets** de 16 candidats au plus, triés par longueur. Ces trois valeurs sont des constantes
      tant que MES-19 ne demande pas de les régler.
-6. **Fidélité de l'export** : sur au moins 50 paires (requête française, passage de Legifacile), les
+6. **Fidélité de l'export** : sur au moins 50 paires (requête française, passage du projet pilote), les
    scores ONNX sur GPU et ceux de `transformers` (référence en fp32 sur processeur) doivent avoir
    une corrélation de Spearman ≥ **0,99**, et le même premier passage pour chaque requête de
    10 candidats. L'outil d'export écrit ce contrôle dans `parity.json`, comme pour l'encodeur
@@ -115,7 +115,7 @@ Une confirmation, sans changement de la décision ci-dessus.
 
 **Statut du complément** : décision du propriétaire du 2026-12-15 (« on va rester sur le 0.8B »).
 
-**Constat.** MES-19 mesure PW-0.8B et PW-2B sur le DGX Spark, sur les 145 questions de l'extrait de Legifacile. À N = 50, les deux ont le même rappel@10 en dense (0,903) et en hybride (0,938), et PW-2B fait un peu moins bien en lexical (0,931 contre 0,938). PW-2B coûte 1,8 fois plus au p50 (2,5 s contre 1,4 s sur `decisions`), et son p95 est près de deux fois plus haut. L'export de PW-2B par `tools/export_reranker.py` passe le contrôle de la décision 6 (Spearman 0,99966, même premier passage pour 8 requêtes sur 8).
+**Constat.** MES-19 mesure PW-0.8B et PW-2B sur le DGX Spark, sur les 145 questions de l'extrait du projet pilote. À N = 50, les deux ont le même rappel@10 en dense (0,903) et en hybride (0,938), et PW-2B fait un peu moins bien en lexical (0,931 contre 0,938). PW-2B coûte 1,8 fois plus au p50 (2,5 s contre 1,4 s sur `decisions`), et son p95 est près de deux fois plus haut. L'export de PW-2B par `tools/export_reranker.py` passe le contrôle de la décision 6 (Spearman 0,99966, même premier passage pour 8 requêtes sur 8).
 
 **Décision.** **PW-0.8B reste le modèle par défaut** (décision 1). PW-2B reste servable par un changement de dossier, sans code de plus ; il n'est pas recommandé. La série N = 100 de PW-2B n'a pas été mesurée : le propriétaire l'a arrêtée une fois N = 20 et 50 connus.
 
@@ -125,7 +125,7 @@ Une précision sur l'obtention du modèle, sans changement de la décision ci-de
 
 **Statut du complément** : décision du propriétaire du 2026-12-16, qui a publié l'export.
 
-**Constat.** Le propriétaire a publié l'export fp16 de PW-0.8B dans le dépôt public `mattboll/lighton-rerank-pw-0.8b-onnx`, au commit `95a032d77cb0250f47b8b604a7495615076ebdb2`, sous licence Apache-2.0, celle du modèle de LightOn. C'est l'export refait le 2026-12-15 par `tools/export_reranker.py` : les sept fichiers servis (`model.json`, `model.onnx`, `model.onnx.data`, `tokenizer.json`, `score_vector.f32`, `LICENSE`, `README.md`) ont, octet pour octet, le contenu de l'export vérifié (Spearman 0,99997, même premier passage pour 8 requêtes sur 8). `parity.json` n'est pas publié, parce qu'il contient des questions et des passages de Legifacile.
+**Constat.** Le propriétaire a publié l'export fp16 de PW-0.8B dans le dépôt public `mattboll/lighton-rerank-pw-0.8b-onnx`, au commit `95a032d77cb0250f47b8b604a7495615076ebdb2`, sous licence Apache-2.0, celle du modèle de LightOn. C'est l'export refait le 2026-12-15 par `tools/export_reranker.py` : les sept fichiers servis (`model.json`, `model.onnx`, `model.onnx.data`, `tokenizer.json`, `score_vector.f32`, `LICENSE`, `README.md`) ont, octet pour octet, le contenu de l'export vérifié (Spearman 0,99997, même premier passage pour 8 requêtes sur 8). `parity.json` n'est pas publié, parce qu'il contient des questions et des passages du projet pilote.
 
 **Décision.** Le dossier du reranker s'obtient **comme celui de mDenseOn** : un téléchargement du dépôt public, **épinglé à un commit**, déposé sous `[paths].models`. Crible ne télécharge rien lui-même : au chargement, il vérifie les empreintes BLAKE3 de `model.json`, comme pour l'encodeur, donc un fichier modifié est refusé.
 

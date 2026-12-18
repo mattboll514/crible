@@ -8,7 +8,7 @@ Two modes for the exact side:
 
 ``export`` (preferred)
     Uses a one-off export of the vectors produced outside production by
-    Legifacile's ``scripts/db/exporter_vecteurs.py``. The export directory
+    the pilot project's ``scripts/db/exporter_vecteurs.py``. The export directory
     contains one ``<corpus>.npz`` per corpus (arrays ``ids`` and ``vectors``)
     or one ``<corpus>/`` directory per corpus with ``vectors.npy`` and
     ``ids.jsonl``. The vectors are read with numpy, in chunks, so a corpus

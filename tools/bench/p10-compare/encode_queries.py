@@ -2,7 +2,7 @@
 """Encode the 97 reference queries with the production encoder (runs on the host).
 
 Same path as MES-00 (``tools/bench/mes00/vecteurs_requetes.py``): the encoder
-is ``serveur_mcp.encodage`` imported from the Legifacile checkout, loaded once,
+is ``serveur_mcp.encodage`` imported from the pilot checkout, loaded once,
 and every query goes through ``encodage.encoder_requete`` -- the very function
 the MCP calls for ``api.recherche_semantique``'s ``query:`` prompt.
 

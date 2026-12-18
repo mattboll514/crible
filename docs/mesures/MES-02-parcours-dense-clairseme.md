@@ -285,7 +285,7 @@ Ce que la mesure **ne** permet pas d'affirmer :
 
 - **que la règle « toujours clairsemé » tienne sur un index multi-segments.** `synth-large` est un
   segment unique de 8,6 M d'iid ; le clairsemé y paie une recherche de segment par passage, coût qui
-  croît avec le nombre de segments d'un index compacté de Legifacile. La mesure ne dit rien de ce
+  croît avec le nombre de segments d'un index compacté du projet pilote. La mesure ne dit rien de ce
   cas, et c'est la principale raison de ne pas changer le seuil sur ces seuls chiffres.
 - que les chiffres vaudraient en conteneur : ils sont natifs, sur un MacBook Air chargé (charge 3,9 à
   4,4, Lightroom actif), pas sur le Mac mini de `docs/08:87` ;
@@ -769,7 +769,7 @@ posées à cette campagne, avec leurs chiffres :
 
 **Ce que la mesure ne tranche pas.** Les petits pools (1 k, 10 k, 100 k) ne sont pas mesurés ; la
 densité 1,0 n'existe que sur la copie compactée, avec un seul point par plage ; le régime au-delà de
-100 segments n'est pas mesuré (Legifacile compacté est attendu à environ 9 segments, `docs/02:179`,
+100 segments n'est pas mesuré (le projet pilote compacté est attendu à environ 9 segments, `docs/02:179`,
 mais un index nourri par attaches journalières peut en compter davantage) ; la machine n'était pas au
 repos, et les amplitudes de la série entrelacée (jusqu'à 21 points sur un pool) montrent que trois
 tours ne suffisent pas à réduire le bruit sous quelques points.

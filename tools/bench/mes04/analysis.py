@@ -33,7 +33,7 @@ import numpy as np
 DIMS = 768
 #: Results compared by the recall.
 K = 10
-#: Structures of the Legifacile sample, in the order of its README.
+#: Structures of the pilot sample, in the order of its README.
 STRUCTURES = ("articles", "decisions", "dole", "jorf", "sarde", "titres")
 
 
@@ -107,7 +107,7 @@ def load_passages(sample_dir: Path, structure: str) -> tuple[np.ndarray, np.ndar
     """
     import pyarrow.parquet as pq
 
-    batch = Path(sample_dir) / "batches" / f"legifacile-sample-{structure}-v1"
+    batch = Path(sample_dir) / "batches" / f"pilot-sample-{structure}-v1"
     paths = sorted(batch.glob("passages-*.parquet"))
     if not paths:
         raise ValueError(f"no passage file under {batch}")

@@ -72,7 +72,7 @@ Les fiches de P6 citent INV-16 (`ROUTES-INDEX`), INV-01 (`ROUTES-DOCUMENTS-ET-LO
 | INV-02 (store) | `crible-store/tests/inv_02_compaction_reads.rs` sous `--features failpoints` : 2 `inv_02_*` | **2 passés, 0 échoué** |
 | INV-04 (protection ADR-0106) | `crible-store/tests/inv_04_lexical_chain.rs` : 5 `inv_04_*` (chaîne enregistrée au commit, reconstruction à l'ouverture en écriture, refus en lecture seule, charge utile v1, compaction) | **5 passés, 0 échoué** |
 
-Aucun de ces tests ne demande l'échantillon Legifacile ; ils sont tous dans la suite ordinaire ou sous `failpoints`. Le critère de charge d'INV-02 (chaque recherche sous 3 × le p99 du repos) n'est pas un test : il est prouvé par MES-16 (section 4).
+Aucun de ces tests ne demande l'échantillon pilote ; ils sont tous dans la suite ordinaire ou sous `failpoints`. Le critère de charge d'INV-02 (chaque recherche sous 3 × le p99 du repos) n'est pas un test : il est prouvé par MES-16 (section 4).
 
 ## 4. Mesures de la phase
 
@@ -115,13 +115,13 @@ Attendu, trois fois : `key: …` puis `sha256: …`, 64 caractères hexadécimau
 ### Étape 2 — les lots dans l'inbox
 
 ```sh
-for batch in data/legifacile-sample/batches/*; do
+for batch in data/pilot-sample/batches/*; do
     cp -Rl "$batch" data/j6-demo/exchange/inbox/
 done
 ls data/j6-demo/exchange/inbox
 ```
 
-Attendu : les six noms `legifacile-sample-articles-v1`, `-decisions-v1`, `-dole-v1`, `-jorf-v1`, `-sarde-v1`, `-titres-v1`. **Observé** : conforme, 514 Mo en liens durs.
+Attendu : les six noms `pilot-sample-articles-v1`, `-decisions-v1`, `-dole-v1`, `-jorf-v1`, `-sarde-v1`, `-titres-v1`. **Observé** : conforme, 514 Mo en liens durs.
 
 ### Étape 3 — démarrer le serveur
 
@@ -167,7 +167,7 @@ from pathlib import Path
 from crible import AsyncClient
 
 URL = "http://127.0.0.1:8080"
-SAMPLE = Path("../data/legifacile-sample")
+SAMPLE = Path("../data/pilot-sample")
 ADMIN, READ, WRITE = (
     __import__("os").environ["CRIBLE_ADMIN_KEY"],
     __import__("os").environ["CRIBLE_READ_KEY"],
@@ -189,7 +189,7 @@ async def main() -> None:
             print(f"index {config['name']} created")
         for config in sorted((SAMPLE / "configs").glob("*.json")):
             index = json.loads(config.read_text(encoding="utf-8"))["name"]
-            job = await writer.attach_batch(index, f"legifacile-sample-{index}-v1")
+            job = await writer.attach_batch(index, f"pilot-sample-{index}-v1")
             job = await writer.wait(job, timeout=1800, poll_interval=1.0)
             print(f"attached {index}: generation {job['generation']}")
         answer = await reader.search("dole", query=QUESTION, mode="hybrid", k=3)
@@ -258,7 +258,7 @@ ls data/j6-demo/exchange/outbox
 curl -s -H "Authorization: Bearer <clé read>" http://127.0.0.1:8080/v1/indexes/dole
 ```
 
-Attendu : six index triés par nom, `dole` à la génération 3, `dole-g3` dans l'outbox, et le détail de `dole` sur la deuxième époque. **Observé** : conforme ; `dole` rend `"epoch": 2`, `"generation": 3`, `"live_passages": 7628`, `"documents": 3593`, `"segments": 1`, `"last_batch":{"batch_id":"legifacile-sample-dole-v1","generation":1}`, et la configuration matérialisée (`rrf`, `fp16`, `exact_threshold":1000`).
+Attendu : six index triés par nom, `dole` à la génération 3, `dole-g3` dans l'outbox, et le détail de `dole` sur la deuxième époque. **Observé** : conforme ; `dole` rend `"epoch": 2`, `"generation": 3`, `"live_passages": 7628`, `"documents": 3593`, `"segments": 1`, `"last_batch":{"batch_id":"pilot-sample-dole-v1","generation":1}`, et la configuration matérialisée (`rrf`, `fp16`, `exact_threshold":1000`).
 
 ### Nettoyage
 
@@ -266,7 +266,7 @@ Attendu : six index triés par nom, `dole` à la génération 3, `dole-g3` dans 
 rm -rf data/j6-demo
 ```
 
-**Observé** : `data/j6-demo` retiré ; `data/legifacile-sample/` et `data/models/` intacts. Le serveur a été arrêté par `SIGTERM` et a rendu `0`.
+**Observé** : `data/j6-demo` retiré ; `data/pilot-sample/` et `data/models/` intacts. Le serveur a été arrêté par `SIGTERM` et a rendu `0`.
 
 ## 6. Décisions (ADR) de la phase
 
@@ -300,7 +300,7 @@ Aucun ADR de la phase n'est `Proposé` : rien n'attend une décision du proprié
 ## 7. Écarts, idées, risques
 
 - **Écart à la conception ouvert** : aucun. Aucun ADR `Proposé` ne dépend de P6. Les écarts de la phase ont tous été tranchés par un ADR `Accepté` (section 6).
-- **Reprise demandée par `suivi.md`** (« Idées hors périmètre », 2026-10-29, ROUTE-RECHERCHE, `@dev`) : le test local `api_and_cli_return_the_same_results_on_the_legifacile_sample` dure **1 796 s** à l'époque de la tâche et **1 901,11 s** dans la série de l'orchestrateur du 2026-10-31, en `--release`. C'est le test le plus long du jalon ; il n'est pas rejoué en CI (cinquième exclusion nommée, ADR-0109). Un mode « plusieurs requêtes par appel » de `crible search` diviserait la durée par dix environ (la CLI recharge le modèle à chaque processus) ; c'est hors périmètre et **à décider par le propriétaire**. Aucune correction n'est demandée pour valider J6.
+- **Reprise demandée par `suivi.md`** (« Idées hors périmètre », 2026-10-29, ROUTE-RECHERCHE, `@dev`) : le test local `api_and_cli_return_the_same_results_on_the_pilot_sample` dure **1 796 s** à l'époque de la tâche et **1 901,11 s** dans la série de l'orchestrateur du 2026-10-31, en `--release`. C'est le test le plus long du jalon ; il n'est pas rejoué en CI (cinquième exclusion nommée, ADR-0109). Un mode « plusieurs requêtes par appel » de `crible search` diviserait la durée par dix environ (la CLI recharge le modèle à chaque processus) ; c'est hors périmètre et **à décider par le propriétaire**. Aucune correction n'est demandée pour valider J6.
 - **Test intermittent confirmé** : `serve_answers_the_probes_and_stops_on_sigterm` a échoué une fois sur la suite complète (`crates/crible/tests/serve_cli.rs:260`, `ConnectionReset`), vert 5/5 seul et vert dans la seconde suite complète. `suivi.md` note déjà ce symptôme pour `serve_stops_on_sigint` (même fichier, même ligne). Il ne bloque pas J6, mais mérite une tâche `CORRIGER-…` (section 8).
 - **Message de fusion** : la fusion de ROUTES-DOCUMENTS-ET-LOTS est `fb663e5 merge: NOM` (paramètre non substitué de `@git`). Aucune réécriture d'historique n'est permise ; la ligne est signalée pour mémoire, sans effet sur J6.
 - **`/docs` rend `303`** vers `/docs/` : c'est la forme d'ADR-0111, mais la consigne de préparation attendait `200` brut. Rien à corriger ; le navigateur suit la redirection.
@@ -315,7 +315,7 @@ Aucun ADR de la phase n'est `Proposé` : rien n'attend une décision du proprié
 Aucune validation n'est demandée ici. Les propositions suivantes sont **hors périmètre** et n'ont pas été appliquées :
 
 - `CORRIGER-ARRET-SOUS-CHARGE` — rendre `try_get` de `crates/crible/tests/serve_cli.rs` tolérant à une connexion réinitialisée pendant le démarrage ou l'arrêt (réessayer au lieu de `expect("the reply is readable")`), pour supprimer l'échec intermittent des deux tests d'arrêt sous la charge de la suite complète. Critère : 20 exécutions consécutives de `cargo test -p crible --test serve_cli` vertes, et aucune régression des assertions `200` de `/health` et `/ready`.
-- `ACCELERER-PREUVE-API-CLI` (à décider) — si le propriétaire le veut, ajouter à `crible search` un mode « plusieurs requêtes par appel » pour ramener `api_and_cli_return_the_same_results_on_the_legifacile_sample` de 1 901 s à quelques minutes. Critère : résultats identiques au bit près sur les 300 questions × 3 modes, durée divisée par dix environ.
+- `ACCELERER-PREUVE-API-CLI` (à décider) — si le propriétaire le veut, ajouter à `crible search` un mode « plusieurs requêtes par appel » pour ramener `api_and_cli_return_the_same_results_on_the_pilot_sample` de 1 901 s à quelques minutes. Critère : résultats identiques au bit près sur les 300 questions × 3 modes, durée divisée par dix environ.
 
 Les corrections qu'un relecteur demanderait après un refus deviendraient, elles, des tâches `CORRIGER-…` dans `docs/phases/P6-serveur-et-api.md`, avec leurs critères d'acceptation.
 

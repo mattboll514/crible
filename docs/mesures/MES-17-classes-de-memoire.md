@@ -6,9 +6,9 @@
 - **Commit** : `0bc657cd18ba00b3649fd39a471fae82fbb37146` (`0bc657c`), branche `tache/T05-MEMOIRE-NON-RENDUE`. Aucun code de production n'a été modifié : les seuls fichiers écrits sont ce rapport et les données brutes sous `data/mes17/` (gitignoré).
 - **Machine** : MacBook Air M3 (8 cœurs, 24 Go), macOS 15.7.7 (24G720). **En conteneur** : Docker Desktop 28.5.1, VM `aarch64` de **10 420 109 312 octets (9,71 Gio)**, 8 vCPU, **aucune limite `--memory`** posée sur le conteneur (ADR-0135, décision 5, la RAM de la VM fait la borne), taille de page **4 096 octets** relevée dans le conteneur (ADR-0135, décision 7).
 - **Image** : `crible:t05-mes17`, `sha256:1603d69c0bd6acecae7f1ae740a2acd6357479105aca41d95328fe09ca3604a5`, construite par l'orchestrateur depuis `0bc657c` et non reconstruite ici. Elle n'a pas de shell : les lectures de `/proc` et du cgroup passent par un conteneur jetable `postgres:17` (voir le protocole).
-- **Jeu de données** : l'échantillon Legifacile, `data/legifacile-sample`, **six lots réels, 205 261 documents et 257 626 passages**, 515 Mo, décrit par son `README.md`. Empreintes relevées : `queries.jsonl` `sha256:fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6` ; manifestes des six lots dans `data/mes17/raw/checksums.json`. Modèle : `data/models/mdenseon` (`model.onnx` fp32 de 1 227 955 436 octets, `tokenizer.json` de 34 363 287 octets), monté en lecture seule.
+- **Jeu de données** : l'échantillon pilote, `data/pilot-sample`, **six lots réels, 205 261 documents et 257 626 passages**, 515 Mo, décrit par son `README.md`. Empreintes relevées : `queries.jsonl` `sha256:fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6` ; manifestes des six lots dans `data/mes17/raw/checksums.json`. Modèle : `data/models/mdenseon` (`model.onnx` fp32 de 1 227 955 436 octets, `tokenizer.json` de 34 363 287 octets), monté en lecture seule.
 - **Configuration** : `data/mes17/crible.toml`, copie du modèle `docker/crible.example.toml` avec une clé `admin`, `[encoder].query_precision = "fp32"`, `/data` sur le volume nommé dédié `crible-mes17-data`, `/exchange` sur `data/mes17/exchange` (dossier de l'hôte, comme `docker/README.md` le prescrit), `search_threads = 0` et `max_concurrent_searches = 0` (les valeurs par défaut).
-- **Index jetable** : `mes17`, créé pour la mesure par `POST /v1/indexes` puis supprimé par `DELETE /v1/indexes/mes17?confirm=mes17`. Aucun autre index, aucun autre volume, aucun autre conteneur n'a été touché ; `crible-p10-data`, `crible-mes-p8-data` et l'instance de développement `legifacile-dev-crible-1` sont restés intacts, et `.env.prod` n'a pas été ouvert.
+- **Index jetable** : `mes17`, créé pour la mesure par `POST /v1/indexes` puis supprimé par `DELETE /v1/indexes/mes17?confirm=mes17`. Aucun autre index, aucun autre volume, aucun autre conteneur n'a été touché ; `crible-p10-data`, `crible-mes-p8-data` et l'instance de développement `pilot-dev-crible-1` sont restés intacts, et `.env.prod` n'a pas été ouvert.
 
 ### Protocole
 
@@ -146,7 +146,7 @@ Aucun défaut d'instrumentation n'est à signaler sur cette campagne. Deux préc
 **Ce que la mesure ne permet pas d'affirmer.**
 
 - **Rien sur l'OOM d'attache du ticket** : il n'est pas archivé, il portait sur un import de production et il demande sa propre reproduction. Les volumes mesurés ici (maximum 5 417,5 MiB, soit 5,3 GiB, de `current` pour 9,71 Gio de VM) restent loin d'une limite.
-- **Rien sur les volumes de production.** L'échantillon fait 257 626 passages, là où Legifacile en compte 9,6 M ; les chiffres disent la classe et le sens, jamais l'échelle. La campagne de MES-09 (`docs/mesures/MES-09-ram-reelle.md`, vers 422-446) reste le point de comparaison déclaré, avec son delta anonyme de 10,55 GiB après attache.
+- **Rien sur les volumes de production.** L'échantillon fait 257 626 passages, là où le projet pilote en compte 9,6 M ; les chiffres disent la classe et le sens, jamais l'échelle. La campagne de MES-09 (`docs/mesures/MES-09-ram-reelle.md`, vers 422-446) reste le point de comparaison déclaré, avec son delta anonyme de 10,55 GiB après attache.
 - **Rien sur la nature exacte de l'anonyme retenu** : la mesure ne distingue pas une arène d'allocateur d'une structure vivante. Un profil de tas ou des compteurs d'allocateur le diraient ; ils ne sont pas dans la campagne.
 - **Rien sur le coût d'un redémarrage avec un index à recharger** : l'état (f) est un redémarrage sans index, donc il ne dit pas si la parade « redémarrer » coûte un rechargement complet de 1,45 GiB de session plus l'index. La campagne complémentaire montre seulement que ce rechargement se reproduit à l'identique (1 446,6 MiB).
 - **Rien sur une éventuelle stabilisation** : six lots ne suffisent pas à dire si la croissance s'arrête, plafonne ou continue indéfiniment. Un septième lot n'a pas été attaché.
@@ -192,7 +192,7 @@ Aucun défaut d'instrumentation n'est à signaler sur cette campagne. Deux préc
   l'orchestrateur le 2026-11-22 depuis `31e9804` et non reconstruite ici (journal
   `data/mes17/build-t05-suite.log`). Elle n'a pas de shell : les lectures passent par un conteneur
   `postgres:17` jetable et `--pull=never`.
-- **Jeu de données** : l'échantillon Legifacile, `data/legifacile-sample`, six lots réels,
+- **Jeu de données** : l'échantillon pilote, `data/pilot-sample`, six lots réels,
   **205 261 documents et 257 626 passages**, 515 Mo ; `queries.jsonl`
   `sha256:fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6` ; modèle `mdenseon`
   (`data/models`), monté en lecture seule.
@@ -201,7 +201,7 @@ Aucun défaut d'instrumentation n'est à signaler sur cette campagne. Deux préc
   `crible-mes17-data`, `/exchange` sur `data/mes17/exchange`, `search_threads = 0` et
   `max_concurrent_searches = 0` (valeurs par défaut). Aucun réglage d'allocateur dans l'image ni dans
   la configuration : la variante n'existe que dans l'environnement du conteneur, posé par le harnais.
-- **Exploitation** : l'instance de développement de Legifacile, `legifacile-dev-crible-1`, était
+- **Exploitation** : l'instance de développement du projet pilote, `pilot-dev-crible-1`, était
   **arrêtée** par le propriétaire pendant toute la campagne, et n'a jamais été démarrée. La
   production n'a été ni lue ni approchée (ADR-0032). Aucun autre conteneur, volume ou réseau n'a été
   touché : seuls `crible-mes17`, `crible-mes17-data`, les sondes `postgres:17 --rm` et le port 18017
@@ -218,7 +218,7 @@ présent ; (f) `DELETE` de l'index ; (g) redémarrage sans index.
 V0 deux fois (contrôle), V1, V2 et V3 une fois. **V4 ne tourne pas**, puisque aucune variante n'a
 d'effet au sens d'ADR-0158 (voir « Lecture »). Chaque parcours part d'un conteneur neuf ; le volume
 est réutilisé, l'index ayant été supprimé à l'état (f). Un parcours supplémentaire dure environ
-28 minutes de VM, avec l'instance de développement de Legifacile arrêtée : c'est ce coût qu'ADR-0158
+28 minutes de VM, avec l'instance de développement du projet pilote arrêtée : c'est ce coût qu'ADR-0158
 épargne.
 
 **Harnais versionné** : `tools/bench/mes17/measure.py` (bibliothèque standard seule) et
@@ -235,9 +235,9 @@ python3 tools/bench/mes17/measure.py init --run "$RUN" --variant V0
 python3 tools/bench/mes17/measure.py state a-fresh --run "$RUN"
 python3 tools/bench/mes17/measure.py create --run "$RUN"
 python3 tools/bench/mes17/measure.py state b-index-open --run "$RUN"
-for lot in mes17-legifacile-sample-articles-v1 mes17-legifacile-sample-jorf-v1 \
-           mes17-legifacile-sample-decisions-v1 mes17-legifacile-sample-titres-v1 \
-           mes17-legifacile-sample-sarde-v1 mes17-legifacile-sample-dole-v1; do
+for lot in mes17-pilot-sample-articles-v1 mes17-pilot-sample-jorf-v1 \
+           mes17-pilot-sample-decisions-v1 mes17-pilot-sample-titres-v1 \
+           mes17-pilot-sample-sarde-v1 mes17-pilot-sample-dole-v1; do
   python3 tools/bench/mes17/measure.py attach --run "$RUN" --lot "$lot"
 done
 python3 tools/bench/mes17/measure.py state c-after-attach --run "$RUN"
@@ -523,8 +523,8 @@ rétention ne baisse pas. Le nombre et le `Rss` des arènes ne suivent donc pas 
 - **Elle ne départage pas une structure vivante d'une fragmentation.** Les réglages d'allocateur ne
   font pas baisser la rétention ; V2 ne teste pas la fragmentation que `malloc_trim(0)` rendrait, et
   aucun profil ni compteur d'allocateur n'est dans la campagne (ADR-0157, décision 6).
-- **Rien sur la production ni sur l'OOM non archivé de Legifacile.** L'échantillon fait 257 626
-  passages, là où Legifacile en compte 9,6 M ; les chiffres disent la classe et le sens, jamais
+- **Rien sur la production ni sur l'OOM non archivé du projet pilote.** L'échantillon fait 257 626
+  passages, là où le projet pilote en compte 9,6 M ; les chiffres disent la classe et le sens, jamais
   l'échelle. L'OOM d'attache du ticket 05 n'est pas archivé et demande sa propre reproduction.
 - **Rien sur la latence.** Les variantes changent l'allocateur, donc le temps ; la campagne ne mesure
   pas la latence et aucune phrase sur ce sujet ne serait une affirmation mesurée.
@@ -569,7 +569,7 @@ nouvelle demande un **nouvel ADR** (ADR-0158, décision 4 ; ADR-0157, décisions
 
 ## Troisième campagne, 2026-11-22 : essai de `malloc_trim(0)` (ADR-0159)
 
-- **Tâche** : `T05-ESSAI-MALLOC-TRIM` (v1.1), suite du ticket 05 de Legifacile. Troisième campagne de
+- **Tâche** : `T05-ESSAI-MALLOC-TRIM` (v1.1), suite du ticket 05 du projet pilote. Troisième campagne de
   MES-17, décidée par ADR-0159 (accepté le 2026-11-22). L'appel se fait dans le processus du serveur,
   par `gdb -p`, depuis un conteneur annexe jetable. **La campagne ne corrige rien** : `malloc_trim`
   n'entre ni dans le code, ni dans l'image, ni dans `crible.toml` (ADR-0159, décision 7).
@@ -595,16 +595,16 @@ nouvelle demande un **nouvel ADR** (ADR-0158, décision 4 ; ADR-0157, décisions
   `runtime` de `docker/Dockerfile`), paquet `gdb` **13.1-3** et rien d'autre, glibc
   `2.36-9+deb12u14`. Le téléchargement de la base et du paquet est celui qu'autorise ADR-0159,
   décision 2 ; l'image est ensuite utilisée en `--pull=never`.
-- **Jeu de données** : l'échantillon Legifacile de la première campagne, `data/legifacile-sample`,
+- **Jeu de données** : l'échantillon pilote de la première campagne, `data/pilot-sample`,
   six lots réels, 205 261 documents et 257 626 passages ; `queries.jsonl` présent mais **aucune
   requête n'est lancée** (les états (d) et (e) ne sont pas rejoués).
 - **Configuration** : `data/mes17/crible.toml`, identique à la seconde campagne ; volume nommé
   jetable `crible-mes17-data`, recréé pour cette campagne et supprimé après. Aucune variable
   `GLIBC_TUNABLES` : les deux parcours sont sans variante (`--variant V0`, variable absente, vérifié
   par `docker inspect` et `null` dans `run.json`).
-- **Exploitation** : `legifacile-dev-crible-1` était **arrêté** (`Exited (0)`) avant le premier
+- **Exploitation** : `pilot-dev-crible-1` était **arrêté** (`Exited (0)`) avant le premier
   parcours et l'est resté après le dernier, vérifié au début et à la fin ; il n'a jamais été touché.
-  Les deux conteneurs de base de données au repos (`poc-presidio-db-1`, `legifacile-dev-postgres-1`)
+  Les deux conteneurs de base de données au repos (`poc-presidio-db-1`, `pilot-dev-postgres-1`)
   n'ont pas été touchés : 13,4 puis 13,8 MiB et 226,2 puis 226,3 MiB de mémoire, relevés par
   `docker stats --no-stream` au début et à la fin. Seuls `crible-mes17`, `crible-mes17-gdb`,
   `crible-mes17-selftest`, le volume `crible-mes17-data`, les sondes `postgres:17 --rm` et le port
@@ -787,7 +787,7 @@ lecture pour (f)−(f′) — la règle porte sur (c)−(c′) — : c'est une *
 
 **Ce que cette campagne ne conclut pas.** Ni « fuite », ni « pas de fuite » : une part est rendue par
 `malloc_trim(0)` et une autre reste, sans que la campagne dise laquelle est une structure vivante.
-Rien sur l'échelle de production — l'échantillon fait 257 626 passages, là où Legifacile en compte
+Rien sur l'échelle de production — l'échantillon fait 257 626 passages, là où le projet pilote en compte
 9,6 M —, rien sur la latence, rien sur le coût d'un `malloc_trim` périodique, rien sur l'OOM
 d'attache du ticket 05.
 
@@ -861,7 +861,7 @@ décision 7). Aucune n'est décidée ici.
 
 ## Campagne de contrôle d'ADR-0160, 2026-11-22
 
-- **Tâche** : `T05-CORRIGER-MALLOC-TRIM` (v1.1), correction du ticket 05 de Legifacile. Campagne de
+- **Tâche** : `T05-CORRIGER-MALLOC-TRIM` (v1.1), correction du ticket 05 du projet pilote. Campagne de
   contrôle d'ADR-0160, décision 6, accepté le 2026-11-22 : c'est la mesure qui précède la fusion du
   `malloc_trim(0)` appelé par le serveur à la fin de chaque job.
 - **Commit** : `3f334c940246380199158c97ec18ee868b4828d7`, branche
@@ -891,14 +891,14 @@ décision 7). Aucune n'est décidée ici.
   laisse toutes les autres lignes au défaut `info` de l'image (ADR-0096) et n'allume que la cible de
   la ligne `trim` ; l'image de référence ne contient pas ce module et n'émet donc aucune ligne
   `trim`, ce que les relevés confirment.
-- **Jeu de données** : l'échantillon Legifacile de la première campagne, `data/legifacile-sample`,
+- **Jeu de données** : l'échantillon pilote de la première campagne, `data/pilot-sample`,
   six lots réels, **205 261 documents et 257 626 passages** ; `queries.jsonl`, 300 requêtes ; modèle
   `mdenseon` monté en lecture seule.
 - **Configuration** : `data/mes17/crible.toml`, identique aux deux campagnes précédentes, sans
   variante `GLIBC_TUNABLES` (`null` dans les quatre `run.json`).
-- **Exploitation** : `legifacile-dev-crible-1` était **arrêté** (`Exited (0)`) au début et à la fin de
+- **Exploitation** : `pilot-dev-crible-1` était **arrêté** (`Exited (0)`) au début et à la fin de
   la campagne, et n'a jamais été touché. Les deux conteneurs de base de données au repos
-  (`poc-presidio-db-1`, `legifacile-dev-postgres-1`) n'ont pas été touchés : 13,4 puis 13,4 MiB et
+  (`poc-presidio-db-1`, `pilot-dev-postgres-1`) n'ont pas été touchés : 13,4 puis 13,4 MiB et
   226,3 puis 226,3 MiB de mémoire, relevés par `docker stats --no-stream` au début et à la fin.
   Seuls `crible-mes17`, le volume `crible-mes17-data`, les sondes `postgres:17 --rm` et le port
   18017 ont servi. La production n'a été ni lue ni approchée (ADR-0032).
@@ -1107,7 +1107,7 @@ se recouvrent.
 aucune requête n'a traversé un trim (réserve 1), donc l'effet d'un trim sur une requête en vol
 **n'est pas observé** ; il est seulement **borné** par les durées mesurées, 5,3 à 29,4 ms.
 
-**Ce que la campagne ne conclut pas.** Rien sur l'échelle de Legifacile (l'échantillon fait
+**Ce que la campagne ne conclut pas.** Rien sur l'échelle du projet pilote (l'échantillon fait
 257 626 passages pour 9,6 M), rien sur le pic pendant une attache, rien sur l'OOM du ticket 05, rien
 sur les 627,09 MiB de (c)−(b) qui restent dans la correction — le trim les laisse en place, comme
 ADR-0160, décision 8, l'annonce.

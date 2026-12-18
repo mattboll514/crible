@@ -5,7 +5,7 @@
 The task re-exports the mDenseOn ONNX graph under ``transformers==5.14.1``
 (ADR-0050), records the versions of that run in ``model.json``, and proves the
 fidelity of the new graph against the production vectors of
-``data/legifacile-sample/``.
+``data/pilot-sample/``.
 
 Coverage, in the order of the task sheet:
 
@@ -24,7 +24,7 @@ Coverage, in the order of the task sheet:
   ``CRIBLE_EXPORT_REPRO``).
 
 The heavy resources (``torch``, ``transformers``, ``onnxruntime``,
-``tokenizers``, the exported model, the Legifacile sample) are absent from the
+``tokenizers``, the exported model, the pilot sample) are absent from the
 default environment and from CI. Every test that needs one skips with an
 explicit reason; the rest run offline, as the tests of ``EXPORTER-MODELE-ONNX``
 do.
@@ -38,8 +38,8 @@ Contract expected from ``tools/export_onnx.py``, written by the task:
   ``p1_cosine``, ``median_cosine`` and ``min_cosine_required``, and raises
   ``ValueError`` when the minimum is below ``MIN_FIDELITY_COSINE``;
 - ``sample_passages(sample_dir, per_structure=100)`` draws a deterministic set
-  of passages from every structure of a Legifacile sample laid out as
-  ``<sample_dir>/batches/legifacile-sample-<structure>-v1/``, and returns one
+  of passages from every structure of a pilot sample laid out as
+  ``<sample_dir>/batches/pilot-sample-<structure>-v1/``, and returns one
   mapping per passage with the keys ``structure``, ``key``, ``text`` and
   ``vector`` (``float32``, ``dims`` components, read from the batch, not
   re-encoded).
@@ -65,7 +65,7 @@ import export_onnx
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS_DIR = Path(__file__).resolve().parents[1]
 MODEL_DIR = REPO_ROOT / "data" / "models" / "mdenseon"
-SAMPLE_DIR = REPO_ROOT / "data" / "legifacile-sample"
+SAMPLE_DIR = REPO_ROOT / "data" / "pilot-sample"
 
 DIMS = export_onnx.DIMS
 HEX64 = "0" * 64
@@ -117,19 +117,19 @@ requires_parity_report = pytest.mark.skipif(
 )
 requires_sample = pytest.mark.skipif(
     not _sample_ready(),
-    reason=f"no Legifacile sample in {SAMPLE_DIR} (gitignored, see its README)",
+    reason=f"no pilot sample in {SAMPLE_DIR} (gitignored, see its README)",
 )
 requires_model_and_sample = pytest.mark.skipif(
     bool(_missing_export_modules()) or not _model_dir_ready() or not _sample_ready(),
     reason=(
-        "needs the export group, the exported model and the Legifacile sample: "
+        "needs the export group, the exported model and the pilot sample: "
         f"missing modules {_missing_export_modules()}"
     ),
 )
 
 
 # --------------------------------------------------------------------------- #
-# Synthetic Legifacile sample, for the tests that run offline.
+# Synthetic pilot sample, for the tests that run offline.
 # --------------------------------------------------------------------------- #
 
 
@@ -164,15 +164,15 @@ def _write_sample_batch(
     *,
     parts: int = 1,
 ) -> Path:
-    """Writes a fake Legifacile batch, with the real column types."""
-    batch = sample_dir / "batches" / f"legifacile-sample-{structure}-v1"
+    """Writes a fake pilot batch, with the real column types."""
+    batch = sample_dir / "batches" / f"pilot-sample-{structure}-v1"
     batch.mkdir(parents=True)
     (batch / "manifest.json").write_text(
         json.dumps(
             {
                 "format": "crible-batch",
                 "format_version": 1,
-                "batch_id": f"legifacile-sample-{structure}-v1",
+                "batch_id": f"pilot-sample-{structure}-v1",
                 "index": structure,
                 "mode": "upsert",
                 "created_at": "2026-10-23T00:00:00Z",
@@ -553,7 +553,7 @@ def test_fidelity_refuses_a_sample_stored_in_another_precision(tmp_path):
 def test_inv_12_vectors_encoded_without_the_document_prompt_are_refused():
     """The failure mode INV-12 guards against: the prompt left out.
 
-    ``data/legifacile-sample/README.md`` measures 0.708 to 0.768 without the
+    ``data/pilot-sample/README.md`` measures 0.708 to 0.768 without the
     prompt on the previous ONNX graph; the threshold must reject that.
     """
     import onnxruntime as ort

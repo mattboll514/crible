@@ -20,14 +20,14 @@
 #
 # Data: `data/mes06/` (gitignored, 17 Go at the end of the campaign: six sample
 # indexes and a clone of `synth-large`). The harness never writes into
-# `data/legifacile-sample/` or `data/synth-large/`; `synth-large` is APFS-cloned
+# `data/pilot-sample/` or `data/synth-large/`; `synth-large` is APFS-cloned
 # (`cp -cR`) and the copy alone is edited.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 DATA="$ROOT/data/mes06"
 RAW="$DATA/raw"
-SAMPLE="$ROOT/data/legifacile-sample"
+SAMPLE="$ROOT/data/pilot-sample"
 QUERIES="$SAMPLE/queries.jsonl"
 FILTERS="$ROOT/tools/bench/mes06/filters.json"
 FILTERS_SECONDARY="$ROOT/tools/bench/mes06/filters-secondary.json"
@@ -96,7 +96,7 @@ prepare)
         ( time ./target/release/crible attach \
             --data "$DATA" --models "$ROOT/data/models" \
             --index "$structure" \
-            "$SAMPLE/batches/legifacile-sample-$structure-v1" ) \
+            "$SAMPLE/batches/pilot-sample-$structure-v1" ) \
             >> "$RAW/attach-$structure.txt" 2>&1
     done
     ;;

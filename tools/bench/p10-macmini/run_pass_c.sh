@@ -8,7 +8,7 @@
 # code is not touched.
 #
 # Every `docker run` is `--rm` and foreground. Nothing runs in the background,
-# nothing touches Supabase, the Legifacile repository or Docker Desktop.
+# nothing touches Supabase, the pilot repository or Docker Desktop.
 #
 # Usage:
 #   sh tools/bench/p10-macmini/run_pass_c.sh scan <articles|decisions> <n>

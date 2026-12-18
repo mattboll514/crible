@@ -19,7 +19,7 @@
 
 ### Le ticket, et ce qu'il constate
 
-Le ticket 10 du projet Legifacile (`../legifacile/tickets-crible/10-disk-bytes-instables.md`) porte sur la version 1.0.0. `sizes.disk_bytes` de `GET /v1/indexes/{index}` est la taille du dossier de l'index, mesurée par une marche du système de fichiers (`crates/crible-server/src/indexes.rs:578`, `directory_size`). Cette marche compte tout ce que le dossier contient :
+Le ticket 10 du projet pilote (`../pilote/tickets-crible/10-disk-bytes-instables.md`) porte sur la version 1.0.0. `sizes.disk_bytes` de `GET /v1/indexes/{index}` est la taille du dossier de l'index, mesurée par une marche du système de fichiers (`crates/crible-server/src/indexes.rs:578`, `directory_size`). Cette marche compte tout ce que le dossier contient :
 
 - les fichiers `records.sqlite-wal` et `-shm`, dont la taille dépend des points de contrôle de SQLite ;
 - les dossiers `tmp-*` d'une attache en cours ;
@@ -28,7 +28,7 @@ Le ticket 10 du projet Legifacile (`../legifacile/tickets-crible/10-disk-bytes-i
 
 Le même index rend donc deux valeurs différentes sans qu'une ligne de données ait changé, et sa valeur **baisse au redémarrage** quand la reprise efface un résidu. Sur le Crible de développement, l'index `articles` rend `7 420 957 206` octets alors que son WAL ne pèse que 4,2 Mo et qu'aucun segment excédentaire n'existe : l'écart actuel est faible, mais il n'est borné par aucune construction.
 
-Legifacile veut un chiffre **stable** pour l'état du service et pour l'estimation d'une sauvegarde. Un chiffre qui inclut des orphelins surestime le besoin, et un chiffre qui chute au redémarrage fait croire à une perte. `docs/suivi.md` cite d'ailleurs `disk_bytes` pour suivre la croissance des index de P2, et la comparaison entre deux jours n'est fiable que si aucun WAL ni `tmp-*` ne traîne.
+Le projet pilote veut un chiffre **stable** pour l'état du service et pour l'estimation d'une sauvegarde. Un chiffre qui inclut des orphelins surestime le besoin, et un chiffre qui chute au redémarrage fait croire à une perte. `docs/suivi.md` cite d'ailleurs `disk_bytes` pour suivre la croissance des index de P2, et la comparaison entre deux jours n'est fiable que si aucun WAL ni `tmp-*` ne traîne.
 
 ### Ce que la conception fixe déjà, et ce qu'elle interdit
 
@@ -125,7 +125,7 @@ Un membre de réponse nouveau, sans effet sur les membres existants (ADR-0143, d
 ## Conséquences
 
 - **Positives** :
-  - Legifacile obtient le chiffre stable qu'il demande, sur la route qu'il consulte déjà, sans changer de client ni de version de contrat ;
+  - Le projet pilote obtient le chiffre stable qu'il demande, sur la route qu'il consulte déjà, sans changer de client ni de version de contrat ;
   - `disk_bytes` garde son sens d'exploitation — l'espace réellement occupé, qu'un opérateur compare à `du` — sans qu'aucun client 1.0 ne voie de différence ;
   - `live_bytes` ne lit pas le disque : la route ne peut plus ni échouer sur un fichier disparu ni varier pendant qu'une attache renomme un `tmp-*` ;
   - les deux nombres se lisent ensemble : `disk_bytes − live_bytes` est l'espace non vectoriel, transitoires compris, et l'écart qui choquait le ticket devient une information ;
@@ -155,7 +155,7 @@ Un membre de réponse nouveau, sans effet sur les membres existants (ADR-0143, d
 
 ## Références
 
-- Ticket : `../legifacile/tickets-crible/10-disk-bytes-instables.md` (constat, reproduction, pistes 1 à 3, relevé du 2026-11-10 sur `articles`).
+- Ticket : `../pilote/tickets-crible/10-disk-bytes-instables.md` (constat, reproduction, pistes 1 à 3, relevé du 2026-11-10 sur `articles`).
 - Conception : `docs/05-api.md:118-137` (corps de `GET /v1/indexes/{index}`, exemple `:128`, définitions `:133-134`) ; `docs/02-architecture.md:87` (fichiers dérivés), `:140` (un patch ne crée aucun segment), `:144-152` (reprise au démarrage, suppression des segments absents de la table) ; `docs/04-donnees-et-ingestion.md:331` (contenu d'un instantané).
 - Mesure : `docs/mesures/routes-en-conteneur-2026-11-03.md:125` (coût de `sizes.disk_bytes`, 0,0483 ms en p50, 0,104 ms en p95, 31 fichiers), `:156` (0,05 ms, « ce qui domine une route n'est pas ce qu'on croit »).
 - ADR : ADR-0016 (le commit SQLite est l'unique point de commit, manifeste dérivé), ADR-0064 et ADR-0065 (format et contenu d'un instantané, restauration), ADR-0069 (`codes.bin` dérivé et reconstruit), ADR-0105 (corps des deux `GET`, décision 3), ADR-0112 (client Python sans type déclaré), ADR-0117 (analytics, `disk_bytes` tous fichiers confondus, décision 2), ADR-0124 (`/v1/stats`, membres fixes, `disk_bytes` seule taille stockée), ADR-0135 (seuil de latence des routes), ADR-0143 (politique de version de la ligne 1.x, décisions 1 et 2), ADR-0146 (routes de l'API pendant le chargement au démarrage).

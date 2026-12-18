@@ -55,7 +55,7 @@ Détail des tests en mode debug :
 | `crible` | 136 | 0 | 18 | 127,2 s |
 | **Total** | **1 234** | **0** | **28** | — |
 
-Les 28 tests ignorés sont les tests qui demandent ONNX Runtime, Docker ou l'échantillon Legifacile. La CI distante est verte sur `fa7fbb8` (run `41691838991`) : les jobs `Rust`, `Rust with ONNX Runtime`, `Python` et `Tools` passent, et le job `Rust with ONNX Runtime` y lance les tests `#[ignore]` qui demandent ONNX Runtime. Ces tests n'ont donc pas été rejoués ici.
+Les 28 tests ignorés sont les tests qui demandent ONNX Runtime, Docker ou l'échantillon pilote. La CI distante est verte sur `fa7fbb8` (run `41691838991`) : les jobs `Rust`, `Rust with ONNX Runtime`, `Python` et `Tools` passent, et le job `Rust with ONNX Runtime` y lance les tests `#[ignore]` qui demandent ONNX Runtime. Ces tests n'ont donc pas été rejoués ici.
 
 ## 3. Invariants de la phase
 

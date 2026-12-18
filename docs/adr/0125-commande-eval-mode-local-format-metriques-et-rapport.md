@@ -23,7 +23,7 @@ Les décisions voisines bornent une partie du terrain. ADR-0076, décision 1, d�
 L'analyse de `@architecte` a été vérifiée aux sources citées ; les dix-sept points sont confirmés, avec deux précisions utiles :
 
 - `docs/06:140` nomme bien « recall@k, MRR et nDCG@k », alors qu'aucun jugement gradué n'existe dans les données et que le seul précédent, ADR-0092, a écarté nDCG faute de définition ;
-- `data/legifacile-sample/queries.jsonl` porte `id`, `question`, `corpus`, `structure`, `satisfiable` et un `expected` d'**objets** (`src_id`, `num`, `texte_cid`…), et non le format de `docs/06:133` ; un convertisseur est donc nécessaire. Le fichier n'est pas en CI, et `synth-small` y est généré (`.github/workflows/ci.yml:37-42`) ;
+- `data/pilot-sample/queries.jsonl` porte `id`, `question`, `corpus`, `structure`, `satisfiable` et un `expected` d'**objets** (`src_id`, `num`, `texte_cid`…), et non le format de `docs/06:133` ; un convertisseur est donc nécessaire. Le fichier n'est pas en CI, et `synth-small` y est généré (`.github/workflows/ci.yml:37-42`) ;
 - `docs/05:115` montre `search.rescore_candidates` et `search.exact_threshold` comme clés de configuration, et `docs/05:258-274` ne porte aucun champ de requête qui les remplacerait ;
 - `docs/mesures/README.md:5-8` ne prévoit que `MES-xx-<slug>.md`, et `:20` demande d'écrire l'échauffement et le nombre de répétitions, sans les fixer.
 
@@ -67,7 +67,7 @@ Précisions :
 
 ### Décision 3 — Entrée : le format de `docs/06` est normatif, JSONL, converti depuis l'échantillon
 
-**Décision.** Le format d'entrée est celui de `docs/06:130-136`, **normatif** : un fichier **JSONL**, une ligne par requête, `{ "id", "query" | "vector", "filter"?, "expected"? }`. Un **convertisseur Python** dans `tools/bench/` produit ce format depuis `data/legifacile-sample/queries.jsonl`. Une ligne invalide **arrête** la commande avec son **numéro de ligne**.
+**Décision.** Le format d'entrée est celui de `docs/06:130-136`, **normatif** : un fichier **JSONL**, une ligne par requête, `{ "id", "query" | "vector", "filter"?, "expected"? }`. Un **convertisseur Python** dans `tools/bench/` produit ce format depuis `data/pilot-sample/queries.jsonl`. Une ligne invalide **arrête** la commande avec son **numéro de ligne**.
 
 Précisions :
 
@@ -201,14 +201,14 @@ Précisions :
 
 ### Décision 14 — Tests en CI sur `synth-small`, rapport de l'échantillon en local
 
-**Décision.** Les tests d'`eval` tournent **en CI sur `synth-small`**, avec des requêtes à **`vector`** : aucun nouveau test local n'est exclu de la CI (ADR-0062, ADR-0123, décision 11). Le rapport de l'**échantillon** (`data/legifacile-sample`) est produit **en local par `@dev`** dans `docs/mesures/`, et la démo de J7 le rejoue.
+**Décision.** Les tests d'`eval` tournent **en CI sur `synth-small`**, avec des requêtes à **`vector`** : aucun nouveau test local n'est exclu de la CI (ADR-0062, ADR-0123, décision 11). Le rapport de l'**échantillon** (`data/pilot-sample`) est produit **en local par `@dev`** dans `docs/mesures/`, et la démo de J7 le rejoue.
 
 Précisions :
 
 - `synth-small` est généré en CI (`.github/workflows/ci.yml:37-42`) ; ses vecteurs permettent d'exercer `eval` sans modèle ni données de production ;
 - les tests de CI couvrent le format d'entrée, les métriques, `--exact-threshold`, `--rescore-candidates`, `--repeat`, `--baseline` et le refus d'écrasement ;
 - le test de la régression injectée (décision 8) est ordinaire, en CI, sur `synth-small` ;
-- l'échantillon Legifacile reste hors de la CI ; aucun `--skip` n'est ajouté à la liste fermée de `docs/07` ;
+- l'échantillon pilote reste hors de la CI ; aucun `--skip` n'est ajouté à la liste fermée de `docs/07` ;
 - le rapport de l'échantillon est une campagne locale du propriétaire, pas un test ; il est relu par `@relecteur` et versionné par `@git`.
 
 ### Décision 15 — `docs/jalons/J7-demo.md`
@@ -241,7 +241,7 @@ Précisions :
 Précisions :
 
 - `eval` réutilise les types et les fonctions du moteur : configuration d'index, ouverture en lecture, encodage, recherche, regroupement ; aucun second moteur n'est écrit ;
-- le convertisseur Python lit `data/legifacile-sample/queries.jsonl` et écrit le format de la décision 3, sans toucher au moteur ;
+- le convertisseur Python lit `data/pilot-sample/queries.jsonl` et écrit le format de la décision 3, sans toucher au moteur ;
 - aucune dépendance nouvelle, ni Rust ni Python : `serde_json` (ADR-0027) et `clap` suffisent, et le convertisseur n'utilise que la bibliothèque standard ;
 - `docs/07:15` cite déjà `eval` dans le binaire ; cette décision ne change pas la liste des crates.
 
@@ -293,7 +293,7 @@ Il s'ensuit que `--models` n'est obligatoire que lorsqu'une branche dense doit e
   - la fidélité mesurée sur l'échantillon (pools d'au plus 50 000 passages) ne vaut pas preuve à 8,58 M ; la confirmation reste en P9 (ADR-0076) ;
   - le seuil de régression de 0,005 en valeur absolue : sur un jeu de quelques dizaines de requêtes, une seule requête vaut plus que le seuil, et le rapport doit dire son `n` ;
   - la durée d'une campagne avec `R = 3` et l'échauffement sur six index : un temps qui rendrait la démo de J7 pénible demanderait un réglage, pas un code différent ;
-  - le format de `data/legifacile-sample/queries.jsonl` : un changement de schéma casserait le convertisseur, et la conversion doit être testée ;
+  - le format de `data/pilot-sample/queries.jsonl` : un changement de schéma casserait le convertisseur, et la conversion doit être testée ;
   - le mode API, quand il viendra : s'il n'utilise pas les mêmes métriques et le même schéma, les rapports cesseront d'être comparables.
 
 ## Alternatives écartées
@@ -322,5 +322,5 @@ Il s'ensuit que `--models` n'est obligatoire que lorsqu'une branche dense doit e
 - Fiche : `docs/phases/P7-observabilite.md:113-124` (`COMMANDE-EVAL`), jalon J7 `:5-9`.
 - Conception : `docs/06-observabilite.md:124-144` (« Éval »), `docs/07-stack-et-deploiement.md:15` (commandes du binaire), `:29-50` (dépendances), `docs/05-api.md:258-278` (champs de recherche, `exact`), `docs/04-donnees-et-ingestion.md:119` (modèle `external`), `docs/08-invariants-et-tests.md:86` (cible de fidélité), `docs/mesures/README.md:5-8` et `:20` (modèle de rapport).
 - ADR : ADR-0027 (`serde_json`), ADR-0032 (confidentialité), ADR-0051 (cache des requêtes), ADR-0052 (requêtes fp32), ADR-0062 et ADR-0063 (tests locaux exclus), ADR-0074 (`exact_threshold`), ADR-0075 (regroupement), ADR-0076 (fidélité, décisions 1 et 4), ADR-0078 (N = 5000), ADR-0092 (qualité au document, décision 2, nDCG écarté), ADR-0109 (entrées selon le mode), ADR-0116 (lecture sans écriture), ADR-0117 (percentile), ADR-0119 (objet `debug`), ADR-0123 (pas de `--explain` CLI), ADR-0124 (pas de client HTTP).
-- Données : `data/legifacile-sample/queries.jsonl` (`question`, `structure`, `expected[].src_id`) ; `synth-small`, généré par `tools/gen_synth.py` (`.github/workflows/ci.yml:37-42`).
+- Données : `data/pilot-sample/queries.jsonl` (`question`, `structure`, `expected[].src_id`) ; `synth-small`, généré par `tools/gen_synth.py` (`.github/workflows/ci.yml:37-42`).
 - Suivi : `docs/suivi.md:25` (« le rappel prime, la latence est indicative »), section « Écarts à la conception » (ligne du 2026-11-01 pour COMMANDE-EVAL).

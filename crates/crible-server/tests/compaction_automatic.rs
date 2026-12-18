@@ -5,7 +5,7 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
 //! Automatic compaction (`docs/02-architecture.md`, compaction; ticket 01 of
-//! CSA-AI for 1.2.1): a write job that leaves the dead ratio at or above
+//! the client project for 1.2.1): a write job that leaves the dead ratio at or above
 //! `compaction.dead_ratio` queues a `compact` job itself.
 //!
 //! | Test | Acceptance criterion |

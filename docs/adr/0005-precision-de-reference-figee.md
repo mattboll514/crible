@@ -11,7 +11,7 @@ Le mot « fp16 » recouvre en fait deux rôles :
 - la précision **stockée** : celle qu'on garde, et à partir de laquelle on peut recalculer le reste ;
 - les précisions **de recherche** : binaire pour le scan, fp16 pour le rescoring.
 
-Dans Legifacile, les mesures montrent que `halfvec` (fp16) donne le même rappel que fp32 (99,4 %). Revenir à une précision plus haute impose de ré-encoder sur GPU : 15 h de L4 pour Legifacile.
+Dans le projet pilote, les mesures montrent que `halfvec` (fp16) donne le même rappel que fp32 (99,4 %). Revenir à une précision plus haute impose de ré-encoder sur GPU : 15 h de L4 pour le projet pilote.
 
 ## Décision
 

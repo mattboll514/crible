@@ -2,7 +2,7 @@
 
 """Prepare the query lists of MES-01 and MES-12 (fidelity of the binary scan).
 
-``data/legifacile-sample/queries.jsonl`` carries the 300 reference queries and
+``data/pilot-sample/queries.jsonl`` carries the 300 reference queries and
 their ``structure``. This script writes, under ``data/mes01/`` (gitignored):
 
 - ``query-texts.jsonl``: the ``{"id", "text"}`` list the encoder harness reads,
@@ -26,8 +26,8 @@ from pathlib import Path
 
 #: Repository root, three levels above this file.
 ROOT = Path(__file__).resolve().parents[3]
-#: Reference queries of the Legifacile sample.
-DEFAULT_QUERIES = ROOT / "data/legifacile-sample/queries.jsonl"
+#: Reference queries of the pilot sample.
+DEFAULT_QUERIES = ROOT / "data/pilot-sample/queries.jsonl"
 #: Working directory of the campaign (gitignored).
 DEFAULT_OUT = ROOT / "data/mes01"
 

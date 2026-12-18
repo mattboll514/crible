@@ -110,7 +110,7 @@ def test_extrapolate_gives_a_range_and_a_passage_ratio():
     assert result["ratio"] == 3.0
 
 
-def test_extrapolate_defaults_to_the_legifacile_target():
+def test_extrapolate_defaults_to_the_pilot_target():
     result = analyze.extrapolate([2.0])
     assert result["target_passages"] == 8_580_000
     assert result["central"] == 17_160_000.0

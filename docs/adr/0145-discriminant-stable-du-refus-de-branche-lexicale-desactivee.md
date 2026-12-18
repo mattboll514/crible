@@ -3,7 +3,7 @@
 - **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-11-11, confirmé par le propriétaire le 2026-11-11, erratum compris)
 - **Date** : 2026-11-11 (proposition et acceptation anticipée)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, à la demande du propriétaire du 2026-11-11, pour la tâche `T15-CODE-REFUS-LEXICAL` de la v1.1, sur le verdict de `@architecte` du 2026-11-11 et sur le ticket 15 du projet Legifacile (`tickets-crible/15-code-stable-pour-le-refus-de-mode.md`, lecture seule)
+- **Proposé par** : agent `@greffier`, à la demande du propriétaire du 2026-11-11, pour la tâche `T15-CODE-REFUS-LEXICAL` de la v1.1, sur le verdict de `@architecte` du 2026-11-11 et sur le ticket 15 du projet pilote (`tickets-crible/15-code-stable-pour-le-refus-de-mode.md`, lecture seule)
 - **Remplace** : — (complète ADR-0089 et ADR-0101 sans modifier leur corps ; ne remplace aucun ADR)
 
 **Erratum du 2026-11-11 (correction de renvois de ligne, sans réécriture d'aucune décision ; validé par le propriétaire le 2026-11-11).** Cet ADR citait `docs/05-api.md:160` comme la ligne du `mode` par défaut de la route simple. Ce renvoi était faux : la ligne 160 est celle de la limite de 10 000 entrées d'un lot en ligne, dans la section « Lot en ligne », et non celle du défaut de `mode`. Le défaut de `mode` de la route simple est donné par la ligne du champ `mode` de la table des champs de la requête, section « Recherche : requête » : `docs/05-api.md:271` à la rédaction, `:273` au 2026-11-11. Les deux renvois fautifs — la section « Pourquoi `path` seul ne discrimine pas » du contexte et les références — sont corrigés ci-dessous ; ils citent désormais la section et le champ, avec le numéro de ligne courant en complément, pour survivre à un déplacement du fichier. La table de la décision 4 ne citait pas `:160` et ne change pas ; aucun argument, aucune décision et aucune alternative ne changent.
@@ -21,7 +21,7 @@
 
 ### Le constat du ticket 15
 
-Le corps observé sur Crible 1.0.0 est `{"error":{"code":"invalid_request","message":"…","details":{},"request_id":"…"}}`, sur la route simple comme sur la route multi-index. Le serveur MCP de Legifacile doit reconnaître ce refus sans jamais basculer en `dense` ; il le fait par un test de sous-chaîne sur le message, et son premier membre — `details.path == "$.mode"` — est toujours faux en production, parce que Crible n'envoie pas cette clé. Une reformulation du message ferait retomber son erreur sur un texte générique, et un `400` qui parle de « lexical » pour une autre raison serait un faux positif. Le discriminant manque donc, non le code d'erreur.
+Le corps observé sur Crible 1.0.0 est `{"error":{"code":"invalid_request","message":"…","details":{},"request_id":"…"}}`, sur la route simple comme sur la route multi-index. Le serveur MCP du projet pilote doit reconnaître ce refus sans jamais basculer en `dense` ; il le fait par un test de sous-chaîne sur le message, et son premier membre — `details.path == "$.mode"` — est toujours faux en production, parce que Crible n'envoie pas cette clé. Une reformulation du message ferait retomber son erreur sur un texte générique, et un `400` qui parle de « lexical » pour une autre raison serait un faux positif. Le discriminant manque donc, non le code d'erreur.
 
 ### Pourquoi `path` seul ne discrimine pas
 
@@ -39,7 +39,7 @@ Un `mode` **absent** ne produit jamais ce refus, sur les deux routes : la route 
 
 ### Ce qui est vérifié
 
-Vérifié le 2026-11-11 dans l'arbre : les deux sites de refus et leurs lignes, `parse_mode` et son message, `with_path` et son unique appelant, la règle de rendu `error.rs:140-143`, les trois passages cités de `docs/05`, `docs/03-recherche.md:98`, la description de `ErrorBody.details` (`crates/crible-server/src/openapi.rs:76-82`), et les décisions citées d'ADR-0089, ADR-0101, ADR-0112 et ADR-0143. Le ticket 15 a été lu dans le dépôt de Legifacile, en lecture seule.
+Vérifié le 2026-11-11 dans l'arbre : les deux sites de refus et leurs lignes, `parse_mode` et son message, `with_path` et son unique appelant, la règle de rendu `error.rs:140-143`, les trois passages cités de `docs/05`, `docs/03-recherche.md:98`, la description de `ErrorBody.details` (`crates/crible-server/src/openapi.rs:76-82`), et les décisions citées d'ADR-0089, ADR-0101, ADR-0112 et ADR-0143. Le ticket 15 a été lu dans le dépôt du projet pilote, en lecture seule.
 
 ## Décision
 
@@ -92,7 +92,7 @@ L'ajout d'une clé de `details` est une catégorie permise d'une mineure (ADR-01
 
 ### Ce qui n'est pas décidé ici
 
-- L'ajout d'une clé `details.index` en multi-index : le message nomme déjà l'index, et une clé de plus serait une décision séparée, à prendre si Legifacile la demande.
+- L'ajout d'une clé `details.index` en multi-index : le message nomme déjà l'index, et une clé de plus serait une décision séparée, à prendre si le projet pilote la demande.
 - Un code d'erreur dédié pour ce refus : écarté par ADR-0089 et interdit en mineure par ADR-0143, décision 1.
 - Les producteurs non-API du même message — la bibliothèque (`crates/crible-search/src/lexical.rs:418-427`) et la CLI (`crates/crible/src/commands.rs:772`) : cet ADR ne leur ajoute rien, le discriminant étant un membre du corps d'erreur de l'API.
 - Le libellé exact des autres messages et la liste future des valeurs de `reason` : chaque valeur nouvelle suit la décision 2.
@@ -104,7 +104,7 @@ La documentation de la décision 4 est faite **sur la branche de la tâche** `ta
 ## Conséquences
 
 - **Positives** :
-  - un client reconnaît le refus par une valeur fermée, sans lire une phrase anglaise : une reformulation du message ne casse plus le MCP de Legifacile ;
+  - un client reconnaît le refus par une valeur fermée, sans lire une phrase anglaise : une reformulation du message ne casse plus le MCP du projet pilote ;
   - le mode inconnu et la branche désactivée se distinguent, alors que `path` seul ne le permettait pas ;
   - le discriminant ne dépend ni d'une nouvelle route, ni d'un nouveau code, ni d'un membre de réponse : aucune version de client n'est à synchroniser ;
   - la règle de rendu reste fermée : un futur `with_path` sur un `invalid_request` ne publie rien sans `reason`, et ADR-0101, décision 3, reste vrai.
@@ -123,7 +123,7 @@ La documentation de la décision 4 est faite **sur la branche de la tâche** `ta
 - **À surveiller** :
   - une valeur de `reason` ajoutée sans documentation dans `docs/05` ni ADR : le signe serait un client qui découvre une valeur absente de la table ;
   - un `with_path` posé sur un `invalid_request` sans `reason` : le rendu le masquerait, et la revue doit voir que le message reste le seul chemin ;
-  - l'usage réel de `details.path == "$.mode"` par Legifacile : si le client s'appuie sur `path` seul, il retombe dans l'ambiguïté que cet ADR écarte ; c'est `reason` qui doit être lu.
+  - l'usage réel de `details.path == "$.mode"` par le projet pilote : si le client s'appuie sur `path` seul, il retombe dans l'ambiguïté que cet ADR écarte ; c'est `reason` qui doit être lu.
 
 ## Alternatives écartées
 
@@ -132,14 +132,14 @@ La documentation de la décision 4 est faite **sur la branche de la tâche** `ta
 | Un code d'erreur dédié `lexical_disabled` (400) | Déjà écarté par ADR-0089 (alternatives, `:124`), et interdit en mineure : changer le code d'un cas documenté est une rupture (ADR-0143, décision 1). Il faudrait une ligne de table, un variant d'`ErrorCode`, et une version de client synchronisée. |
 | `path` seul (`{"path": "$.mode"}`) | Ambigu avec le mode inconnu, dont le message cite déjà `$.mode` et contient « lexical » (`crates/crible-server/src/search.rs:1704-1714`) : le client ne peut pas distinguer les deux fautes. |
 | Élargir le rendu de `path` à tout `invalid_request` | Bénirait tout futur `with_path` non documenté : `details` deviendrait une seconde API, contre ADR-0101, décision 3. |
-| Une clé `details.index` en multi-index | Doublon du message, qui nomme déjà l'index fautif (ADR-0089, décision 4) ; ce serait une clé de plus à documenter pour une information déjà présente. Décision séparée si Legifacile la demande. |
+| Une clé `details.index` en multi-index | Doublon du message, qui nomme déjà l'index fautif (ADR-0089, décision 4) ; ce serait une clé de plus à documenter pour une information déjà présente. Décision séparée si le projet pilote la demande. |
 | Une `reason` libre, remplie par chaque route | Seconde API non documentée : c'est exactement l'alternative qu'ADR-0101 a écartée (`:74`). Le vocabulaire est fermé et documenté. |
 | Mettre la valeur `lexical_branch_disabled` dans `message` plutôt que dans `details` | Le message est déjà lu par des humains et reformulable ; un client ne doit pas dépendre d'une prose. C'est le problème que le ticket 15 signale. |
 | Renvoyer le même `details` sur le mode inconnu | Le mode inconnu n'a pas de `reason` à publier : il est déjà localisé par son message, et lui donner un discriminant fermé serait une décision séparée. |
 
 ## Références
 
-- Ticket : `tickets-crible/15-code-stable-pour-le-refus-de-mode.md` (projet Legifacile, lecture seule), constat, reproduction et impact sur `mode_refused` du serveur MCP.
+- Ticket : `tickets-crible/15-code-stable-pour-le-refus-de-mode.md` (projet pilote, lecture seule), constat, reproduction et impact sur `mode_refused` du serveur MCP.
 - Conception : `docs/05-api.md:35` (règle de `details`), `:39` (ligne `invalid_request`), section « Recherche : requête », ligne du champ `mode` (`:273`, défaut de `mode`), `:393` (mode par défaut multi-index) ; `docs/03-recherche.md:98` (branche désactivée).
 - Code : `crates/crible-core/src/error.rs:105-132` (`CribleError`, `with_path`), `crates/crible-core/src/filter.rs:396` (unique appelant), `crates/crible-server/src/error.rs:140-143` (rendu de `details`), `crates/crible-server/src/search.rs:204-212` (refus simple) et `:1704-1714` (`parse_mode`), `crates/crible-server/src/search_multi.rs:585-591` (refus multi-index), `crates/crible-search/src/lexical.rs:418-427` (refus de la bibliothèque), `crates/crible/src/commands.rs:772` (message de la CLI), `crates/crible-server/src/openapi.rs:76-82` (`ErrorBody.details`).
 - Suivi : `docs/suivi.md:176` (tâche `T15-CODE-REFUS-LEXICAL`, classe « ajout compatible »), section « Écarts à la conception » (ligne à ajouter par l'orchestrateur).

@@ -128,7 +128,7 @@ Un index se crée, se règle et se supprime par l'API **sans redémarrer l'insta
              "dead_passages": 12400, "dead_ratio": 0.00144,
              "segments": 37,
              "sizes": { "disk_bytes": 21474836480, "live_bytes": 20132659200, "filter_memory_bytes": 41943040, "codes_memory_bytes": 1287000000 },
-             "last_batch": { "batch_id": "legifacile-2026-10-19", "applied_at": "2026-10-19T08:12:03Z", "generation": 1288 } } }
+             "last_batch": { "batch_id": "pilot-2026-10-19", "applied_at": "2026-10-19T08:12:03Z", "generation": 1288 } } }
 ```
 
 - les comptes sont ceux de l'instantané publié, jamais le résultat d'une lecture de SQLite ;
@@ -290,7 +290,7 @@ Le filtre vaut à l'identique dans les trois modes : les branches dense et lexic
 
 Pour diagnostiquer un filtre accepté qui rend un pool vide, lire `pool_size` de la réponse — `targets[].pool_size` en multi-index —, et, pour un document précis, `in_pool` d'`explain_ids`, qui dit si l'id demandé est dans le pool filtré.
 
-Exemples tirés de Legifacile :
+Exemples tirés du projet pilote :
 
 <!-- openapi: Filter -->
 ```json
@@ -608,7 +608,7 @@ Un lot **sans passage**, qui ne porte que des `deletions`, n'a ni ajout ni recet
   "capped": false, "rows": 1, "bytes": 65536, "trimmed": 0,
   "queries": [
     { "id": 42, "created_at": "2026-10-31T10:00:00.123Z", "request_id": "…",
-      "index": "decisions", "client": "legifacile-mcp", "mode": "hybrid",
+      "index": "decisions", "client": "pilot-mcp", "mode": "hybrid",
       "status": "ok", "total_ms": 41.7,
       "payload": { "request": { "query": "responsabilité du fait des choses",
                                 "filter": { "fonds": "LEGI" } },
