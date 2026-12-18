@@ -74,20 +74,22 @@ pub const CUDA_EP_PATH_VARIABLE: &str = "CRIBLE_CUDA_EP_PATH";
 #[cfg(feature = "cuda")]
 const CUDA_EP_NAME: &str = "CUDAExecutionProvider";
 
-/// Options of every CUDA session (ADR-0163).
+/// Default of `[encoder].cuda_memory_kept_mib` (ADR-0169, decision 2).
 ///
-/// `kSameAsRequested` grows the arena by what the graph really asks for. On the
-/// unified memory of the GB10, `cudaMemGetInfo` reports the free memory without
-/// the reclaimable page cache, so an arena that doubles asks for more than the
-/// device seems to have: the trial of 2026-12-14 saw one `out of memory` that
-/// this setting avoids.
-#[cfg(feature = "cuda")]
-const CUDA_OPTIONS: [(&str, &str); 1] = [(
-    "CUDAExecutionProvider.arena_extend_strategy",
-    "kSameAsRequested",
-)];
+/// The bench of 2026-12-18 on the DGX Spark: with 4 GiB kept, the process
+/// holds 4.3 GiB of GPU memory after a load of 1 117 passages and 100 reranks,
+/// and the rerank p50 stays at 552 ms (544 ms with the 1.2.0 arena, which held
+/// 14.6 GiB and grew to 19.7 GiB). With 2 GiB kept, 2.9 GiB and 681 ms.
+pub const DEFAULT_CUDA_MEMORY_KEPT_MIB: u64 = 4_096;
+
+/// Largest `[encoder].cuda_memory_kept_mib`, 1 TiB: far above any GPU, and low
+/// enough for its bytes to fit a `u64`.
+pub const MAX_CUDA_MEMORY_KEPT_MIB: u64 = 1_048_576;
 
 static DEVICE: OnceLock<Device> = OnceLock::new();
+
+/// Memory the CUDA pool of a session keeps after a run, in MiB (ADR-0169).
+static CUDA_MEMORY_KEPT_MIB: OnceLock<u64> = OnceLock::new();
 
 /// Chooses the device of every session the process opens from now on.
 ///
@@ -98,13 +100,21 @@ static DEVICE: OnceLock<Device> = OnceLock::new();
 /// # Errors
 ///
 /// [`ErrorCode::InvalidRequest`] when [`Device::Cuda`] is asked of a binary
-/// built without the `cuda` feature, or when another device was already chosen.
-pub fn select_device(device: Device) -> Result<(), CribleError> {
+/// built without the `cuda` feature, when another device or another
+/// `cuda_memory_kept_mib` was already chosen, or when `cuda_memory_kept_mib`
+/// exceeds [`MAX_CUDA_MEMORY_KEPT_MIB`].
+pub fn select_device(device: Device, cuda_memory_kept_mib: u64) -> Result<(), CribleError> {
     if device == Device::Cuda && !cuda_built() {
         return Err(invalid(
             "[encoder].device = \"cuda\" needs a binary built with the cuda feature, which is \
              the one of the CUDA image (ADR-0162); this binary runs on the CPU only",
         ));
+    }
+    if cuda_memory_kept_mib > MAX_CUDA_MEMORY_KEPT_MIB {
+        return Err(invalid(format!(
+            "[encoder].cuda_memory_kept_mib must be between 0 and {MAX_CUDA_MEMORY_KEPT_MIB}, got \
+             {cuda_memory_kept_mib}"
+        )));
     }
     let chosen = *DEVICE.get_or_init(|| device);
     if chosen != device {
@@ -112,6 +122,13 @@ pub fn select_device(device: Device) -> Result<(), CribleError> {
             "the device of the process is already '{}', it cannot become '{}'",
             chosen.as_str(),
             device.as_str()
+        )));
+    }
+    let kept = *CUDA_MEMORY_KEPT_MIB.get_or_init(|| cuda_memory_kept_mib);
+    if kept != cuda_memory_kept_mib {
+        return Err(invalid(format!(
+            "the CUDA memory kept by the process is already {kept} MiB, it cannot become \
+             {cuda_memory_kept_mib} MiB"
         )));
     }
     // ADR-0162, decision 5: a missing plugin, a failed registration or the
@@ -196,10 +213,12 @@ fn with_cuda(
 ) -> Result<ort::session::builder::SessionBuilder, CribleError> {
     register_cuda_plugin(environment)?;
     let device = cuda_device(environment)?;
-    let options: Vec<(String, String)> = CUDA_OPTIONS
-        .iter()
-        .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-        .collect();
+    let options = cuda_options(
+        CUDA_MEMORY_KEPT_MIB
+            .get()
+            .copied()
+            .unwrap_or(DEFAULT_CUDA_MEMORY_KEPT_MIB),
+    );
     builder
         .with_devices([device], Some(&options))
         .map_err(|error| {
@@ -208,6 +227,31 @@ fn with_cuda(
                 path.display()
             ))
         })
+}
+
+/// Options of every CUDA session (ADR-0169, which replaces the arena option of
+/// ADR-0163).
+///
+/// The plugin allocates from a CUDA memory pool (`cudaMallocAsync`) instead of
+/// its default arena, which doubles its chunks and never gives memory back: the
+/// arena of 1.2.0 grew from 4.3 to 19.7 GiB on a shared GPU (ticket 08 of
+/// CSA-AI). After each run, the pool gives back to the driver what it holds
+/// above `kept_mib`. The plugin reads its arena options under the `arena.`
+/// prefix; the `arena_extend_strategy` key that 1.2.0 passed was not one of
+/// them, and was ignored.
+#[cfg(feature = "cuda")]
+fn cuda_options(kept_mib: u64) -> Vec<(String, String)> {
+    let kept_bytes = kept_mib.saturating_mul(1_048_576);
+    vec![
+        (
+            format!("{CUDA_EP_NAME}.arena.use_cuda_mempool"),
+            "1".to_owned(),
+        ),
+        (
+            format!("{CUDA_EP_NAME}.arena.cuda_mempool_release_threshold"),
+            kept_bytes.to_string(),
+        ),
+    ]
 }
 
 /// Without the `cuda` feature, [`select_device`] never lets [`Device::Cuda`]
@@ -263,7 +307,7 @@ fn internal(message: impl Into<String>) -> CribleError {
 
 #[cfg(test)]
 mod tests {
-    use super::{Device, cuda_built};
+    use super::{Device, MAX_CUDA_MEMORY_KEPT_MIB, cuda_built, select_device};
 
     #[test]
     fn device_names_round_trip() {
@@ -285,5 +329,39 @@ mod tests {
     #[test]
     fn the_cuda_feature_is_reported() {
         assert_eq!(cuda_built(), cfg!(feature = "cuda"));
+    }
+
+    #[test]
+    fn a_kept_memory_above_one_tebibyte_is_refused() {
+        // ADR-0169, decision 2: the bound is checked before anything is chosen,
+        // so this refusal leaves the device of the test process free.
+        let failure = select_device(Device::Cpu, MAX_CUDA_MEMORY_KEPT_MIB + 1)
+            .expect_err("the bound is enforced");
+        assert!(
+            failure.message().contains("cuda_memory_kept_mib"),
+            "{}",
+            failure.message()
+        );
+    }
+
+    #[cfg(feature = "cuda")]
+    #[test]
+    fn the_cuda_sessions_use_the_pool_and_keep_the_configured_memory() {
+        // ADR-0169, decision 1: the `arena.` keys the plugin reads, never the
+        // `arena_extend_strategy` of 1.2.0, which it ignored.
+        assert_eq!(
+            super::cuda_options(4_096),
+            [
+                (
+                    "CUDAExecutionProvider.arena.use_cuda_mempool".to_owned(),
+                    "1".to_owned()
+                ),
+                (
+                    "CUDAExecutionProvider.arena.cuda_mempool_release_threshold".to_owned(),
+                    "4294967296".to_owned()
+                ),
+            ]
+        );
+        assert_eq!(super::cuda_options(0)[1].1, "0");
     }
 }

@@ -233,6 +233,9 @@ pub struct EncoderConfig {
     /// Device of every ONNX Runtime session of the instance (ADR-0162,
     /// decision 5), `cpu` when the key is absent.
     pub device: Device,
+    /// GPU memory the CUDA pool of a session keeps after a run, in MiB
+    /// (ADR-0169); 4 096 when the key is absent, without effect on the CPU.
+    pub cuda_memory_kept_mib: u64,
 }
 
 /// `[reranker]` section (ADR-0165, decision 6).
@@ -423,7 +426,11 @@ impl Config {
         };
 
         let encoder = section(document, "encoder")?;
-        only_keys(encoder, "encoder", &["query_precision", "device"])?;
+        only_keys(
+            encoder,
+            "encoder",
+            &["query_precision", "device", "cuda_memory_kept_mib"],
+        )?;
         let device =
             Device::parse(&text(encoder, "encoder", "device", overrides)?).map_err(|error| {
                 invalid(format!(
@@ -441,12 +448,22 @@ impl Config {
                 origin(overrides, "encoder.device")
             )));
         }
+        let cuda_memory_kept_mib =
+            non_negative(encoder, "encoder", "cuda_memory_kept_mib", overrides)?;
+        if cuda_memory_kept_mib > crible_encode::device::MAX_CUDA_MEMORY_KEPT_MIB {
+            return Err(invalid(format!(
+                "'cuda_memory_kept_mib' must be between 0 and {} at {}, got {cuda_memory_kept_mib}",
+                crible_encode::device::MAX_CUDA_MEMORY_KEPT_MIB,
+                origin(overrides, "encoder.cuda_memory_kept_mib")
+            )));
+        }
         let encoder = EncoderConfig {
             query_precision: precision(
                 &text(encoder, "encoder", "query_precision", overrides)?,
                 overrides,
             )?,
             device,
+            cuda_memory_kept_mib,
         };
 
         let reranker = match document.get("reranker") {
@@ -484,7 +501,7 @@ impl Config {
                 "query_cache_entries",
             ],
         )?;
-        let default_timeout_ms = milliseconds(limits, "limits", "default_timeout_ms", overrides)?;
+        let default_timeout_ms = non_negative(limits, "limits", "default_timeout_ms", overrides)?;
         if !(MIN_TIMEOUT_MS..=MAX_TIMEOUT_MS).contains(&default_timeout_ms) {
             // ADR-0147: the default of a search goes through the bounds of the
             // request `timeout_ms` (ADR-0102, decision 3), so a value outside
@@ -502,7 +519,7 @@ impl Config {
         let limits = LimitsConfig {
             writer_queue: count(limits, "limits", "writer_queue", overrides)?,
             default_timeout_ms,
-            wait_timeout_ms: milliseconds(limits, "limits", "wait_timeout_ms", overrides)?,
+            wait_timeout_ms: non_negative(limits, "limits", "wait_timeout_ms", overrides)?,
             query_cache_entries: count(limits, "limits", "query_cache_entries", overrides)?,
         };
 
@@ -519,14 +536,22 @@ impl Config {
     }
 }
 
-/// Writes the default of `[encoder].device` when the file omits it, before the
-/// overrides, so `CRIBLE_ENCODER__DEVICE` targets an existing key as ADR-0097
+/// Writes the defaults of `[encoder].device` and
+/// `[encoder].cuda_memory_kept_mib` when the file omits them, before the
+/// overrides, so `CRIBLE_ENCODER__DEVICE` and
+/// `CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB` target an existing key as ADR-0097
 /// requires.
 fn fill_default_device(document: &mut Table) {
     if let Some(Value::Table(encoder)) = document.get_mut("encoder") {
         encoder
             .entry("device")
             .or_insert_with(|| Value::String(DEFAULT_DEVICE.to_owned()));
+        encoder.entry("cuda_memory_kept_mib").or_insert_with(|| {
+            Value::Integer(
+                i64::try_from(crible_encode::device::DEFAULT_CUDA_MEMORY_KEPT_MIB)
+                    .unwrap_or(i64::MAX),
+            )
+        });
     }
 }
 
@@ -895,7 +920,8 @@ fn float(table: &Table, path: &str, key: &str, overrides: &Overrides) -> Result<
     }
 }
 
-fn milliseconds(
+/// Reads a non-negative integer: a duration in milliseconds, or a size.
+fn non_negative(
     table: &Table,
     path: &str,
     key: &str,
@@ -1534,6 +1560,37 @@ query_cache_entries = 1024
         let text = message(refused);
         assert!(text.contains("expected 'cpu' or 'cuda'"), "{text}");
         assert!(text.contains("CRIBLE_ENCODER__DEVICE"), "{text}");
+    }
+
+    #[test]
+    fn the_cuda_memory_kept_defaults_to_four_gibibytes_and_is_bounded() {
+        // ADR-0169, decision 2: absent, 4 096 MiB; the key exists for the
+        // override; 0 gives everything back; above 1 TiB, the startup fails.
+        let config = load(EXAMPLE, &[]).unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 4_096);
+        let config = load(EXAMPLE, &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "0")])
+            .unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 0);
+        let raw = EXAMPLE.replace(
+            "query_precision = \"fp32\"",
+            "query_precision = \"fp32\"\ncuda_memory_kept_mib = 2048",
+        );
+        let config = load(&raw, &[]).unwrap_or_else(|error| panic!("{}", message(error)));
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 2_048);
+        let refused = load(
+            EXAMPLE,
+            &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "1048577")],
+        )
+        .expect_err("above 1 TiB is refused");
+        let text = message(refused);
+        assert!(text.contains("cuda_memory_kept_mib"), "{text}");
+        assert!(
+            text.contains("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB"),
+            "{text}"
+        );
+        let refused = load(EXAMPLE, &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "-1")])
+            .expect_err("a negative value is refused");
+        assert!(message(refused).contains("cuda_memory_kept_mib"));
     }
 
     #[cfg(not(feature = "cuda"))]

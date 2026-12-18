@@ -103,6 +103,7 @@ max_bytes = 2147483648       # 2 Gio ; taille UTILISÉE de debug.sqlite ; 0 refu
 [encoder]
 query_precision = "fp32"      # "fp32" | "int8" : précision des requêtes (ADR-0052)
 device = "cpu"                # "cpu" | "cuda" ; facultative, "cpu" par défaut ; "cuda" seulement dans l'image CUDA (ADR-0162)
+cuda_memory_kept_mib = 4096   # facultative ; mémoire GPU que le pool CUDA garde après chaque appel, 0 à 1048576 ; sans effet sur le processeur (1.2.1, ADR-0169)
 
 [limits]
 writer_queue = 16             # jobs en attente par index, le job en cours exclu ; au-delà, 503 overloaded (ADR-0103)
@@ -142,6 +143,7 @@ Les variables `CRIBLE_*` documentées **hors configuration** sont exclues de ce 
 - image d'exécution `nvidia/cuda:13.0.2-runtime-ubuntu24.04`, sans cuDNN ;
 - la même bibliothèque ONNX Runtime CPU 1.31.0, tirée de la même roue épinglée, plus la bibliothèque `libonnxruntime_providers_cuda.so` du CUDA Plugin EP 0.3.0, vérifiée par son SHA-256 et désignée par `CRIBLE_CUDA_EP_PATH` ;
 - `[encoder].device = "cuda"` y fait tourner toutes les sessions sur le GPU ; une faute du plugin ou l'absence de GPU fait échouer le démarrage, sans repli sur le processeur ;
+- les sessions allouent dans un **pool CUDA**, qui rend au pilote, après chaque appel, ce qu'il tient au-delà de `[encoder].cuda_memory_kept_mib` (4 096 Mio par défaut) : sur le banc de CSA-AI, 4,3 Gio tenus au lieu de 14,6 Gio en 1.2.0, pour 1,5 % de latence en plus au reranker. Un appel plus gros peut dépasser le seuil le temps de l'appel ; `0` rend tout, au prix d'environ 23 % de latence (1.2.1, ADR-0169) ;
 - c'est la seule image qui sert le reranker (`[reranker]`, ADR-0164, ADR-0165).
 
 Les producteurs restent en Python (ADR-0013) ; l'image CUDA ne change rien à leur chaîne.
