@@ -115,6 +115,8 @@ query_cache_entries = 1024    # cache LRU des requêtes, par instance, jamais pe
 # Elle demande [encoder].device = "cuda" ; sinon, le démarrage échoue en nommant la section.
 # [reranker]
 # model = "lighton-rerank-pw-0.8b"   # dossier sous [paths].models
+# max_candidates = 200               # plafond de rerank.candidates, 1 à 200 (1.2.1, ADR-0170)
+# max_waiting = 2                    # facultative, sans borne si absente ; au-delà, 503 overloaded (ADR-0170)
 ```
 
 **Surcharges par l'environnement (ADR-0097).** Chaque clé de `crible.toml` peut être surchargée par une variable d'environnement : `CRIBLE_` suivi du chemin de la clé en majuscules, les sections séparées par `__`. Exemples : `CRIBLE_SERVER__BIND`, `CRIBLE_LIMITS__QUERY_CACHE_ENTRIES`. La valeur est analysée comme un scalaire du type de la clé visée. Le serveur refuse de démarrer, avec un message qui nomme la variable et un code de sortie non nul, si la clé est inconnue, si la valeur ne s'analyse pas dans ce type, ou si la variable vise un tableau de tables (`[[auth.keys]]` ne se surcharge pas par l'environnement en v1). Même raisonnement qu'ADR-0031 : une faute de frappe ne doit pas passer sans effet.
@@ -145,6 +147,12 @@ Les variables `CRIBLE_*` documentées **hors configuration** sont exclues de ce 
 - `[encoder].device = "cuda"` y fait tourner toutes les sessions sur le GPU ; une faute du plugin ou l'absence de GPU fait échouer le démarrage, sans repli sur le processeur ;
 - les sessions allouent dans un **pool CUDA**, qui rend au pilote, après chaque appel, ce qu'il tient au-delà de `[encoder].cuda_memory_kept_mib` (4 096 Mio par défaut) : sur le banc de CSA-AI, 4,3 Gio tenus au lieu de 14,6 Gio en 1.2.0, pour 1,5 % de latence en plus au reranker. Un appel plus gros peut dépasser le seuil le temps de l'appel ; `0` rend tout, au prix d'environ 23 % de latence (1.2.1, ADR-0169) ;
 - c'est la seule image qui sert le reranker (`[reranker]`, ADR-0164, ADR-0165).
+
+**Cohabitation avec un LLM sur le même GPU (1.2.1, ADR-0170).** Le reranker et un LLM qui génère se partagent le calcul du GPU : sur le DGX Spark de CSA-AI, des reclassements de 50 candidats enchaînés sans pause font tomber le LLM de 33,4 à 16,7–25,2 jetons/s, et trois fils de reclassements s'empilent derrière la session unique (p50 de 4 s). Trois réglages bornent la part de Crible :
+- `[reranker].max_candidates` plafonne le travail d'un reclassement, proportionnel au nombre de candidats (de l'ordre de 550 ms pour 20 candidats, 1 s pour 40 sur le GB10) ;
+- `[reranker].max_waiting` refuse en `503 overloaded` un reclassement qui attendrait derrière trop d'autres, au lieu de laisser la latence s'empiler ; le client le rejoue après `Retry-After`, ou se replie sur la recherche sans `rerank` ;
+- `[encoder].cuda_memory_kept_mib` borne la mémoire que Crible garde entre deux appels (ADR-0169).
+Crible ne limite pas le débit et ne donne pas de priorité au LLM : si le débit du LLM compte plus que le reclassement, le client réserve `rerank` aux requêtes qui en profitent (voir `docs/03-recherche.md`, « Quand reclasser ») et garde un plafond bas.
 
 Les producteurs restent en Python (ADR-0013) ; l'image CUDA ne change rien à leur chaîne.
 

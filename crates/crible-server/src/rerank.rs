@@ -19,16 +19,89 @@
 //! [`score`] calls the reranker.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crible_core::error::CribleError;
+use crible_core::error::{CribleError, ErrorCode};
 use crible_encode::Reranker;
 use crible_encode::rerank::Judgement;
 use crible_search::pipeline::RankedHit;
 
 use crate::error;
 
-/// Largest `rerank.candidates` (ADR-0165, decision 1).
-pub(crate) const MAX_CANDIDATES: usize = 200;
+/// Largest `rerank.candidates` (ADR-0165, decision 1), and default of
+/// `[reranker].max_candidates` (ADR-0170, decision 1).
+pub const MAX_CANDIDATES: usize = 200;
+
+/// The reranker an instance serves, with the bounds of its `[reranker]`
+/// (ADR-0170).
+pub struct ServedReranker {
+    reranker: Reranker,
+    max_candidates: usize,
+    gate: RerankGate,
+}
+
+impl ServedReranker {
+    /// Serves `reranker` under `max_candidates` and, when set, `max_waiting`.
+    #[must_use]
+    pub fn new(reranker: Reranker, max_candidates: usize, max_waiting: Option<usize>) -> Self {
+        Self {
+            reranker,
+            max_candidates,
+            gate: RerankGate::new(max_waiting),
+        }
+    }
+
+    /// Judges `texts` against `query`, or refuses with `503 overloaded` when
+    /// `max_waiting` reranks already wait for the session (ADR-0170,
+    /// decision 2).
+    fn judge(&self, query: &str, texts: &[&str], windows: bool) -> Result<Judgement, CribleError> {
+        let _ticket = self.gate.admit()?;
+        self.reranker.judge(query, texts, windows)
+    }
+}
+
+/// Counts the reranks that hold or wait for the single session, and refuses
+/// one beyond `max_waiting` waiting (ADR-0170, decision 2).
+#[derive(Debug)]
+struct RerankGate {
+    max_waiting: Option<usize>,
+    in_flight: AtomicUsize,
+}
+
+/// One admitted rerank: it leaves the count when dropped, refused or not.
+struct Ticket<'gate>(&'gate AtomicUsize);
+
+impl Drop for Ticket<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+impl RerankGate {
+    fn new(max_waiting: Option<usize>) -> Self {
+        Self {
+            max_waiting,
+            in_flight: AtomicUsize::new(0),
+        }
+    }
+
+    /// Admits a rerank, or refuses it when it would be one waiting too many.
+    ///
+    /// `ahead` reranks hold or wait for the session: the first holds it, so
+    /// this one would wait behind `ahead` of them, and is refused when `ahead`
+    /// exceeds `max_waiting`. With `max_waiting = 0`, one rerank at a time.
+    fn admit(&self) -> Result<Ticket<'_>, CribleError> {
+        let ahead = self.in_flight.fetch_add(1, Ordering::SeqCst);
+        let ticket = Ticket(&self.in_flight);
+        match self.max_waiting {
+            Some(max_waiting) if ahead > max_waiting => Err(CribleError::new(
+                ErrorCode::Overloaded,
+                format!("the reranker is busy: {ahead} reranks are already running or waiting"),
+            )),
+            _ => Ok(ticket),
+        }
+    }
+}
 
 /// The `rerank` member of a request, parsed: `candidates`, and `windows`
 /// (ADR-0165, decision 1; ADR-0168, decision 3).
@@ -43,7 +116,7 @@ pub(crate) struct RerankRequest {
 /// are judged on windows.
 #[derive(Clone)]
 pub(crate) struct RerankPlan {
-    pub(crate) reranker: Arc<Reranker>,
+    pub(crate) reranker: Arc<ServedReranker>,
     pub(crate) query: String,
     pub(crate) candidates: usize,
     pub(crate) windows: bool,
@@ -54,13 +127,14 @@ impl RerankPlan {
     /// instance (ADR-0165, decision 5).
     pub(crate) fn check(
         request: Option<RerankRequest>,
-        reranker: Option<Arc<Reranker>>,
+        reranker: Option<Arc<ServedReranker>>,
         query: Option<&str>,
         k: usize,
     ) -> Result<Option<Self>, CribleError> {
         let windows = request.is_some_and(|request| request.windows);
         let candidates = request.map(|request| request.candidates);
-        let Some(candidates) = validate(candidates, reranker.is_some(), query, k)? else {
+        let cap = reranker.as_ref().map(|served| served.max_candidates);
+        let Some(candidates) = validate(candidates, cap, query, k)? else {
             return Ok(None);
         };
         match (reranker, query) {
@@ -78,18 +152,26 @@ impl RerankPlan {
 }
 
 /// The refusals of `rerank`, in the order of ADR-0165, decision 5: the
-/// reranker of the instance, the query, then `N >= k`.
+/// reranker of the instance, then its `max_candidates` (ADR-0170, decision 1),
+/// the query, then `N >= k`. `cap` is `None` without a reranker.
 fn validate(
     candidates: Option<usize>,
-    available: bool,
+    cap: Option<usize>,
     query: Option<&str>,
     k: usize,
 ) -> Result<Option<usize>, CribleError> {
     let Some(candidates) = candidates else {
         return Ok(None);
     };
-    if !available {
+    let Some(cap) = cap else {
         return Err(error::reranker_unavailable());
+    };
+    // `details: {}`, as the fixed bound of the parse: a refused range carries
+    // no `reason`, so no `path` either (`docs/05-api.md`, ADR-0101).
+    if candidates > cap {
+        return Err(error::invalid(format!(
+            "'$.rerank.candidates' must be between 1 and {cap}"
+        )));
     }
     if query.is_none() {
         return Err(error::rerank_needs_query());
@@ -252,34 +334,84 @@ pub(crate) fn annotate(results: &mut [serde_json::Value], reordered: &Reordered)
 
 #[cfg(test)]
 mod tests {
-    use super::{Reordered, annotate, apply, reorder, reorder_judged, units, validate};
+    use super::{Reordered, RerankGate, annotate, apply, reorder, reorder_judged, units, validate};
     use crible_core::error::ErrorReason;
     use crible_encode::rerank::Judgement;
 
     #[test]
     fn the_refusals_come_in_the_order_of_the_adr() {
-        assert_eq!(validate(None, false, None, 10).ok(), Some(None));
+        assert_eq!(validate(None, None, None, 10).ok(), Some(None));
         let reason = |result: Result<Option<usize>, crible_core::error::CribleError>| {
             result
                 .err()
                 .and_then(|failure| failure.reason().zip(failure.path().map(str::to_owned)))
         };
         assert_eq!(
-            reason(validate(Some(5), false, None, 10)),
+            reason(validate(Some(5), None, None, 10)),
             Some((ErrorReason::RerankerUnavailable, "$.rerank".to_owned()))
         );
         assert_eq!(
-            reason(validate(Some(50), true, None, 10)),
+            reason(validate(Some(50), Some(200), None, 10)),
             Some((ErrorReason::RerankNeedsQuery, "$.query".to_owned()))
         );
         assert_eq!(
-            reason(validate(Some(5), true, Some("q"), 10)),
+            reason(validate(Some(5), Some(200), Some("q"), 10)),
             Some((
                 ErrorReason::RerankCandidatesBelowK,
                 "$.rerank.candidates".to_owned()
             ))
         );
-        assert_eq!(validate(Some(10), true, Some("q"), 10).ok(), Some(Some(10)));
+        assert_eq!(
+            validate(Some(10), Some(200), Some("q"), 10).ok(),
+            Some(Some(10))
+        );
+    }
+
+    #[test]
+    fn the_cap_of_the_instance_comes_after_the_reranker_and_before_the_query() {
+        // ADR-0170, decision 1: above `max_candidates`, a 400 that names the
+        // cap, even without a query.
+        let failure = validate(Some(41), Some(40), None, 10).expect_err("above the cap");
+        assert_eq!(failure.path(), None, "no reason, so no path");
+        assert!(
+            failure.message().contains("between 1 and 40"),
+            "{}",
+            failure.message()
+        );
+        assert_eq!(
+            validate(Some(40), Some(40), Some("q"), 10).ok(),
+            Some(Some(40))
+        );
+    }
+
+    #[test]
+    fn the_gate_refuses_one_waiting_rerank_too_many_and_frees_its_place() {
+        // ADR-0170, decision 2: with `max_waiting = 1`, one rerank holds the
+        // session, one waits, and the third is refused with `overloaded`.
+        let gate = RerankGate::new(Some(1));
+        let holding = gate.admit().expect("the first holds the session");
+        let waiting = gate.admit().expect("the second waits");
+        let refused = gate.admit().err().expect("the third is refused");
+        assert_eq!(refused.code(), crible_core::error::ErrorCode::Overloaded);
+        assert!(
+            refused.message().contains("2 reranks"),
+            "{}",
+            refused.message()
+        );
+        drop(waiting);
+        let again = gate.admit().expect("a freed place is taken again");
+        drop((holding, again));
+        assert_eq!(gate.in_flight.load(std::sync::atomic::Ordering::SeqCst), 0);
+        // Without `max_waiting`, no bound: the 1.2.0 behaviour.
+        let open = RerankGate::new(None);
+        let tickets: Vec<_> = (0..50).map(|_| open.admit().expect("admitted")).collect();
+        assert_eq!(tickets.len(), 50);
+        // `max_waiting = 0`: one at a time.
+        let single = RerankGate::new(Some(0));
+        let first = single.admit().expect("the first runs");
+        assert!(single.admit().is_err(), "the second is refused");
+        drop(first);
+        assert!(single.admit().is_ok());
     }
 
     fn keys(values: &[&str]) -> Vec<String> {

@@ -243,6 +243,13 @@ pub struct EncoderConfig {
 pub struct RerankerConfig {
     /// Name of the reranker directory under `[paths].models`.
     pub model: String,
+    /// Largest `rerank.candidates` a request may ask, from 1 to 200; 200 when
+    /// the key is absent (ADR-0170, decision 1).
+    pub max_candidates: usize,
+    /// Reranks that may wait for the session while another holds it; beyond,
+    /// `503 overloaded`. `None`, the default, sets no bound (ADR-0170,
+    /// decision 2).
+    pub max_waiting: Option<usize>,
 }
 
 /// `[limits]` section.
@@ -469,7 +476,11 @@ impl Config {
         let reranker = match document.get("reranker") {
             None => None,
             Some(Value::Table(table)) => {
-                only_keys(table, "reranker", &["model"])?;
+                only_keys(
+                    table,
+                    "reranker",
+                    &["model", "max_candidates", "max_waiting"],
+                )?;
                 let model = text(table, "reranker", "model", overrides)?;
                 if model.trim().is_empty() {
                     return Err(invalid(format!(
@@ -477,6 +488,18 @@ impl Config {
                         where_at(overrides, "reranker", "model")
                     )));
                 }
+                let max_candidates = count(table, "reranker", "max_candidates", overrides)?;
+                if !(1..=crate::rerank::MAX_CANDIDATES).contains(&max_candidates) {
+                    return Err(invalid(format!(
+                        "'max_candidates' must be between 1 and {} at {}, got {max_candidates}",
+                        crate::rerank::MAX_CANDIDATES,
+                        origin(overrides, "reranker.max_candidates")
+                    )));
+                }
+                let max_waiting = match table.get("max_waiting") {
+                    None => None,
+                    Some(_) => Some(count(table, "reranker", "max_waiting", overrides)?),
+                };
                 // ADR-0164, decision 5, and ADR-0165, decision 6: the reranker
                 // runs on CUDA only.
                 if device != Device::Cuda {
@@ -485,7 +508,11 @@ impl Config {
                          image: the reranker runs on the GPU only (ADR-0164)",
                     ));
                 }
-                Some(RerankerConfig { model })
+                Some(RerankerConfig {
+                    model,
+                    max_candidates,
+                    max_waiting,
+                })
             }
             Some(_) => return Err(invalid("'reranker' must be a table at reranker")),
         };
@@ -536,8 +563,8 @@ impl Config {
     }
 }
 
-/// Writes the defaults of `[encoder].device` and
-/// `[encoder].cuda_memory_kept_mib` when the file omits them, before the
+/// Writes the defaults of `[encoder].device`, `[encoder].cuda_memory_kept_mib`
+/// and `[reranker].max_candidates` when the file omits them, before the
 /// overrides, so `CRIBLE_ENCODER__DEVICE` and
 /// `CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB` target an existing key as ADR-0097
 /// requires.
@@ -551,6 +578,14 @@ fn fill_default_device(document: &mut Table) {
                 i64::try_from(crible_encode::device::DEFAULT_CUDA_MEMORY_KEPT_MIB)
                     .unwrap_or(i64::MAX),
             )
+        });
+    }
+    // ADR-0170, decision 1: `max_candidates` exists for its override as soon
+    // as the section does. `max_waiting` has no default to write: absent, it
+    // sets no bound, so it is overridden only when the file names it.
+    if let Some(Value::Table(reranker)) = document.get_mut("reranker") {
+        reranker.entry("max_candidates").or_insert_with(|| {
+            Value::Integer(i64::try_from(crate::rerank::MAX_CANDIDATES).unwrap_or(i64::MAX))
         });
     }
 }
@@ -1615,5 +1650,54 @@ query_cache_entries = 1024
         let raw = format!("{EXAMPLE}\n[reranker]\nmodel = \"x\"\nextra = 1\n");
         let text = message(load(&raw, &[]).expect_err("an unknown key is refused"));
         assert!(text.contains("reranker.extra"), "{text}");
+    }
+
+    #[test]
+    fn the_bounds_of_the_reranker_are_checked_before_the_device() {
+        // ADR-0170, decision 1: `max_candidates` from 1 to 200, named with its
+        // override; `max_waiting` a non-negative integer.
+        let section = "\n[reranker]\nmodel = \"r\"\n";
+        for (extra, overrides, expected) in [
+            ("max_candidates = 0\n", vec![], "max_candidates"),
+            (
+                "",
+                vec![("CRIBLE_RERANKER__MAX_CANDIDATES", "201")],
+                "CRIBLE_RERANKER__MAX_CANDIDATES",
+            ),
+            ("max_waiting = -1\n", vec![], "max_waiting"),
+        ] {
+            let raw = format!("{EXAMPLE}{section}{extra}");
+            let text = message(load(&raw, &overrides).expect_err("out of bounds"));
+            assert!(text.contains(expected), "{extra}: {text}");
+        }
+        // In bounds, the CPU binary still refuses the section for its device.
+        let raw = format!("{EXAMPLE}{section}max_candidates = 40\nmax_waiting = 0\n");
+        let text = message(load(&raw, &[]).expect_err("the device is checked last"));
+        assert!(text.contains("[reranker]"), "{text}");
+    }
+
+    #[cfg(feature = "cuda")]
+    #[test]
+    fn the_reranker_bounds_default_to_the_behaviour_of_1_2_0() {
+        // ADR-0170, decision 3: 200 candidates and no bound on the wait.
+        let raw = EXAMPLE.replace(
+            "query_precision = \"fp32\"",
+            "query_precision = \"fp32\"\ndevice = \"cuda\"",
+        );
+        let section = "\n[reranker]\nmodel = \"r\"\n";
+        let config = load(&format!("{raw}{section}"), &[])
+            .unwrap_or_else(|error| panic!("{}", message(error)));
+        let reranker = config.reranker.expect("the section is read");
+        assert_eq!((reranker.max_candidates, reranker.max_waiting), (200, None));
+        let config = load(
+            &format!("{raw}{section}max_waiting = 2\n"),
+            &[("CRIBLE_RERANKER__MAX_CANDIDATES", "40")],
+        )
+        .unwrap_or_else(|error| panic!("{}", message(error)));
+        let reranker = config.reranker.expect("the section is read");
+        assert_eq!(
+            (reranker.max_candidates, reranker.max_waiting),
+            (40, Some(2))
+        );
     }
 }

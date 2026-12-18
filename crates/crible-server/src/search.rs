@@ -1772,7 +1772,8 @@ impl SearchRequest {
 }
 
 /// Parses the closed `rerank` object: `{"candidates": N, "windows": bool}`,
-/// N from 1 to [`crate::rerank::MAX_CANDIDATES`] (ADR-0165, decision 1),
+/// N from 1 to [`crate::rerank::MAX_CANDIDATES`] (ADR-0165, decision 1), the
+/// cap of the instance being checked with the reranker (ADR-0170),
 /// `windows` false by default (ADR-0168, decision 3).
 fn parse_rerank(value: &Value) -> Result<crate::rerank::RerankRequest, CribleError> {
     let object = json_object(value, "$.rerank")?;
