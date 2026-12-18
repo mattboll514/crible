@@ -115,7 +115,22 @@ async fn compact_inner(
     if let Err(failure) = served(&state, &index).and_then(|()| no_body(&body)) {
         return error::rendered(&failure, &identifier.0);
     }
-    let work: crate::jobs::JobWork = Box::new(move |store, _progress, writer| {
+    submit(
+        &state,
+        &index,
+        JobKind::Compact,
+        compact_work(),
+        &query,
+        &identifier,
+    )
+    .await
+}
+
+/// The work of a `compact` job: the one of `POST /compact`, and the one the
+/// writer of an index queues itself when a write job leaves the dead ratio at
+/// or above `compaction.dead_ratio` (`docs/02-architecture.md`, compaction).
+pub(crate) fn compact_work() -> crate::jobs::JobWork {
+    Box::new(move |store, _progress, writer| {
         let index_config = writer.configuration()?;
         let report = compact_for_job(store, &index_config)?;
         Ok(JobOutcome {
@@ -131,8 +146,7 @@ async fn compact_inner(
                 }
             })),
         })
-    });
-    submit(&state, &index, JobKind::Compact, work, &query, &identifier).await
+    })
 }
 
 /// `POST /v1/indexes/{index}/exports`: exports the live data to

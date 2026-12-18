@@ -196,6 +196,7 @@ Invariants concernés : **INV-03** (une génération est visible entièrement ou
   - des statistiques BM25 légèrement faussées ;
   - un rangement physique qui se dégrade.
 - **Compaction** : déclenchée quand le ratio de morts atteint `compaction.dead_ratio` (0,10 par défaut), ou à la main.
+  Depuis la 1.2.1 (ticket 01 de CSA-AI, ADR-0167), le serveur la déclenche lui-même : après chaque job réussi d'un index, sauf une compaction et une suppression d'index, l'écrivain relit les comptes publiés et, si le ratio de morts atteint le seuil, met en file un job `compact` ordinaire, visible dans `GET /v1/jobs`, exécuté après les jobs déjà en file. Il n'en met pas un second si une compaction attend déjà. Un seuil au-dessus de 1 n'est jamais atteint : c'est la façon de désactiver le déclenchement automatique d'un index. La CLI ne déclenche rien d'elle-même : `crible compact` reste un geste explicite.
   1. Suspendre l'écrivain. Les écritures attendent dans la file, les lectures continuent (ADR-0017).
   2. Lire les passages vivants de l'instantané courant, triés par (`cluster_by`, `doc_id`, `ord`).
   3. Écrire l'époque E+1 :

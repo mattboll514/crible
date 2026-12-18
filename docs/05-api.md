@@ -72,7 +72,7 @@ Ces codes servent aussi de catégories d'erreurs dans les analytics.
 | `POST /v1/indexes/{index}/search` | read | Recherche dans un index |
 | `POST /v1/search` | read | Recherche multi-index |
 | `POST /v1/indexes/{index}/facets` | read | Valeurs les plus fréquentes de un à dix champs `keyword` filtrables et comptes de passages et de documents sous filtre (voir « Facettes » ; ADR-0154) |
-| `POST /v1/indexes/{index}/compact` | admin | Lancer une compaction ; sans corps → `202` avec un job `compact` (ADR-0107) |
+| `POST /v1/indexes/{index}/compact` | admin | Lancer une compaction ; sans corps → `202` avec un job `compact` (ADR-0107). Le serveur en met aussi une en file lui-même quand un job laisse le ratio de morts au seuil `compaction.dead_ratio` ou au-dessus (1.2.1, ADR-0167 ; `docs/02`, compaction) |
 | `POST /v1/indexes/{index}/exports` | admin | Exporter vers `exchange/outbox` ; sans corps → `202` avec un job `export` (ADR-0107) |
 | `POST /v1/indexes/{index}/snapshots` | admin | Instantané vers `exchange/snapshots` ; sans corps → `202` avec un job `snapshot`, qui publie un avancement en octets pendant la copie (ADR-0153) ; l'écrivain est suspendu pendant la copie, les lectures continuent (ADR-0017, ADR-0065, ADR-0107) |
 | `GET /v1/stats` | admin | Analytics agrégées ; paramètres `from`, `to`, `index`, `operation`, `mode`, `group_by`, réponse fermée (voir « Statistiques » ; ADR-0124 ; ADR-0156, décision 1) |
