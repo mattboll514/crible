@@ -13,15 +13,15 @@ La tâche `MESURER-SUR-MAC-MINI` (P10) porte la latence contraignante de J10 : u
 ### Les faits
 
 - **La cible.** Mac mini M1 (`Macmini9,1`, 8 cœurs, 16 Gio), macOS 26.5.2, Docker Desktop 4.83.0, moteur 29.6.2, VM `linux/aarch64`. L'hôte était sous pression mémoire avec une VM de 8 Gio : **1,1 Gio de swap** et **7,3 Gio compressés** (relevé du propriétaire).
-- **La VM et le disque changent.** Le propriétaire passe la VM Docker de **7,75 Gio**, l'état de MES-00 et de P8, à **11 Gio**. Il déplace lui-même le disque de Docker Desktop (`Docker.raw`, 115 Go réels, qui porte le volume Postgres de Legifacile) sur un SSD externe NVMe en USB4 (`MattCorp-SSD`, APFS, 973 Go libres) ; le disque interne n'a que **39 Gio libres** (`docs/suivi.md:1354`).
-- **Legifacile est arrêté.** Les six conteneurs Supabase sont arrêtés depuis le 2026-11-07 vers 00:30, par le propriétaire, pour le week-end ; il les relancera lui-même (`docs/suivi.md:1354`).
-- **Aucun Crible sur le Mac mini** (`docs/suivi.md:1354`). Sur la machine de développement : l'image `crible:p10` (`linux/arm64`), le volume des modèles `crible-p10-models` (1,5 Gio) et six instantanés hors ligne dans `data/p10-exchange/snapshots/` — **23,73 GiB, soit 25,48 Go**, dont `decisions` pour **9,21 GiB** (`docs/mesures/import-legifacile-2026-11-06.md:44`, `:410` ; `docs/suivi.md:792`, `:794`).
+- **La VM et le disque changent.** Le propriétaire passe la VM Docker de **7,75 Gio**, l'état de MES-00 et de P8, à **11 Gio**. Il déplace lui-même le disque de Docker Desktop (`Docker.raw`, 115 Go réels, qui porte le volume Postgres du projet pilote) sur un SSD externe NVMe en USB4 (`MattCorp-SSD`, APFS, 973 Go libres) ; le disque interne n'a que **39 Gio libres** (`docs/suivi.md:1354`).
+- **Le projet pilote est arrêté.** Les six conteneurs Supabase sont arrêtés depuis le 2026-11-07 vers 00:30, par le propriétaire, pour le week-end ; il les relancera lui-même (`docs/suivi.md:1354`).
+- **Aucun Crible sur le Mac mini** (`docs/suivi.md:1354`). Sur la machine de développement : l'image `crible:p10` (`linux/arm64`), le volume des modèles `crible-p10-models` (1,5 Gio) et six instantanés hors ligne dans `data/p10-exchange/snapshots/` — **23,73 GiB, soit 25,48 Go**, dont `decisions` pour **9,21 GiB** (`docs/mesures/import-pilote-2026-11-06.md:44`, `:410` ; `docs/suivi.md:792`, `:794`).
 - **Le propriétaire a autorisé les agents.** Le 2026-11-06 : « est-ce que tu peux préparer ce qu'il faut sur le mac mini en te connectant par ssh ? Je t'autorise à le faire, tu peux préparer mesurer sur mac mini » (`docs/suivi.md:1354`).
 - **Le total de MES-00 est additif.** À chaud, sur 1 000 requêtes tirées de titres et de sommaires, `k = 10` : p50 **279**, p95 **698**, p99 **1 112 ms**. Ce total est la somme de l'**encodeur** (p95 50 ms), du SQL et de la **reconstruction** des textes des 10 résultats (MES-00 §4.1, `docs/mesures/MES-00-reference-pgvector.md:170-181` ; jeu de données `:15`).
 
 ### Ce que les documents laissent ouvert
 
-1. **L'installation et les gestes d'exploitation.** ADR-0129, décision 2, écrit : « Le propriétaire arrête Legifacile et installe Crible sur le Mac mini […] Aucun agent n'exécute ces gestes » (`:100`). La fiche le répète — « l'installation de Crible sur le Mac mini par le propriétaire, qui est hors du champ des agents » (`:177`) — et son critère exige qu'« aucun geste d'exploitation n'a été fait par un agent » (`:193`). La règle 4 de la décision 9 dispose qu'« aucun arrêt, redémarrage ni `docker stop` » n'est fait par un agent, et elle vise tout conteneur du Mac mini, celui de Crible compris (`:192`). Rien ne prévoit la préparation demandée par le propriétaire.
+1. **L'installation et les gestes d'exploitation.** ADR-0129, décision 2, écrit : « Le propriétaire arrête le projet pilote et installe Crible sur le Mac mini […] Aucun agent n'exécute ces gestes » (`:100`). La fiche le répète — « l'installation de Crible sur le Mac mini par le propriétaire, qui est hors du champ des agents » (`:177`) — et son critère exige qu'« aucun geste d'exploitation n'a été fait par un agent » (`:193`). La règle 4 de la décision 9 dispose qu'« aucun arrêt, redémarrage ni `docker stop` » n'est fait par un agent, et elle vise tout conteneur du Mac mini, celui de Crible compris (`:192`). Rien ne prévoit la préparation demandée par le propriétaire.
 2. **Le plafond mémoire.** Poser `--memory` serait un `ECART` à ADR-0135, décision 5 (`:78`), et à ADR-0139, décision 3 (`:70`).
 3. **La remesure de pgvector.** Elle exigerait Supabase en service, donc un geste du propriétaire ; aucun document ne la confie aux agents.
 4. **Le canal et le mode de la latence.** La population des 97 requêtes est conforme à la fiche et à ADR-0140, décision 7 (`:104`), qui lit 698 ms comme un plafond sur une autre population. En revanche, ni le canal ni la passe ne sont tranchés : le mode local de `crible eval` lit `debug.timings_ms` (ADR-0125, décision 9, `:152`), le mode API mesure l'aller-retour client et n'est pas comparable (ADR-0131, décision 7, `:112`), et rien ne dit si J10 est porté par le dense primaire à vecteur fourni ou par le dense secondaire encodé par Crible.
@@ -51,10 +51,10 @@ La tâche `MESURER-SUR-MAC-MINI` (P10) porte la latence contraignante de J10 : u
 - **Périmètre.** Par `$PROD_SSH` et hors de `$PROD_DAILY_WINDOW`, les agents peuvent, **pour la seule tâche `MESURER-SUR-MAC-MINI`** :
   - charger l'image par `docker save | ssh … docker load`, sans reconstruction ni publication ;
   - créer les volumes nommés de Crible — `crible-p10-data`, `crible-p10-models`, et un volume distinct pour la recette — et copier dans `crible-p10-models` le contenu du volume des modèles de la machine de développement ;
-  - copier les six instantanés dans un dossier d'échange du SSD externe, **hors du dépôt Legifacile et hors du dossier de données de Crible** ;
+  - copier les six instantanés dans un dossier d'échange du SSD externe, **hors du dépôt du projet pilote et hors du dossier de données de Crible** ;
   - lancer `crible restore` dans des conteneurs éphémères ;
   - démarrer, arrêter et retirer **le seul conteneur de Crible**. C'est l'exception explicite à la règle 4 de la décision 9 d'ADR-0129 (`:192`), limitée à ce conteneur.
-- **Ce qui reste interdit.** Tout geste sur les conteneurs, images et volumes de Supabase ; tout geste sur le dépôt Legifacile ; tout geste sur Docker Desktop, réglages, redémarrage et mise à jour compris ; toute suppression hors des fichiers d'échange créés par les agents. Aucune valeur de `.env.prod` n'est recopiée : seuls les noms de variables apparaissent (ADR-0032, point 1, `:19-22`).
+- **Ce qui reste interdit.** Tout geste sur les conteneurs, images et volumes de Supabase ; tout geste sur le dépôt du projet pilote ; tout geste sur Docker Desktop, réglages, redémarrage et mise à jour compris ; toute suppression hors des fichiers d'échange créés par les agents. Aucune valeur de `.env.prod` n'est recopiée : seuls les noms de variables apparaissent (ADR-0032, point 1, `:19-22`).
 - **Ce qui est remplacé, et seulement ici.** La clause « installation par le propriétaire » d'ADR-0129, décision 2 (`:100`) et de la fiche (`:177`), ainsi que le critère « aucun geste d'exploitation n'a été fait par un agent » (`:193`), ne s'appliquent pas à cette tâche. Le corps d'ADR-0129 n'est pas modifié, et la règle reste entière pour toute autre tâche.
 
 ### Décision 2 — Transfert et preuves
@@ -62,13 +62,13 @@ La tâche `MESURER-SUR-MAC-MINI` (P10) porte la latence contraignante de J10 : u
 - **Copie.** Les six dossiers d'instantanés sont copiés **tels quels**, sous leur nom `<index>-e<E>-g<G>` (ADR-0139, décision 5 point 7, `:91`).
 - **Contrôle à l'arrivée.** Chaque fichier est vérifié contre son blake3 de `snapshot.json` (ADR-0064, décision 1, `:55-85`). Le contrôle principal est celui de `crible restore`, qui refuse un fichier absent, une taille différente, un blake3 différent ou un fichier non listé (`:76-81`). Si un outil blake3 est disponible sur l'hôte, un contrôle indépendant est publié ; sinon, le rapport dit que le contrôle est celui de `crible restore`.
 - **Restauration.** Dans `crible-p10-data`, par `crible restore`, dont le rapport donne l'époque remplacée ou « aucune », la nouvelle époque, la génération, le nombre de documents et de passages (ADR-0065, décision 6, `:114-121`).
-- **Preuves publiées.** Le blake3 des sources, les six rapports de restauration et `crible inspect` par index. Les comptes doivent être égaux à ceux de la machine de développement : **6 660 239 documents** et **9 600 105 passages** (`docs/mesures/import-legifacile-2026-11-06.md:35-36`).
+- **Preuves publiées.** Le blake3 des sources, les six rapports de restauration et `crible inspect` par index. Les comptes doivent être égaux à ceux de la machine de développement : **6 660 239 documents** et **9 600 105 passages** (`docs/mesures/import-pilote-2026-11-06.md:35-36`).
 - **Preuve de non-régression du classement.** Les top-10 du jeu de référence doivent être égaux à ceux de la passe B de `COMPARER-AVEC-PGVECTOR` pour le **dense primaire** — même vecteur, même index. La comparaison se fait contre les rapports déjà versionnés `docs/mesures/eval-<index>-dense-primaire-2026-11-06.json` (`docs/mesures/comparaison-pgvector-2026-11-06.md:49`, `:344`), et la passe secondaire y donne les mêmes top-10 sur 97 requêtes sur 97 (`:329`).
 - **Ce qui n'est pas décidé ici.** Aucune reprise de l'import, aucun ré-encodage, aucune écriture d'index hors de la restauration.
 
 ### Décision 3 — Conditions de mesure
 
-- **Crible seul dans la VM.** Legifacile est arrêté par le propriétaire ; les agents n'arrêtent rien.
+- **Crible seul dans la VM.** le projet pilote est arrêté par le propriétaire ; les agents n'arrêtent rien.
 - **Aucun plafond `--memory`.** La RAM de la VM fait la borne (ADR-0135, décision 5, `:78` ; ADR-0139, décision 3, `:70`).
 - **Port publié sur `127.0.0.1` seulement.**
 - **Ce que le rapport déclare en tête.** La VM de 11 Gio, le disque externe et l'état de Supabase, arrêté ou en service (`docs/suivi.md:1354`).
@@ -78,7 +78,7 @@ La tâche `MESURER-SUR-MAC-MINI` (P10) porte la latence contraignante de J10 : u
 
 ### Décision 4 — Latence contraignante (critère de J10)
 
-- **La passe qui tranche.** `crible eval` en mode local, dans un conteneur éphémère, sur les **97 requêtes du jeu de référence en texte** (`docs/legifacile/jeu-de-reference.md:12-19`, `:41-42`), **encodées par Crible** — c'est la passe « dense secondaire » de `COMPARER-AVEC-PGVECTOR` (`docs/suivi.md:155`) —, en mode **dense**, sur le `total` **chaud** de `debug.timings_ms` (ADR-0125, décision 9, `:152`).
+- **La passe qui tranche.** `crible eval` en mode local, dans un conteneur éphémère, sur les **97 requêtes du jeu de référence en texte** (`docs/pilote/jeu-de-reference.md:12-19`, `:41-42`), **encodées par Crible** — c'est la passe « dense secondaire » de `COMPARER-AVEC-PGVECTOR` (`docs/suivi.md:155`) —, en mode **dense**, sur le `total` **chaud** de `debug.timings_ms` (ADR-0125, décision 9, `:152`).
 - **Pourquoi ce total est comparable.** `total` est la valeur de `took_ms`, qui suit le chemin critique `encode + filter + max(dense, lexical) + fusion + group + fetch` ; `validate` en est exclu, car il est chronométré avant la prise du jeton (ADR-0119, décision 6, `:98-104`). `fetch` couvre la lecture des charges utiles, donc le texte des résultats (`:109` ; `crates/crible-search/src/pipeline.rs:235-236`, `:363`). Il comprend donc l'encodage et la lecture des textes, comme le total de MES-00 comprend l'encodeur et la reconstruction (MES-00 §4.1, `:170-181`).
 - **Écart à la recommandation de `@architecte`.** Il recommandait le dense primaire, à vecteur fourni. Cette passe exclurait l'encodage, qui pèse **11,1 %** du total chaud de MES-00 (`:183-184`). Comparer un total sans encodage à un total qui en contient un mélangerait deux grandeurs ; l'écart est assumé, écrit et justifié.
 - **Répétitions.** Une passe d'échauffement non comptée, puis **3 passes** (ADR-0135, décision 7, `:96`).
@@ -96,7 +96,7 @@ La tâche `MESURER-SUR-MAC-MINI` (P10) porte la latence contraignante de J10 : u
 
 - **Arrêt.** Les agents arrêtent le conteneur de Crible, qui ne sert aucun utilisateur.
 - **Conservation.** L'image, `crible-p10-data`, `crible-p10-models` et le volume de recette sont conservés ; les instantanés copiés dans le dossier d'échange du SSD sont gardés jusqu'à la décision du propriétaire.
-- **Ce qui appartient au propriétaire.** Tout retrait de Crible, comme le branchement de Legifacile sur Crible, est une décision **et** un geste du propriétaire.
+- **Ce qui appartient au propriétaire.** Tout retrait de Crible, comme le branchement du projet pilote sur Crible, est une décision **et** un geste du propriétaire.
 
 ### Décision 7 — Si la cible n'est pas tenue
 
@@ -121,14 +121,14 @@ Rien n'est appliqué avant que le propriétaire n'ait accepté cet ADR. À l'acc
 
 ### Le point de la relecture
 
-Le rapport de la passe C déclare le volume `crible-p10-data` monté en **lecture-écriture** (`docs/mesures/mac-mini-2026-11-07.md:44-50`). La fiche interdit « aucune écriture sous le dossier de données de Crible ni dans le dépôt Legifacile » (`docs/phases/P10-validation-a-l-echelle-reelle.md:186`), et ADR-0129, décision 9 règle 2, écrit la même interdiction (`:190`). ADR-0141 ne déroge qu'à la clause d'installation par le propriétaire de la décision 2 (`:58`) et au point 4 de la décision 9, sur l'arrêt et le redémarrage (`:56`). La règle 2 n'est donc pas couverte, et aucun ADR `Accepté` ne tranche cet écart. Le déclarer dans le rapport ne suffit pas : la règle du projet veut une décision écrite.
+Le rapport de la passe C déclare le volume `crible-p10-data` monté en **lecture-écriture** (`docs/mesures/mac-mini-2026-11-07.md:44-50`). La fiche interdit « aucune écriture sous le dossier de données de Crible ni dans le dépôt du projet pilote » (`docs/phases/P10-validation-a-l-echelle-reelle.md:186`), et ADR-0129, décision 9 règle 2, écrit la même interdiction (`:190`). ADR-0141 ne déroge qu'à la clause d'installation par le propriétaire de la décision 2 (`:58`) et au point 4 de la décision 9, sur l'arrêt et le redémarrage (`:56`). La règle 2 n'est donc pas couverte, et aucun ADR `Accepté` ne tranche cet écart. Le déclarer dans le rapport ne suffit pas : la règle du projet veut une décision écrite.
 
 ### Les faits qui pèsent
 
 - **Les gestes autorisés écrivent sous `/data` par construction.** La décision 1 permet de créer `crible-p10-data`, d'y restaurer les six instantanés et de démarrer le serveur de Crible dessus (`:53-56`) ; la décision 2 précise que la restauration se fait dans ce volume (`:64`). Une restauration écrit les fichiers d'index restaurés, et le serveur écrit ses journaux et ses bases d'exploitation.
 - **SQLite refuse un montage `:ro`.** La passe B de `COMPARER-AVEC-PGVECTOR` a constaté que « SQLite refuse ses fichiers WAL sur un montage `:ro` » ; le volume y était donc monté en lecture-écriture, alors que `crible eval` ouvrait l'index en lecture seule (`docs/mesures/comparaison-pgvector-2026-11-06.md:66-68`). Les vérifications de cette passe montrent que seuls des fichiers `records.sqlite-wal` et `-shm` transitoires apparaissent puis disparaissent, sans écriture durable (`:333-339`).
 - **Le serveur ouvre les index en écriture.** ADR-0099, section « Index », dispose que le serveur ouvre chaque index « en écriture », avec la reprise : il nettoie les fichiers temporaires, répare le lexical et reconstruit les `codes.bin` manquants (`docs/adr/0099-cycle-de-vie-du-serveur-demarrage-health-ready-arret-propre.md:38`). La reconstruction de `codes.bin` est celle d'ADR-0069, décision 1 : fichier dérivé, écrit à l'ouverture en écriture, sans génération ni époque nouvelle (`docs/adr/0069-reconstruction-et-format-de-codes-bin.md:63-67`). Le fichier `jobs.sqlite` est, lui, à la racine de `<data>` (`docs/adr/0103-jobs-de-l-instance-table-etats-retention-file-et-retry-after.md:33`).
-- **Le volume ne sert aucun utilisateur.** La règle 2 a été écrite alors que l'installation revenait au propriétaire (`docs/adr/0129-replanification-de-la-fin-du-plan.md:100`) et que le Mac mini était la machine de référence de la latence (`:196`). `crible-p10-data` est l'instance de campagne : Legifacile n'y est pas branché, et le branchement serait une décision et un geste du propriétaire (ADR-0141, décision 6, `:99`). Aucune clause d'ADR-0129 ne décrit ce cas.
+- **Le volume ne sert aucun utilisateur.** La règle 2 a été écrite alors que l'installation revenait au propriétaire (`docs/adr/0129-replanification-de-la-fin-du-plan.md:100`) et que le Mac mini était la machine de référence de la latence (`:196`). `crible-p10-data` est l'instance de campagne : Le projet pilote n'y est pas branché, et le branchement serait une décision et un geste du propriétaire (ADR-0141, décision 6, `:99`). Aucune clause d'ADR-0129 ne décrit ce cas.
 
 ### Décision — la règle 2 ne s'applique pas à `crible-p10-data`
 
@@ -136,13 +136,13 @@ Pour la seule tâche `MESURER-SUR-MAC-MINI`, la règle 2 de la décision 9 d'ADR
 
 - **Écritures techniques permises sous `/data`** : la restauration des instantanés ; les fichiers dérivés reconstruits à l'ouverture, dont `codes.bin` ; les journaux et les bases d'exploitation du serveur, dont `jobs.sqlite` ; les fichiers `-wal` et `-shm` transitoires de SQLite.
 - **Écritures d'index interdites sous `/data`** : l'attache, le patch de métadonnées, la suppression, la compaction et tout changement de configuration d'index. Elles se font dans le volume distinct de la décision 1, `crible-p10-recette`, selon la règle 3 d'ADR-0129 (`:191`) ; la recette y écrit déjà (`docs/mesures/mac-mini-2026-11-07.md:239-260`).
-- **La règle 2 reste entière** pour le dépôt Legifacile et pour toute instance future que Legifacile servirait. Ce complément ne crée aucune permission générale : il nomme un volume, une tâche et des écritures techniques.
+- **La règle 2 reste entière** pour le dépôt du projet pilote et pour toute instance future que le projet pilote servirait. Ce complément ne crée aucune permission générale : il nomme un volume, une tâche et des écritures techniques.
 
 ### Conséquences de ce complément
 
 - **Positives** : l'écart du rapport devient une décision explicite, bornée à un volume qui ne sert aucun utilisateur ; les écritures admises sont nommées, et les écritures d'index restent séparées dans `crible-p10-recette` ; la campagne peut continuer sans modifier le code de Crible.
 - **Négatives / coûts** : la règle de lecture seule d'ADR-0129 reçoit une exception de plus ; le montage en lecture-écriture rend possible une écriture qui ne serait pas technique, et la surveillance doit le montrer ; l'ouverture en écriture du serveur peut réparer le lexical, ce qui reste une écriture d'index technique et non une écriture de données.
-- **À surveiller** : la génération de chaque index avant et après la série, les comptes d'`inspect`, l'absence de fichier `-wal` ou `-shm` durable, et l'absence de changement de configuration. Une génération qui bouge, ou un compte qui change, arrête la campagne et rouvre ce complément. Si `crible-p10-data` devient un jour l'instance servie par Legifacile, la règle 2 s'applique de nouveau sans exception.
+- **À surveiller** : la génération de chaque index avant et après la série, les comptes d'`inspect`, l'absence de fichier `-wal` ou `-shm` durable, et l'absence de changement de configuration. Une génération qui bouge, ou un compte qui change, arrête la campagne et rouvre ce complément. Si `crible-p10-data` devient un jour l'instance servie par le projet pilote, la règle 2 s'applique de nouveau sans exception.
 
 ### Alternatives écartées
 
@@ -157,7 +157,7 @@ Pour la seule tâche `MESURER-SUR-MAC-MINI`, la règle 2 de la décision 9 d'ADR
 
 - **Positives** :
   - la campagne peut démarrer sur l'autorisation donnée par le propriétaire le 2026-11-06, sans attendre ses gestes ;
-  - le périmètre interdit est explicite : Supabase, dépôt Legifacile et Docker Desktop sont hors de portée des agents ;
+  - le périmètre interdit est explicite : Supabase, dépôt du projet pilote et Docker Desktop sont hors de portée des agents ;
   - le transfert est prouvé quatre fois : blake3 des sources, refus de `crible restore` sur un fichier altéré, comptes de `crible inspect`, égalité des top-10 ;
   - la passe contraignante est celle dont le total contient l'encodage et la lecture des textes, comme le total de MES-00 ;
   - les conditions et leurs trois écarts sont déclarés, ce qui rend la comparaison à 698 ms honnête et vérifiable ;
@@ -188,7 +188,7 @@ Pour la seule tâche `MESURER-SUR-MAC-MINI`, la règle 2 de la décision 9 d'ADR
 
 | Alternative | Pourquoi écartée |
 |---|---|
-| Laisser l'installation au propriétaire, comme ADR-0129, décision 2, l'écrit | Le propriétaire a explicitement autorisé les agents le 2026-11-06 ; attendre ses gestes bloquerait la campagne pendant le week-end, alors que Legifacile est déjà arrêté. |
+| Laisser l'installation au propriétaire, comme ADR-0129, décision 2, l'écrit | Le propriétaire a explicitement autorisé les agents le 2026-11-06 ; attendre ses gestes bloquerait la campagne pendant le week-end, alors que le projet pilote est déjà arrêté. |
 | Poser un plafond `--memory` sur le conteneur | `ECART` à ADR-0135, décision 5 (`:78`), et à ADR-0139, décision 3 (`:70`) : la RAM de la VM fait la borne, et un plafond changerait le reclaim de toute la campagne. |
 | Remesurer pgvector pendant la campagne | Exige Supabase en service, donc un geste du propriétaire, et remet la charge sur une machine de 16 Gio. La référence reste MES-00 du 2026-10-20. |
 | Faire porter J10 par le dense primaire, à vecteur fourni | La recommandation de `@architecte`, écartée ici : cette passe exclurait l'encodage, qui pèse 11,1 % du total de MES-00 ; les deux totaux ne seraient pas de même nature. |
@@ -196,7 +196,7 @@ Pour la seule tâche `MESURER-SUR-MAC-MINI`, la règle 2 de la décision 9 d'ADR
 | Faire MES-09 par index en déplaçant les dossiers | La règle 2 de la décision 9 d'ADR-0129 interdit toute écriture sous le dossier de données (`:190`) ; le déplacement est une écriture, et la série d'instance suffit à éprouver la somme des mémoires. |
 | Ne pas faire MES-09 du tout | Perd la mesure de l'instance à six index, qui est le cas réellement servi et celui qui dimensionne la VM. |
 | Restaurer dans le volume de la machine de développement ou dans l'instance servie | La restauration change l'époque et écrit sous `/data` ; elle se fait dans un volume nommé neuf, et l'instance servie n'existe pas encore sur le Mac mini. |
-| Copier les instantanés dans le dépôt Legifacile ou sous `/data` | Interdit par la règle 2 de la décision 9 (`:190`) et par la séparation d'ADR-0129, décision 8. Le dossier d'échange du SSD est hors des deux arbres. |
+| Copier les instantanés dans le dépôt du projet pilote ou sous `/data` | Interdit par la règle 2 de la décision 9 (`:190`) et par la séparation d'ADR-0129, décision 8. Le dossier d'échange du SSD est hors des deux arbres. |
 | Supprimer les instantanés après la restauration | Ils sont la copie valide de ce qui a coûté du GPU (INV-14) et servent à rejouer une restauration ; ils sont gardés jusqu'à la décision du propriétaire. |
 | Mesurer avec Supabase en service | La campagne ne serait plus « Crible seul », et la pression mémoire de l'hôte fausserait la latence ; le propriétaire n'a pas à relancer un service pour une mesure. |
 | Prendre une exécution locale, hors conteneur, comme mesure contraignante | `docs/08:88` et la fiche (`:176`) exigent le conteneur et le Mac mini ; une mesure native ne vaudrait pas verdict. |
@@ -207,10 +207,10 @@ Pour la seule tâche `MESURER-SUR-MAC-MINI`, la règle 2 de la décision 9 d'ADR
 
 - `docs/phases/P10-validation-a-l-echelle-reelle.md`, section `### MESURER-SUR-MAC-MINI` (`:175-195`), `### COMPARER-AVEC-PGVECTOR` (`:141-153`).
 - `docs/mesures/MES-00-reference-pgvector.md` : jeu de données (`:15`), fenêtre (`:22`), §4.1 (`:170-184`).
-- `docs/mesures/import-legifacile-2026-11-06.md` : synthèse (`:35-36`), volume (`:87`), instantanés (`:44`, `:410`).
+- `docs/mesures/import-pilote-2026-11-06.md` : synthèse (`:35-36`), volume (`:87`), instantanés (`:44`, `:410`).
 - `docs/mesures/comparaison-pgvector-2026-11-06.md` : rapports de la passe B (`:49`, `:344`), top-10 identiques (`:329`).
 - `docs/suivi.md` : cibles (`:29-33`), tâche (`:155`, `:157`), données conservées (`:792`, `:794`), journal des 2026-11-03, 2026-11-06 et 2026-11-07 (`:1298`, `:1331`, `:1346`, `:1354`), écarts (`:506-510`).
-- `docs/legifacile/jeu-de-reference.md` : 97 requêtes (`:12-19`), jeu textuel (`:41-42`).
+- `docs/pilote/jeu-de-reference.md` : 97 requêtes (`:12-19`), jeu textuel (`:41-42`).
 - `docs/08-invariants-et-tests.md` : INV-12 (`:20`), MES-02 (`:67`), MES-03 (`:68`), MES-05 (`:70`), MES-09 (`:74`), cible de latence (`:88`).
 - `docs/07-stack-et-deploiement.md` : volumes (`:138-140`), CLI (`:15`).
 - Code : `crates/crible-search/src/pipeline.rs:235-236` et `:363` (`fetch` des survivants, qui lit les textes).

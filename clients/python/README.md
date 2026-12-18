@@ -148,7 +148,7 @@ with Client("http://127.0.0.1:8080", api_key) as client:
                         query="responsabilité du fait des choses")
     client.facets("decisions", ["juridiction"], filter={"annee": {"gte": "2020"}}, limit=20)
     client.get_document("decisions", "LEGIARTI…", text=True)
-    job = client.attach_batch("decisions", "legifacile-2026-10-19")
+    job = client.attach_batch("decisions", "pilot-2026-10-19")
     client.wait(job)                                   # attend la fin du job
     client.upsert_documents("decisions", "manual-1", documents, deletions=["D0"])
     client.patch_documents("decisions", [{"doc_id": "D1", "fields": {"juridiction": "cass"}}])

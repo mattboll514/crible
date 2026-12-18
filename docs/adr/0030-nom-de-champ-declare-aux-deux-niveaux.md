@@ -32,7 +32,7 @@ Ce qui n'est pas décidé ici : le comportement d'un schéma déjà existant qui
 - **Négatives / coûts** :
   - un schéma qui voudrait surcharger un champ de document au niveau du passage doit choisir un autre nom ;
   - la règle est plus stricte que le texte actuel de `docs/04` et `docs/03`, qui ne l'énonce pas.
-- **À surveiller** : si un besoin réel de surcharge apparaît (Q-03 ou le schéma de Legifacile), rouvrir la question avec un cas concret plutôt que d'assouplir la règle.
+- **À surveiller** : si un besoin réel de surcharge apparaît (Q-03 ou le schéma du projet pilote), rouvrir la question avec un cas concret plutôt que d'assouplir la règle.
 
 ## Alternatives écartées
 

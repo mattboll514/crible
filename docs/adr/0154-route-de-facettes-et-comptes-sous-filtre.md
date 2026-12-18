@@ -19,13 +19,13 @@
 
 ### Le ticket, et ce qu'il constate
 
-Le ticket 12 de Legifacile (`/Users/mattboll/MattCorp/legifacile/tickets-crible/12-facettes-valeurs-frequentes.md`, lu en lecture seule ; c'est un autre projet, il n'est pas modifié par cet ADR) porte sur Crible 1.0.0. Il constate qu'aucune route, aucune commande et aucune opération OpenAPI ne rendent les valeurs les plus fréquentes d'un champ filtrable, ni un compte de passages ou de documents sous un filtre (`:11-14`). Trois choses existent pourtant et bornent le besoin :
+Le ticket 12 du projet pilote (`/Users/mattboll/MattCorp/pilote/tickets-crible/12-facettes-valeurs-frequentes.md`, lu en lecture seule ; c'est un autre projet, il n'est pas modifié par cet ADR) porte sur Crible 1.0.0. Il constate qu'aucune route, aucune commande et aucune opération OpenAPI ne rendent les valeurs les plus fréquentes d'un champ filtrable, ni un compte de passages ou de documents sous un filtre (`:11-14`). Trois choses existent pourtant et bornent le besoin :
 
 1. **Les comptes d'index entier.** `GET /v1/indexes/{index}` rend `documents` et `live_passages` (`docs/05-api.md:64`, `:102-130`). C'est exact pour un index, sans filtre.
 2. **Le compte de passages filtrés, en passant.** Toute réponse de recherche porte `pool_size`, la taille du pool après filtre (`docs/05-api.md:349` ; `crates/crible-server/src/search.rs:1073`, `let pool_size = pool.len();`). C'est un compte exact de passages vivants filtrés, mais il coûte une recherche complète et exige une `query` ou un `vector`.
 3. **Les briques internes du comptage.** `FilterIndex` porte la bitmap des vivants (`crates/crible-store/src/filters_index.rs:1002`), et `KeywordField::values()` expose chaque valeur distincte avec sa bitmap (`:429`). Les champs `integer`, `float` et `date` passent par une `ValueColumn` (`:545`), donc par un parcours de colonne, pas par un bitmap.
 
-Le besoin est celui d'ADR-0033 de **Legifacile** (`/Users/mattboll/MattCorp/legifacile/docs/adr/0033-contenu-de-corpus-disponibles-sans-le-stockage-vectoriel.md`), décisions 2 et 3 : `corpus_disponibles` doit rendre `n_passages` et `n_documents` par corpus, et `valeurs_frequentes` reste retirée tant que Crible ne sait pas rendre de valeurs fréquentes. Un corpus de Legifacile n'est pas un index : quatre corpus partagent un index avec un autre, `textes_vigueur` et `textes_hors_vigueur` dans `articles`, `juri_sommaires` et `juri_texte_integral` dans `decisions` (ADR-0033 de Legifacile, `:93`). Un corpus est donc un **filtre sur un index partagé**, et un total d'index présenté comme un total de corpus serait faux.
+Le besoin est celui d'ADR-0033 du **projet pilote** (`/Users/mattboll/MattCorp/pilote/docs/adr/0033-contenu-de-corpus-disponibles-sans-le-stockage-vectoriel.md`), décisions 2 et 3 : `corpus_disponibles` doit rendre `n_passages` et `n_documents` par corpus, et `valeurs_frequentes` reste retirée tant que Crible ne sait pas rendre de valeurs fréquentes. Un corpus du projet pilote n'est pas un index : quatre corpus partagent un index avec un autre, `textes_vigueur` et `textes_hors_vigueur` dans `articles`, `juri_sommaires` et `juri_texte_integral` dans `decisions` (ADR-0033 du projet pilote, `:93`). Un corpus est donc un **filtre sur un index partagé**, et un total d'index présenté comme un total de corpus serait faux.
 
 ### Ce que la conception fixe déjà
 
@@ -52,7 +52,7 @@ Le besoin est celui d'ADR-0033 de **Legifacile** (`/Users/mattboll/MattCorp/legi
 
 ### Le point de bascule
 
-Un client de Legifacile ne peut pas répondre à `corpus_disponibles` avec ce qui existe. Les comptes d'index sont faux pour les quatre corpus partagés, et `pool_size` exige une recherche complète avec une `query` factice, donc un encodage, une latence de recherche et un résultat dont personne ne veut. Aucune route ne rend de valeurs fréquentes.
+Un client du projet pilote ne peut pas répondre à `corpus_disponibles` avec ce qui existe. Les comptes d'index sont faux pour les quatre corpus partagés, et `pool_size` exige une recherche complète avec une `query` factice, donc un encodage, une latence de recherche et un résultat dont personne ne veut. Aucune route ne rend de valeurs fréquentes.
 
 Le compte de **documents** distincts est le point cher : une bitmap de passages ne dit pas combien de `doc_id` distincts elle couvre, et l'instantané ne garde aucun lien iid → document. La réponse doit donc ou payer une lecture SQL par iid, ou construire une structure dédiée. Cette structure coûte de la mémoire, et la marge de l'attache est de 0,58 Gio (ADR-0142) : le prix se mesure avant de promettre le membre.
 
@@ -85,7 +85,7 @@ Un champ de `fields` est accepté s'il est **déclaré** par le schéma de l'ind
 
 `invalid_filter` reste réservé à la grammaire des filtres, avec `details.path = "$.filter.<champ>"` (`docs/05-api.md:35`, ADR-0101, décision 3). Le refus d'un champ de facette n'est pas un filtre invalide : c'est une demande invalide, et les deux codes ne se mélangent pas.
 
-Les champs numériques et de date sont **hors de la 1.1**. Une facette exacte par valeur ou un histogramme demanderait un parcours de colonne (`ValueColumn`, pas de bitmap), un choix de tranches et une mesure ; un nouvel ADR les ouvrira. `annee`, que le ticket cite comme exemple, n'est pas nécessaire à ADR-0033 de Legifacile pour `valeurs_frequentes` (décision 3 du ticket, `:72-74`). `bool` est écarté pour la même raison de périmètre : deux valeurs possibles n'apportent pas une facette utile, et l'ouvrir élargirait la liste fermée sans besoin.
+Les champs numériques et de date sont **hors de la 1.1**. Une facette exacte par valeur ou un histogramme demanderait un parcours de colonne (`ValueColumn`, pas de bitmap), un choix de tranches et une mesure ; un nouvel ADR les ouvrira. `annee`, que le ticket cite comme exemple, n'est pas nécessaire à ADR-0033 du projet pilote pour `valeurs_frequentes` (décision 3 du ticket, `:72-74`). `bool` est écarté pour la même raison de périmètre : deux valeurs possibles n'apportent pas une facette utile, et l'ouvrir élargirait la liste fermée sans besoin.
 
 ### 4. La réponse
 
@@ -177,7 +177,7 @@ Elles font un `POST` vers `/v1/indexes/{index}/facets`, placent `fields` dans le
 
 ### 11. Mesure MES-18 et repli fixé d'avance
 
-La règle d'or 7 demande de fixer le critère **avant** la mesure. Une mesure **MES-18** est donc faite sur l'implémentation, **avant** que la tâche passe à `FAIT`, en `--release`, sur la machine de développement (ADR-0129, ADR-0135), avec les **six index de l'échelle réelle** de `data/legifacile-full` : 6 660 239 documents et 9 600 105 passages (`docs/mesures/import-legifacile-2026-11-06.md:35`). Elle relève :
+La règle d'or 7 demande de fixer le critère **avant** la mesure. Une mesure **MES-18** est donc faite sur l'implémentation, **avant** que la tâche passe à `FAIT`, en `--release`, sur la machine de développement (ADR-0129, ADR-0135), avec les **six index de l'échelle réelle** de `data/pilot-full` : 6 660 239 documents et 9 600 105 passages (`docs/mesures/import-pilote-2026-11-06.md:35`). Elle relève :
 
 - le **p95** d'un appel `facets` avec `count.documents`, sur le plus grand pool (sans filtre, sur le plus grand index) et sous des filtres de corpus ;
 - la **mémoire anonyme** ajoutée par la table dérivée sur les six index, au sens d'ADR-0151 (`RssAnon` fait foi pour la mémoire possédée, `docs/adr/0151-chiffre-de-memoire-qui-fait-foi-journal-et-mesure-mes-17.md:77-78`) ;
@@ -210,7 +210,7 @@ Le seuil de 250 ms est propre à cette route : elle n'est pas l'une des deux rou
 ## Conséquences
 
 - **Positives** :
-  - Legifacile décrit ses corpus partagés et ses valeurs fréquentes en **un appel**, sans `query` factice, sans encodage et sans recherche complète ;
+  - Le projet pilote décrit ses corpus partagés et ses valeurs fréquentes en **un appel**, sans `query` factice, sans encodage et sans recherche complète ;
   - les deux comptes viennent du **même pool** qu'une recherche de même filtre, donc INV-07 reste vrai sans exception (décision 5), et INV-03 aussi, puisque chaque réponse vient d'un seul instantané (décision 6) ;
   - aucun format persistant ne change : ni migration, ni `format_version`, ni fichier dérivé à sauvegarder ;
   - la route réutilise les briques existantes — bitmaps de valeurs, bitmap des vivants, grammaire de filtre, codes d'erreur, sémaphore, échéance — et n'ajoute qu'une structure en mémoire ;
@@ -241,11 +241,11 @@ Le seuil de 250 ms est propre à cette route : elle n'est pas l'une des deux rou
 
 | Alternative | Pourquoi écartée |
 |---|---|
-| **Dériver les valeurs et les comptes de Postgres**, côté Legifacile | Décrit un autre découpage que celui de Crible. Le ticket l'écarte explicitement (`:110-111`), et ADR-0033 de Legifacile écarte de même une seconde source (`:147-151`), parce qu'un corpus y est un filtre sur un index partagé, pas une table. |
+| **Dériver les valeurs et les comptes de Postgres**, côté projet pilote | Décrit un autre découpage que celui de Crible. Le ticket l'écarte explicitement (`:110-111`), et ADR-0033 du projet pilote écarte de même une seconde source (`:147-151`), parce qu'un corpus y est un filtre sur un index partagé, pas une table. |
 | **Lire `pool_size` d'une recherche factice** | Exige une `query` ou un `vector`, donc un encodage et une latence de recherche, et ne rend ni valeurs ni compte de documents. Le ticket le qualifie lui-même de contournement inacceptable (`:98-100`). |
 | **Compter les documents par un appel SQL par iid** | Un appel par passage du pool, ou un balayage complet de `records.sqlite` par requête : le coût dépasse celui de la requête, et l'instantané ne porte pas de transaction SQLite (ADR-0043, `:18-20`). |
 | **Rendre un compte de documents par valeur** | Multiplie le travail par le nombre de valeurs et ne répond pas au besoin : `corpus_disponibles` veut un compte de documents par corpus, pas par valeur de champ. |
-| **Servir les champs `integer` et `date` en 1.1** | `ValueColumn` n'a pas de bitmap (`filters_index.rs:540-560`) : il faudrait un parcours de colonne ou un histogramme, avec un choix de tranches et une mesure. Aucun texte ne le demande pour ADR-0033 de Legifacile, et le ticket lui-même renvoie `annee` à une décision (`:72-74`). |
+| **Servir les champs `integer` et `date` en 1.1** | `ValueColumn` n'a pas de bitmap (`filters_index.rs:540-560`) : il faudrait un parcours de colonne ou un histogramme, avec un choix de tranches et une mesure. Aucun texte ne le demande pour ADR-0033 du projet pilote, et le ticket lui-même renvoie `annee` à une décision (`:72-74`). |
 | **Persister la table iid → document dans un fichier** | Un fichier dérivé est un format de plus, donc un `format_version`, une migration, une entrée dans les instantanés et les exports, pour une structure qui se reconstruit à l'ouverture comme les bitmaps. |
 | **Une commande CLI `crible facets`** | Aucun texte ne l'exige : ADR-0111, décision 5, demande `docs/05` et la spécification OpenAPI, pas une commande. Le ticket l'affirme à tort (`:88-89`). |
 | **Une route multi-index dès la 1.1** | Aucun besoin du ticket, et la fusion de comptes entre index (somme des passages, union ou somme des documents) est un contrat nouveau, à décider et à mesurer. `POST /v1/search` reste la seule route multi-index. |
@@ -275,10 +275,10 @@ Après acceptation seulement, sur la branche de la tâche `T12-FACETTES-ET-COMPT
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/12-facettes-valeurs-frequentes.md` (« Constat », « Besoin », « Observé / attendu », « Impact sur Legifacile », « Contournement actuel », « Pistes de correction »), lu en lecture seule.
-- ADR de Legifacile : `/Users/mattboll/MattCorp/legifacile/docs/adr/0033-contenu-de-corpus-disponibles-sans-le-stockage-vectoriel.md`, décisions 2 et 3 (`:89-100`).
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/12-facettes-valeurs-frequentes.md` (« Constat », « Besoin », « Observé / attendu », « Impact sur le projet pilote », « Contournement actuel », « Pistes de correction »), lu en lecture seule.
+- ADR du projet pilote : `/Users/mattboll/MattCorp/pilote/docs/adr/0033-contenu-de-corpus-disponibles-sans-le-stockage-vectoriel.md`, décisions 2 et 3 (`:89-100`).
 - Conception : `docs/05-api.md:58` (routes refusées au démarrage), `:60-78` (tableau des routes), `:64` et `:102-130` (comptes de `GET /v1/indexes/{index}`), `:35` (format d'erreur et `details`), `:318` et `:654` (`timeout_ms`), `:349` (`pool_size`), `:658` (sémaphore des recherches) ; `docs/06-observabilite.md:28` (`filter_shapes`), `:32` (opérations), `:45` (champs fermés, INV-13), `:62` (gestionnaires d'`OpEvent`) ; `docs/03-recherche.md:21-40` (filtres → pool), `:36` (champs matérialisés au passage) ; `docs/02-architecture.md:131` (copie sur écriture), `:175` (instantané par requête), `:226-243` (mémoire) ; `docs/08-invariants-et-tests.md:9` (INV-01), `:11` (INV-03), `:15` (INV-07), `:21` (INV-13), `:82` (MES-17, dernière ligne de mesure).
 - Code : `crates/crible-store/src/filters_index.rs:427-435` (`KeywordField::values`), `:540-560` (`ValueColumn`), `:914` (`from_records`), `:1002` (`live`), `:1023` (`column`), `:1029` (`memory`) ; `crates/crible-store/src/generation.rs:313-344` (`Snapshot`), `:328` (`filters`), `:369` (`documents`), `:385` (`live_passages`), `:439` (`filters()`), `:2593` (compte de documents) ; `crates/crible-server/src/search.rs:1073` (`pool_size`) ; `crates/crible-server/src/limits.rs:103-108` et `:148` (sémaphore) ; `crates/crible-server/src/error.rs:70` (`STARTING_MESSAGE`) ; `crates/crible-server/src/config.rs:167` (`max_concurrent_searches`) ; `clients/python/src/crible/client.py:451` (corps sans `None`), `:228` et `:349` (méthodes `search` des deux classes).
-- Mesures : `docs/mesures/import-legifacile-2026-11-06.md:35` (6 660 239 documents et 9 600 105 passages sur les six index), `docs/mesures/routes-en-conteneur-2026-11-03.md` (coût des routes de métadonnées, comparaison indicative).
+- Mesures : `docs/mesures/import-pilote-2026-11-06.md:35` (6 660 239 documents et 9 600 105 passages sur les six index), `docs/mesures/routes-en-conteneur-2026-11-03.md` (coût des routes de métadonnées, comparaison indicative).
 - ADR : ADR-0101 (corps d'erreur, décision 3), ADR-0102 (sémaphore et échéance, décisions 2 et 3, étendues à cette route), ADR-0105 (administration des index), ADR-0111 (spécification et référence des routes, décision 5), ADR-0112 (client Python en `dict`), ADR-0117 (analytics, décision 5), ADR-0119 (omission d'un membre sans valeur, décision 3), ADR-0129 et ADR-0135 (machine et protocole de mesure), ADR-0137 (`keyword` scalaire), ADR-0142 (marge mémoire de 0,58 Gio), ADR-0143 (ligne 1.x, ajout compatible), ADR-0144 (précédent d'une méthode de client), ADR-0146 (routes pendant le chargement), ADR-0147 (domaine de `default_timeout_ms`), ADR-0151 (`RssAnon` fait foi pour la mémoire possédée).
 - Suivi : `docs/suivi.md`, ligne de la tâche `T12-FACETTES-ET-COMPTES`.

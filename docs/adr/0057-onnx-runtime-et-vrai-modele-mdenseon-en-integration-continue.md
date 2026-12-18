@@ -31,9 +31,9 @@ Le verdict de `@architecte` du 2026-10-24 répartit ces tests selon leur préreq
 | `crates/crible/tests/recette_import.rs` | 4 | ONNX Runtime et modèle factice | Recette d'import et INV-12 sans données de production |
 | `crates/crible-encode/tests/charger_modele.rs` | 3 | ONNX Runtime et **vrai modèle** | `loads_a_model_once_per_fingerprint`, `loads_a_model_once_when_callers_race`, `matches_the_python_fp32_vectors_within_1e_4` |
 | `crates/crible-core/tests/model_config.rs` | 1 | **vrai `model.json`** | `real_model_json_with_export_is_accepted` |
-| `crates/crible/tests/recette_import.rs` | 1 | **échantillon Legifacile** et vrai modèle | `inv_12_the_legifacile_sample_passes_the_acceptance_check` |
+| `crates/crible/tests/recette_import.rs` | 1 | **échantillon pilote** et vrai modèle | `inv_12_the_pilot_sample_passes_the_acceptance_check` |
 
-Total : **20 tests**. Quinze ne demandent qu'ONNX Runtime et le modèle factice versionné `crates/crible-encode/tests/fixtures/fake-model/` (ou le jeu `synth-small`, généré par `tools/`) ; trois demandent le vrai graphe ; un ne demande que le vrai `model.json` ; un reste local, parce que ses données dérivent de la production Legifacile (ADR-0032).
+Total : **20 tests**. Quinze ne demandent qu'ONNX Runtime et le modèle factice versionné `crates/crible-encode/tests/fixtures/fake-model/` (ou le jeu `synth-small`, généré par `tools/`) ; trois demandent le vrai graphe ; un ne demande que le vrai `model.json` ; un reste local, parce que ses données dérivent de la production du projet pilote (ADR-0032).
 
 Le test de parité `matches_the_python_fp32_vectors_within_1e_4` compare le vrai modèle à **20 textes et 20 × 768 composantes fp32 versionnés** dans `crates/crible-encode/tests/fixtures/mdenseon/`. Il ne demande donc ni Python, ni torch, ni export en CI.
 
@@ -47,7 +47,7 @@ Trois textes décrivent l'état actuel et deviendraient faux ou incomplets :
 
 ### Le défaut qui rend le statu quo dangereux
 
-`crates/crible/tests/recette_import.rs` (vers les lignes 1333-1352) fait `return` lorsque `data/legifacile-sample/` ou `data/models/mdenseon/` manque. Lancé avec `--include-ignored` sur une machine sans ces dossiers, ce test **passe au vert sans rien prouver**. C'est un saut silencieux, pas un saut explicite.
+`crates/crible/tests/recette_import.rs` (vers les lignes 1333-1352) fait `return` lorsque `data/pilot-sample/` ou `data/models/mdenseon/` manque. Lancé avec `--include-ignored` sur une machine sans ces dossiers, ce test **passe au vert sans rien prouver**. C'est un saut silencieux, pas un saut explicite.
 
 Les tests de `charger_modele.rs` et `model_config.rs` font l'inverse : ils paniquent avec la commande d'export à lancer. C'est le bon comportement, et il doit devenir la règle.
 
@@ -65,12 +65,12 @@ Les tests de `charger_modele.rs` et `model_config.rs` font l'inverse : ils paniq
 
   Révision épinglée : `a5fdb000f7a21da96c3bddde3a782ef777316df3` (`lightonai/mDenseOn`). Deux exports complets sur Mac, à versions égales, rendent les mêmes hash. La reproductibilité des hash **entre plateformes** n'a pas été mesurée ; elle n'est pas nécessaire ici, puisque la CI ne ré-exporte pas et reçoit l'artefact déjà exporté.
 - **Licence** : `lightonai/mDenseOn` déclare Apache-2.0 dans les métadonnées de sa carte de modèle, et son dépôt Hugging Face n'est pas restreint (vérifié le 2026-10-24 par l'API Hugging Face). Ce dépôt amont ne contient **ni `LICENSE` ni `NOTICE`** : la vérification du 2026-10-24 n'y trouve aucun de ces deux fichiers. La redistribution de l'artefact est donc permise, et la licence est portée par le dépôt qui héberge l'artefact : il contient un `LICENSE` au texte d'Apache-2.0. Aucun `NOTICE` n'est à reproduire, faute de source amont. Crible est lui-même sous Apache-2.0 (ADR-0015).
-- **Accès réseau** : ADR-0032 ne vise que l'accès à la production Legifacile ; il ne dit rien d'un téléchargement d'artefact public en CI. Cette décision couvre ce cas : le job télécharge des fichiers publics de `huggingface.co`, sans jeton et sans donnée de production.
+- **Accès réseau** : ADR-0032 ne vise que l'accès à la production du projet pilote ; il ne dit rien d'un téléchargement d'artefact public en CI. Cette décision couvre ce cas : le job télécharge des fichiers publics de `huggingface.co`, sans jeton et sans donnée de production.
 - **Inconnues** : la durée du job à froid et à cache chaud sur `ubuntu-latest` ; le comportement numérique exact des noyaux ONNX Runtime Linux sur le test à 1e-4 ; la disponibilité de `huggingface.co` et la stabilité du dépôt de modèle. La décision les traite par la mesure et par l'échec franc.
 
 ## Décision
 
-**La CI vérifie le chemin ONNX avec ONNX Runtime, le modèle factice et le vrai modèle mDenseOn, dans un job séparé. L'échantillon Legifacile reste local.** Le job Rust actuel garde `cargo test` sans ONNX Runtime.
+**La CI vérifie le chemin ONNX avec ONNX Runtime, le modèle factice et le vrai modèle mDenseOn, dans un job séparé. L'échantillon pilote reste local.** Le job Rust actuel garde `cargo test` sans ONNX Runtime.
 
 ### 1. ONNX Runtime vient d'une roue pip, dans un groupe `ci` sans torch
 
@@ -132,12 +132,12 @@ Le job, dans l'ordre :
 5. exécute :
 
    ```
-   cargo test --locked --workspace -- --include-ignored --skip inv_12_the_legifacile_sample_passes_the_acceptance_check
+   cargo test --locked --workspace -- --include-ignored --skip inv_12_the_pilot_sample_passes_the_acceptance_check
    ```
 
 Cette commande exécute **19 tests ignorés** et laisse **1 test local**, exclu explicitement par son nom. Elle exécute aussi les 400 tests non ignorés : le job `rust-onnx` rejoue donc 419 tests au total. C'est voulu : il prouve le workspace entier dans l'environnement Linux avec ONNX Runtime, pas seulement les tests ignorés.
 
-Le test exclu est `inv_12_the_legifacile_sample_passes_the_acceptance_check`. Il reste local parce que ses données dérivent de la production Legifacile (ADR-0032) et ne sont pas publiées. Le rapport J2 (§7) constate déjà que ce test est local ; cette phrase reste vraie après la tâche.
+Le test exclu est `inv_12_the_pilot_sample_passes_the_acceptance_check`. Il reste local parce que ses données dérivent de la production du projet pilote (ADR-0032) et ne sont pas publiées. Le rapport J2 (§7) constate déjà que ce test est local ; cette phrase reste vraie après la tâche.
 
 ### 4. Règle anti-saut silencieux
 
@@ -145,7 +145,7 @@ La règle suivante est inscrite dans `docs/08-invariants-et-tests.md`, section �
 
 > **Un test `#[ignore]` lancé explicitement et privé de son prérequis échoue.** Le message d'échec donne la commande qui produit le prérequis. `#[ignore]` est le seul mécanisme de saut autorisé : un `return` anticipé, un `if !path.exists() { return; }` ou toute sortie silencieuse équivalente sont interdits. Un test non lancé n'est pas un saut : il n'apparaît pas dans le compte des tests exécutés.
 
-`crates/crible/tests/recette_import.rs` est corrigé en conséquence : le `return` des lignes 1333-1352 devient un échec avec la commande qui construit `data/legifacile-sample/` et `data/models/mdenseon/`. Les tests de `charger_modele.rs` et `model_config.rs` sont déjà conformes et servent de modèle.
+`crates/crible/tests/recette_import.rs` est corrigé en conséquence : le `return` des lignes 1333-1352 devient un échec avec la commande qui construit `data/pilot-sample/` et `data/models/mdenseon/`. Les tests de `charger_modele.rs` et `model_config.rs` sont déjà conformes et servent de modèle.
 
 ### 5. La durée du job est mesurée et consignée
 
@@ -157,7 +157,7 @@ La durée du job `rust-onnx` est relevée **à froid** (sans cache) et **à cach
 - La forme de l'empreinte du modèle reste celle d'ADR-0028 ; le champ `export` reste hors empreinte (ADR-0050).
 - La révision `a5fdb000f7a21da96c3bddde3a782ef777316df3` et les hash du modèle restent ceux d'ADR-0050 et de `tools/README.md`.
 - MES-04 et MES-05 restent les **preuves de fidélité** ; le test à 1e-4 est un garde-fou, pas une mesure de campagne.
-- Le test de l'échantillon Legifacile reste local.
+- Le test de l'échantillon pilote reste local.
 - Aucun index de production n'est créé, aucun format disque ne change, aucune donnée de production n'entre dans la CI.
 
 ### 7. Une tâche hors plan `AJOUTER-ORT-CI` en fin de P2
@@ -169,7 +169,7 @@ Une nouvelle tâche hors plan, **`AJOUTER-ORT-CI`**, est ajoutée à la fin de `
 - **Objectif** : rendre la CI capable d'exécuter les 19 tests ONNX Runtime sur le modèle factice et le vrai modèle, et rendre le saut silencieux impossible.
 - **Livrables** : le groupe `ci` dans `tools/pyproject.toml` ; le job `rust-onnx` dans `.github/workflows/ci.yml` ; le manifeste versionné ; le téléchargement et la vérification des hash ; la préparation du dossier d'envoi de l'artefact ; la correction de `recette_import.rs` ; la mesure des durées à froid et à cache chaud ; les petites corrections listées ci-dessous.
 - **Étapes de publication de l'artefact** : la tâche prépare dans `data/` (gitignoré) un dossier contenant `model.onnx`, `model.int8.onnx`, `tokenizer.json` et `model.json`, copies exactes de `data/models/mdenseon/`, plus `LICENSE` (texte d'Apache-2.0) et `README.md` (carte du modèle : `base_model: lightonai/mDenseOn`, révision amont épinglée, licence `apache-2.0`, mention de la modification « export ONNX par `tools/export_onnx.py`, transformers 5.14.1, et quantification INT8 dynamique », lien vers le dépôt Crible, hash blake3) ; le **propriétaire** crée le compte et le dépôt Hugging Face, puis fait l'envoi lui-même avec son jeton (`hf upload`) ; la tâche écrit ensuite le manifeste avec le dépôt, le sha du commit HF obtenu et les blake3 complets.
-- **Critères d'acceptation** : les 19 tests ignorés passent dans le job `rust-onnx` sur un run distant ; le test de l'échantillon Legifacile est le seul exclu, par son nom ; le manifeste fige le dépôt, le sha du commit HF et les blake3 complets, `model.json` compris ; un hash faux fait échouer le job ; un fichier manquant fait échouer le test avec la commande qui le produit ; un dépôt ou une révision introuvable fait échouer le job ; le job Rust actuel reste sans ONNX Runtime ; aucun jeton Hugging Face n'apparaît dans la CI ni dans le dépôt ; les cinq corrections listées ci-dessous sont faites ; les durées sont notées dans le suivi.
+- **Critères d'acceptation** : les 19 tests ignorés passent dans le job `rust-onnx` sur un run distant ; le test de l'échantillon pilote est le seul exclu, par son nom ; le manifeste fige le dépôt, le sha du commit HF et les blake3 complets, `model.json` compris ; un hash faux fait échouer le job ; un fichier manquant fait échouer le test avec la commande qui le produit ; un dépôt ou une révision introuvable fait échouer le job ; le job Rust actuel reste sans ONNX Runtime ; aucun jeton Hugging Face n'apparaît dans la CI ni dans le dépôt ; les cinq corrections listées ci-dessous sont faites ; les durées sont notées dans le suivi.
 - **Clause d'arrêt** : si le dépôt Hugging Face ne peut pas être créé, si l'envoi ne peut pas être fait, si un hash ne correspond pas, ou si le graphe fp32 ne s'exécute pas sous Linux, la tâche s'arrête et remonte une `QUESTION-CONCEPTION`. Elle ne remplace pas le modèle par un autre, ne ré-exporte pas, ne déplace pas l'artefact vers un autre hébergement sans ADR, et ne désactive pas un test pour faire passer le job.
 - **Hors périmètre** : la route HTTP et le serveur (P6), un ré-export du modèle, les campagnes MES-04 et MES-05, la publication de l'image de déploiement.
 
@@ -209,7 +209,7 @@ La fiche reprend aussi, par décision du propriétaire, ces corrections issues d
   - la durée du job à froid et à cache chaud, notée dans le suivi : si le cache chaud dépasse nettement l'estimation du rapport J2, ou si le job approche son `timeout-minutes`, la décision est à revoir ;
   - un écart de parité à 1e-4 sur Linux : ce n'est pas un défaut du test, c'est un signal sur les noyaux ONNX Runtime Linux, à instruire avant de conclure (ADR-0050 et fiche `CHARGER-MODELE`) ;
   - toute modification d'un fichier du dépôt Hugging Face sans nouvel ADR : le sha du commit HF et les hash du manifeste doivent changer, et un nouvel export relève d'ADR-0028 et ADR-0050, pas d'une simple mise à jour de manifeste ;
-  - le nom `inv_12_the_legifacile_sample_passes_the_acceptance_check` est un contrat : le renommer sans mettre à jour le `--skip` ferait exécuter le test local en CI, qui échouerait faute de données (échec bruyant, pas silencieux) ;
+  - le nom `inv_12_the_pilot_sample_passes_the_acceptance_check` est un contrat : le renommer sans mettre à jour le `--skip` ferait exécuter le test local en CI, qui échouerait faute de données (échec bruyant, pas silencieux) ;
   - la disponibilité de `huggingface.co`, l'existence du dépôt et celle du commit épinglé ; une indisponibilité, une suppression ou une réécriture doit faire échouer le job, pas le rendre vert ; les blake3 restent le contrôle final ;
   - le taux de succès du cache, qui dépend des hash du manifeste et non des URLs ;
   - la version d'`onnxruntime` dans le groupe `ci` et celle du champ `export` de `model.json` : elles doivent rester alignées ;
@@ -237,7 +237,7 @@ Cette section décrit les modifications. **Aucune n'est appliquée par cet ADR**
 ### `docs/07-stack-et-deploiement.md`
 
 1. **« Côté Python »** : ajouter, après la phrase sur le groupe `export`, que le groupe `ci` contient `onnxruntime==1.31.0` pour le job `rust-onnx`, qu'il ne contient pas torch, qu'il s'installe avec `uv sync --group ci`, et que `ORT_DYLIB_PATH` désigne la bibliothèque de la roue. La phrase « donc la CI ne l'installe pas » reste vraie pour `export` ; elle est précisée pour `ci`.
-2. **« CI (GitHub Actions) »** : ajouter un point sur le job `rust-onnx` — déclencheurs push et pull request, `timeout-minutes`, installation du groupe `ci`, téléchargement des fichiers depuis le dépôt de modèle Hugging Face épinglé par sha et vérification des hash, cache indexé sur les hash, commande `cargo test --locked --workspace -- --include-ignored --skip inv_12_the_legifacile_sample_passes_the_acceptance_check`. Reformuler la phrase sur les « jeux de données lourds » pour distinguer les jeux de données, qui restent hors CI, de l'artefact de modèle déjà exporté, qui est téléchargé et mis en cache.
+2. **« CI (GitHub Actions) »** : ajouter un point sur le job `rust-onnx` — déclencheurs push et pull request, `timeout-minutes`, installation du groupe `ci`, téléchargement des fichiers depuis le dépôt de modèle Hugging Face épinglé par sha et vérification des hash, cache indexé sur les hash, commande `cargo test --locked --workspace -- --include-ignored --skip inv_12_the_pilot_sample_passes_the_acceptance_check`. Reformuler la phrase sur les « jeux de données lourds » pour distinguer les jeux de données, qui restent hors CI, de l'artefact de modèle déjà exporté, qui est téléchargé et mis en cache.
 
 ### `docs/08-invariants-et-tests.md`
 
@@ -270,7 +270,7 @@ Cette section décrit les modifications. **Aucune n'est appliquée par cet ADR**
 - Hugging Face, dépôt de modèle de l'artefact de CI : `mattboll/mdenseon-onnx`, public, désigné par son sha de commit dans le manifeste versionné ; contenu `model.onnx`, `model.int8.onnx`, `tokenizer.json`, `model.json`, `LICENSE`, `README.md`.
 - `crates/crible-encode/tests/charger_modele.rs` : `loads_a_model_once_per_fingerprint`, `loads_a_model_once_when_callers_race`, `matches_the_python_fp32_vectors_within_1e_4` ; fixture `crates/crible-encode/tests/fixtures/mdenseon/`.
 - `crates/crible-core/tests/model_config.rs` : `real_model_json_with_export_is_accepted`.
-- `crates/crible/tests/recette_import.rs` : `inv_12_the_legifacile_sample_passes_the_acceptance_check`, `return` silencieux vers les lignes 1333-1352.
-- ADR-0015 (licence Apache-2.0 de Crible) ; ADR-0028 (forme canonique de l'empreinte) ; ADR-0032 (accès à la production Legifacile, données de l'échantillon non publiées) ; ADR-0049 (groupe `export`, remplacé par ADR-0050) ; ADR-0050 (référence mDenseOn, révision, hash, champ `export`) ; ADR-0052 (requêtes fp32, seuil 0,999) ; ADR-0054 (chargement différé et bornes de la recette).
+- `crates/crible/tests/recette_import.rs` : `inv_12_the_pilot_sample_passes_the_acceptance_check`, `return` silencieux vers les lignes 1333-1352.
+- ADR-0015 (licence Apache-2.0 de Crible) ; ADR-0028 (forme canonique de l'empreinte) ; ADR-0032 (accès à la production du projet pilote, données de l'échantillon non publiées) ; ADR-0049 (groupe `export`, remplacé par ADR-0050) ; ADR-0050 (référence mDenseOn, révision, hash, champ `export`) ; ADR-0052 (requêtes fp32, seuil 0,999) ; ADR-0054 (chargement différé et bornes de la recette).
 - `lightonai/mDenseOn`, révision `a5fdb000f7a21da96c3bddde3a782ef777316df3`, licence Apache-2.0 déclarée dans les métadonnées de la carte de modèle, dépôt Hugging Face non restreint, **sans `LICENSE` ni `NOTICE`** (vérifié le 2026-10-24 par l'API Hugging Face).
 - PyPI, `onnxruntime` 1.31.0, roue Linux x86_64.

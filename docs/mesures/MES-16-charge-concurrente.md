@@ -219,7 +219,7 @@ pire cas observé est une attache de la campagne 3 à 294,4 ms, sous une limite 
 
 Ce que la mesure ne permet pas d'affirmer : rien sur une machine au repos, car
 la charge tierce était de 3 à 6 sur 8 cœurs pendant toute la campagne ; rien sur
-les 8,58 M passages de Legifacile, le jeu étant de 50 000 passages synthétiques ;
+les 8,58 M passages du projet pilote, le jeu étant de 50 000 passages synthétiques ;
 rien sur INV-17, hors de P6 (décision 2). Les phases d'écriture sont courtes
 (environ 1,0 s pour les cinq attaches, 2,6 à 3,5 s pour la compaction) : le
 critère par requête y porte sur 39 à 133 recherches seulement, ce qui laisse

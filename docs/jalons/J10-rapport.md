@@ -7,7 +7,7 @@
 - **Machine** : MacBook Air M3 (`Mac15,12`), Apple M3 à 8 cœurs, 24 Gio, macOS 15.7.7 (24G720), cargo 1.99.1, rustc 1.99.1 ; Docker Desktop 28.5.1, VM `linux/aarch64` à 8 cœurs et 11,67 Gio
 - **Verdict de l'agent** : `PRET-POUR-VALIDATION`
 
-Les cinq premiers critères du jalon (`docs/phases/P10-validation-a-l-echelle-reelle.md:5-14`) sont tenus et vérifiables sur le poste de développement ; le sixième est le bilan `docs/jalons/J10-bilan.md`, **écrit et soumis au propriétaire**, dont la validation et le tag de la v1 restent ses gestes. Les 11 tâches de P10 sont `FAIT`. Aucun ADR n'est resté `Proposé` : les sept ADR de la phase et le complément d'ADR-0113 sont `Accepté`. Aucun test n'a échoué : 1 250 tests Rust en mode debug, 911 avec la feature `failpoints`, 603 tests Python, 0 échec. Les tests d'invariant qui demandent ONNX Runtime, Docker ou l'échantillon Legifacile ont été lancés en `--release` avec `--include-ignored` et sont verts.
+Les cinq premiers critères du jalon (`docs/phases/P10-validation-a-l-echelle-reelle.md:5-14`) sont tenus et vérifiables sur le poste de développement ; le sixième est le bilan `docs/jalons/J10-bilan.md`, **écrit et soumis au propriétaire**, dont la validation et le tag de la v1 restent ses gestes. Les 11 tâches de P10 sont `FAIT`. Aucun ADR n'est resté `Proposé` : les sept ADR de la phase et le complément d'ADR-0113 sont `Accepté`. Aucun test n'a échoué : 1 250 tests Rust en mode debug, 911 avec la feature `failpoints`, 603 tests Python, 0 échec. Les tests d'invariant qui demandent ONNX Runtime, Docker ou l'échantillon pilote ont été lancés en `--release` avec `--include-ignored` et sont verts.
 
 ## 1. Tâches de la phase
 
@@ -15,8 +15,8 @@ Les 11 tâches suivies dans `docs/suivi.md` (lignes `| P10 |`) sont `FAIT` ; auc
 
 | Tâche | Statut dans `suivi.md` | Commit | Remarque |
 |---|---|---|---|
-| DEFINIR-INDEX-LEGIFACILE | FAIT | fusion `44f9c6d` | Six configs dans `docs/legifacile/configs/` ; Q-03 tranchée par ADR-0137 ; **six configs validées par le propriétaire le 2026-11-04** (critère 1) |
-| EXPORTER-BASE-LEGIFACILE | FAIT | fusion `7b7fa31` | Six lots `replace_all`, 9 600 105 passages, 100 % des textes conformes à `src_hash` ; INV-11 et INV-12 prouvés à l'attache |
+| DEFINIR-INDEX-PILOTE | FAIT | fusion `44f9c6d` | Six configs dans `docs/pilote/configs/` ; Q-03 tranchée par ADR-0137 ; **six configs validées par le propriétaire le 2026-11-04** (critère 1) |
+| EXPORTER-BASE-PILOTE | FAIT | fusion `7b7fa31` | Six lots `replace_all`, 9 600 105 passages, 100 % des textes conformes à `src_hash` ; INV-11 et INV-12 prouvés à l'attache |
 | CORRIGER-BLOCAGE-APRES-COMMIT | FAIT | fusion `5037216` | Hors plan ; diagnostic puis correction du coût quadratique d'`after_commit` ; INV-07 et INV-04 |
 | CORRIGER-MEMOIRE-APRES-COMMIT | FAIT | fusion `e059fdf` | Hors plan ; cache d'un seul document ; pic d'`articles` de 8,24 à 6,54 Go (−20,7 %) |
 | IMPORTER-BASE-COMPLETE | FAIT | fusion `e1daa7d` | **6 660 239 documents, 9 600 105 passages, comptes égaux à pgvector** ; MES-07 et MES-09 à l'échelle ; six instantanés |
@@ -57,7 +57,7 @@ Détail des tests en mode debug, crate par crate :
 | `crible` | 138 | 0 | 18 | 126 s |
 | **Total** | **1 250** | **0** | **28** | — |
 
-Le total dépasse d'un test les 1 249 relevés par `NETTOYER-P10` : le test de troncature ajouté par cette tâche. Les 28 tests ignorés sont ceux qui demandent ONNX Runtime, Docker ou l'échantillon Legifacile ; ils ont été rejoués en `--release` (section 3) et sont verts. Les 18 ignorés côté `crible` incluent les deux tests Docker. Les 12 tests `-m server` du client ne sont pas lancés ici : ils demandent `CRIBLE_BIN` et le job `Rust` de la CI les exécute.
+Le total dépasse d'un test les 1 249 relevés par `NETTOYER-P10` : le test de troncature ajouté par cette tâche. Les 28 tests ignorés sont ceux qui demandent ONNX Runtime, Docker ou l'échantillon pilote ; ils ont été rejoués en `--release` (section 3) et sont verts. Les 18 ignorés côté `crible` incluent les deux tests Docker. Les 12 tests `-m server` du client ne sont pas lancés ici : ils demandent `CRIBLE_BIN` et le job `Rust` de la CI les exécute.
 
 ## 3. Invariants de la phase
 
@@ -71,7 +71,7 @@ Les fiches de P10 citent INV-03, INV-04, INV-07, INV-11 et INV-12. S'y ajoutent 
 | **INV-04** — verrou d'écrivain et `docker stop` | `crible/tests/verrou_ecrivain_par_index.rs` (2) et `docker_stop_during_attach.rs` : `inv_04_a_docker_stop_during_an_attach_leaves_the_last_committed_generation` | **3 passés, 0 échoué** |
 | **INV-07** — filtre → bitmap ≡ évaluation SQL du même filtre | `crible-store` : `inv_07_after_commit_of_a_large_replace_all_equals_a_full_rebuild`, `filters_index::tests::inv_07_after_commit_does_not_clear_the_fields_it_has_just_written`, `filters_index::tests::inv_07_created_passages_keeps_at_most_one_document_in_the_cache` (3) ; `crible-search` : `inv_07_filter_bitmap_matches_sql.rs` (2), `inv_07_filter_semantics.rs` (3), `inv_07_after_commit_many_values.rs` (2), `inv_07_after_commit_created_passages.rs` (3) | **13 passés, 0 échoué**, 1 s |
 | **INV-11** — longueur d'un passage contrôlée, indépendante des autres | `crible-encode` : `inv_11_the_token_count_of_a_passage_does_not_depend_on_the_other_passages`, `inv_11_the_real_model_token_count_of_the_reference_texts_is_pinned` (`--release --include-ignored`, modèle `mdenseon`) ; `crible` : `controler_longueurs.rs`, 7 `inv_11_*` (`--release --include-ignored`, ONNX Runtime) | **2 passés, 0 échoué**, 12,54 s ; **7 passés, 0 échoué**, 0,63 s |
-| **INV-12** — la recette refuse un lot sous le seuil, sans effet | `crible/tests/recette_import.rs`, 8 tests `inv_12_*` et 3 tests du même binaire (`inv_10_a_replayed_onnx_attach_returns_the_acceptance_statistics`, deux tests de fixtures) en `--release --include-ignored` avec ONNX Runtime | **11 passés, 0 échoué**, 227,76 s, dont `inv_12_the_legifacile_sample_passes_the_acceptance_check` et `inv_12_the_reference_batch_acceptance_statistics_are_unchanged` sur `data/legifacile-sample` |
+| **INV-12** — la recette refuse un lot sous le seuil, sans effet | `crible/tests/recette_import.rs`, 8 tests `inv_12_*` et 3 tests du même binaire (`inv_10_a_replayed_onnx_attach_returns_the_acceptance_statistics`, deux tests de fixtures) en `--release --include-ignored` avec ONNX Runtime | **11 passés, 0 échoué**, 227,76 s, dont `inv_12_the_pilot_sample_passes_the_acceptance_check` et `inv_12_the_reference_batch_acceptance_statistics_are_unchanged` sur `data/pilot-sample` |
 | **INV-02** — une recherche tient sous `max(3 × p99 du repos, 25 ms)` pendant une écriture | `crible-server --features failpoints : inv_02_reads_during_writes.rs` (4), `inv_02_dense_readers.rs` (2) | **6 passés, 0 échoué**, 0,53 s et 0,26 s |
 
 Commandes :
@@ -100,7 +100,7 @@ Les chiffres sont repris des rapports, sans arrondi supplémentaire. La latence 
 
 | Mesure | Rapport | Chiffre clé | Cible | Atteinte ? |
 |---|---|---|---|---|
-| Import à l'échelle | `docs/mesures/import-legifacile-2026-11-06.md:35-36` | **6 660 239 documents, 9 600 105 passages**, 0 mort, comptes égaux à pgvector | 8,58 M passages, comptes égaux | **Oui** ; l'écart de 12 % avec la conception est expliqué et `docs/08:57` est aligné (D1, bilan) |
+| Import à l'échelle | `docs/mesures/import-pilote-2026-11-06.md:35-36` | **6 660 239 documents, 9 600 105 passages**, 0 mort, comptes égaux à pgvector | 8,58 M passages, comptes égaux | **Oui** ; l'écart de 12 % avec la conception est expliqué et `docs/08:57` est aligné (D1, bilan) |
 | Rappel global (`k = 10`, 56 questions satisfaisables) | `docs/mesures/comparaison-pgvector-2026-11-06.md:543` | **0,500000** | ≥ 0,482 | **Oui** (+0,018000) |
 | Rappel `juri_texte_integral` (31 questions) | même rapport, `:544` | **0,322581** | ≥ 0,290 | **Oui** (+0,032581) |
 | Rappel `textes_vigueur` (12 questions) | même rapport, `:545` | **0,750000** | ≥ 0,750 | **Oui**, sans marge |
@@ -123,7 +123,7 @@ Les chiffres sont repris des rapports, sans arrondi supplémentaire. La latence 
 
 ### 4.3 Reconstruction lexicale (à surveiller de la fiche `IMPORTER-BASE-COMPLETE`)
 
-`docs/mesures/import-legifacile-2026-11-06.md:43` : reconstruction **1, 5, 13, 71, 127, 185 s** pour 1 022 144 487 jetons sur `dole`, `sarde`, `titres`, `jorf`, `articles`, `decisions`. **Trois index dépassent la cible de 60 s d'ADR-0047** ; le dépassement est accepté comme limite de la v1 par ADR-0142 (décision 1), sans correction et sans relèvement du budget.
+`docs/mesures/import-pilote-2026-11-06.md:43` : reconstruction **1, 5, 13, 71, 127, 185 s** pour 1 022 144 487 jetons sur `dole`, `sarde`, `titres`, `jorf`, `articles`, `decisions`. **Trois index dépassent la cible de 60 s d'ADR-0047** ; le dépassement est accepté comme limite de la v1 par ADR-0142 (décision 1), sans correction et sans relèvement du budget.
 
 ### 4.4 Concordance avec le bilan
 
@@ -131,7 +131,7 @@ Aucun écart de chiffre n'a été trouvé entre les rapports, le suivi et `docs/
 
 ## 5. Démo à rejouer par le propriétaire
 
-Il n'existe pas de `docs/jalons/J10-demo.md` : la démonstration ci-dessous est construite depuis la section « Jalon J10 » de la fiche, et **chaque commande a été exécutée le 2026-11-08** sur le poste de développement. Elle n'utilise ni SSH, ni le Mac mini, ni pgvector, ni `legifacile-sandbox`, ni la production, et n'ouvre pas `.env.prod`. Toutes les commandes sont **de lecture** : `inspect`, `search`, `stats`, `eval`, plus deux commandes de test Rust. Les sorties de la passe sont dans `data/j10-demo/` (gitignoré). Les commandes se lancent depuis la racine du dépôt.
+Il n'existe pas de `docs/jalons/J10-demo.md` : la démonstration ci-dessous est construite depuis la section « Jalon J10 » de la fiche, et **chaque commande a été exécutée le 2026-11-08** sur le poste de développement. Elle n'utilise ni SSH, ni le Mac mini, ni pgvector, ni `pilot-sandbox`, ni la production, et n'ouvre pas `.env.prod`. Toutes les commandes sont **de lecture** : `inspect`, `search`, `stats`, `eval`, plus deux commandes de test Rust. Les sorties de la passe sont dans `data/j10-demo/` (gitignoré). Les commandes se lancent depuis la racine du dépôt.
 
 Préalable : la cible utilise le volume `crible-p10-data` (six index importés), l'image `crible:p10` et les modèles de `data/models/`. Espace libre mesuré avant la passe : **113 Gio** sur `/`, **102 Gio** après (cible d'arrêt : 30 Gio).
 
@@ -139,11 +139,11 @@ Préalable : la cible utilise le volume `crible-p10-data` (six index importés),
 
 ```
 cd /Users/mattboll/MattCorp/crible
-ls docs/legifacile/configs/
-cargo test --locked -p crible-core --test legifacile_configs
+ls docs/pilote/configs/
+cargo test --locked -p crible-core --test pilot_configs
 ```
 
-Attendu : six fichiers (`articles.json`, `decisions.json`, `dole.json`, `jorf.json`, `sarde.json`, `titres.json`) ; `2 passed; 0 failed`, soit `each_legifacile_config_is_read_and_validated` et `each_legifacile_config_declares_the_documented_fields`. La validation par le propriétaire est du 2026-11-04 (suivi, tâche `DEFINIR-INDEX-LEGIFACILE`).
+Attendu : six fichiers (`articles.json`, `decisions.json`, `dole.json`, `jorf.json`, `sarde.json`, `titres.json`) ; `2 passed; 0 failed`, soit `each_pilot_config_is_read_and_validated` et `each_pilot_config_declares_the_documented_fields`. La validation par le propriétaire est du 2026-11-04 (suivi, tâche `DEFINIR-INDEX-PILOTE`).
 
 ### Critère 2 — les passages sont importés, compte par index
 
@@ -163,12 +163,12 @@ Attendu, six index et 0 mort partout :
 | `titres` | 1 | 1 477 883 | 1 477 883 |
 | **Total** | — | **6 660 239** | **9 600 105** |
 
-Ces comptes sont **égaux à pgvector** (`docs/mesures/import-legifacile-2026-11-06.md:35-36`). `inspect` ouvre l'index en écriture, comme toute la CLI (« il exécute la reprise ») et n'a rien modifié : les générations et les segments sont ceux laissés par la campagne. MES-07 et MES-09 à l'échelle réelle sont dans `docs/mesures/import-legifacile-2026-11-06.md:41-42` (371,0 s pour `decisions`, 3,54 GiB d'anonyme) : pas de rejeu, la compaction serait une écriture.
+Ces comptes sont **égaux à pgvector** (`docs/mesures/import-pilote-2026-11-06.md:35-36`). `inspect` ouvre l'index en écriture, comme toute la CLI (« il exécute la reprise ») et n'a rien modifié : les générations et les segments sont ceux laissés par la campagne. MES-07 et MES-09 à l'échelle réelle sont dans `docs/mesures/import-pilote-2026-11-06.md:41-42` (371,0 s pour `decisions`, 3,54 GiB d'anonyme) : pas de rejeu, la compaction serait une écriture.
 
 ### Critère 3 — le jeu de référence est identique pour pgvector et Crible
 
 ```
-wc -l docs/legifacile/reference/*.jsonl
+wc -l docs/pilote/reference/*.jsonl
 cargo test --locked -p crible reference_game
 ```
 
@@ -195,7 +195,7 @@ mkdir -p data/j10-demo
 docker run --rm \
   -v crible-p10-data:/data \
   -v "$PWD/data/models:/models:ro" \
-  -v "$PWD/docs/legifacile/reference:/game:ro" \
+  -v "$PWD/docs/pilote/reference:/game:ro" \
   -v "$PWD/data/j10-demo:/out" \
   crible:p10 eval --data /data --index articles --queries /game/articles.jsonl \
   --models /models --modes dense --k 10 --repeat 1 --exact-threshold 0 \

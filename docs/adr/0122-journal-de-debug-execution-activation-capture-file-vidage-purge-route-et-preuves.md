@@ -173,7 +173,7 @@ Précisions :
       "created_at": "2026-10-31T10:00:00.123Z",
       "request_id": "…",
       "index": "decisions",
-      "client": "legifacile-mcp",
+      "client": "pilot-mcp",
       "mode": "hybrid",
       "status": "ok",
       "total_ms": 41.7,

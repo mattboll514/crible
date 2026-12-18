@@ -20,7 +20,7 @@
 #
 # Data: `data/mes10/` (gitignored, about 1.9 Go at the end of the campaign: the
 # ten batch copies plus six indexes and six EXACT clones). The harness never
-# writes into `data/legifacile-sample/`: the batches are APFS-cloned (`cp -cR`)
+# writes into `data/pilot-sample/`: the batches are APFS-cloned (`cp -cR`)
 # and only the copies are edited. The sample configurations carry N = 1000 and
 # `exact_threshold` = 1000, where ADR-0078 fixes 5000; the measurement copies
 # are set to 5000 at creation, which is the double `PATCH` of ADR-0092,
@@ -39,7 +39,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 DATA="$ROOT/data/mes10"
 RAW="$DATA/raw"
-SAMPLE="$ROOT/data/legifacile-sample"
+SAMPLE="$ROOT/data/pilot-sample"
 QUERIES="$SAMPLE/queries.jsonl"
 VECTORS="$DATA/query-vectors-2026-10-28.json"
 MODELS="$ROOT/data/models"
@@ -88,8 +88,8 @@ prepare)
         # APFS clone of the sample batch: instant, and the original stays
         # untouched. The sample configurations are copied then patched, never
         # edited in place.
-        cp -cR "$SAMPLE/batches/legifacile-sample-$structure-v1" \
-            "$DATA/batches/legifacile-sample-$structure-v1"
+        cp -cR "$SAMPLE/batches/pilot-sample-$structure-v1" \
+            "$DATA/batches/pilot-sample-$structure-v1"
         cp "$SAMPLE/configs/$structure.json" "$DATA/configs/$structure.json"
         edit_search "$DATA/configs/$structure.json" rescore_candidates 5000
         edit_search "$DATA/configs/$structure.json" exact_threshold 5000
@@ -101,13 +101,13 @@ prepare)
         ./target/release/crible attach \
             --data "$DATA" --models "$MODELS" \
             --index "$structure" \
-            "$SAMPLE/batches/legifacile-sample-$structure-v1" \
+            "$SAMPLE/batches/pilot-sample-$structure-v1" \
             >> "$RAW/attach-$structure.txt" 2>&1
-        if [ -d "$DATA/batches/legifacile-mes10-$structure-v1" ]; then
+        if [ -d "$DATA/batches/pilot-mes10-$structure-v1" ]; then
             ./target/release/crible attach \
                 --data "$DATA" --models "$MODELS" \
                 --index "$structure" \
-                "$DATA/batches/legifacile-mes10-$structure-v1" \
+                "$DATA/batches/pilot-mes10-$structure-v1" \
                 >> "$RAW/attach-$structure.txt" 2>&1
         fi
         # EXACT column: a clone of the same index, threshold at its maximum.

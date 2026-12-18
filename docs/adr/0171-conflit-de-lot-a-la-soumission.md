@@ -1,16 +1,16 @@
 # ADR-0171 — Conflit d'un lot en ligne rendu dès la soumission quand l'instance le connaît
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : orchestrateur (Claude Code), tâche `CONFLIT-A-LA-SOUMISSION` de la version 1.2.1 (ticket 06 de CSA-AI)
+- **Proposé par** : orchestrateur (Claude Code), tâche `CONFLIT-A-LA-SOUMISSION` de la version 1.2.1 (ticket 06 du projet client)
 - **Remplace** : — (modifie ADR-0107, décision 3, pour les lots en ligne seulement)
 
 ## Contexte
 
 ADR-0107, décision 3 : `batch_conflict` (409) est rendu par le job d'un lot en ligne ou déposé, « jamais par la
 soumission ». La soumission rend `200` ou `202`, et le conflit n'apparaît qu'à l'état terminal du job. Un client qui ne
-suit pas son job croit son écriture acceptée (ticket 06 de CSA-AI ; banc `crible-repro`, 1.2.0 : `HTTP 202` à la
+suit pas son job croit son écriture acceptée (ticket 06 du projet client ; banc `crible-repro`, 1.2.0 : `HTTP 202` à la
 soumission, job `failed` en `batch_conflict`).
 
 Le conflit se décide sur le manifeste. Pour un lot en ligne, ce manifeste porte les empreintes des fichiers du lot,
@@ -54,4 +54,4 @@ manifestes. Elle peut comparer le **contenu de la requête**.
 ## Références
 
 - ADR-0055, ADR-0056, ADR-0107 ; INV-10.
-- Ticket 06 de CSA-AI (`CSA-AI/tickets-crible/06-conflit-de-lot-detecte-tard.md`).
+- Ticket 06 du projet client (`tickets-crible/06-conflit-de-lot-detecte-tard.md`).

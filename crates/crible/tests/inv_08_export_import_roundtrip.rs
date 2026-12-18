@@ -5,14 +5,14 @@
 
 //! `INV-08`: "Export puis import ⇒ mêmes résultats (mêmes clés, scores à 1e-6)",
 //! checked on the 200 queries of `synth-small` and on the queries of the
-//! Legifacile sample, as the task `VERIFIER-ALLER-RETOUR-EXPORT` (phase P3)
+//! pilot sample, as the task `VERIFIER-ALLER-RETOUR-EXPORT` (phase P3)
 //! requires.
 //!
 //! References: `docs/08-invariants-et-tests.md` (INV-08), the task sheet of
 //! `docs/phases/P3-cycle-de-vie.md`, `docs/04-donnees-et-ingestion.md` ("Export,
 //! instantanés, restauration"), `docs/format-lot-v1.md` ("Lot d'export"),
 //! `docs/03-recherche.md` (exact dense search), ADR-0061 (manifest of an exported
-//! batch) and ADR-0063 (the local Legifacile test).
+//! batch) and ADR-0063 (the local pilot test).
 //!
 //! # What the invariant means here
 //!
@@ -41,8 +41,8 @@
 //! | Test | Data | Runs by default |
 //! |---|---|---|
 //! | `inv_08_synth_small_200_queries_return_the_same_results_after_export_and_import` | `data/synth-small/` | yes |
-//! | `inv_08_the_legifacile_sample_test_fails_without_its_prerequisites` | none | yes |
-//! | `inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import` | `data/legifacile-sample/` + `data/models/mdenseon/` + ONNX Runtime | no, `#[ignore]` (ADR-0057, ADR-0063) |
+//! | `inv_08_the_pilot_sample_test_fails_without_its_prerequisites` | none | yes |
+//! | `inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import` | `data/pilot-sample/` + `data/models/mdenseon/` + ONNX Runtime | no, `#[ignore]` (ADR-0057, ADR-0063) |
 //!
 //! `synth-small` holds three upsert batches which really replace and delete
 //! documents: `l2` replaces 300 documents and adds 100, `l3` deletes 150
@@ -51,7 +51,7 @@
 //! one live document, so the exported batch carries a field state that no
 //! producer wrote.
 //!
-//! The Legifacile sample holds one batch per structure, whose model is
+//! The pilot sample holds one batch per structure, whose model is
 //! `mdenseon`: the import goes through `crible attach`, so it needs ONNX Runtime
 //! and the model, as ADR-0063 states. The test exports and imports every
 //! structure, and compares the answers of the 300 questions of the sample.
@@ -60,7 +60,7 @@
 //!
 //! This is the only test crate holding the exact search (`crible-search`), the
 //! store, the export and the attach (`crible-store`) together, plus the CLI the
-//! Legifacile path needs for model resolution and the acceptance check.
+//! The pilot project path needs for model resolution and the acceptance check.
 //!
 //! ```text
 //! cargo test -p crible --test inv_08_export_import_roundtrip
@@ -85,10 +85,10 @@ use crible_store::records::{ReadPool, RecordStore};
 use serde_json::{Map, Value};
 
 use crate::common::{
-    EXTERNAL_MODEL_JSON, LEGIFACILE_STRUCTURES, Query, SYNTH_BATCHES, SYNTH_LIVE_PASSAGES,
-    SamplePaths, array, assert_answer_is_not_vacuous, assert_same_results, crible_ok,
-    legifacile_encoder, legifacile_queries, legifacile_sample_paths, parse_filter, path, read_file,
-    read_json_lines, repository_root, require_synth, search_all, synth_queries, synth_root,
+    EXTERNAL_MODEL_JSON, PILOT_STRUCTURES, Query, SYNTH_BATCHES, SYNTH_LIVE_PASSAGES, SamplePaths,
+    array, assert_answer_is_not_vacuous, assert_same_results, crible_ok, parse_filter, path,
+    pilot_encoder, pilot_queries, pilot_sample_paths, read_file, read_json_lines, repository_root,
+    require_synth, search_all, synth_queries, synth_root,
 };
 
 /// The two filters every query is also run with, alone and never on top of the
@@ -423,22 +423,22 @@ fn inv_08_synth_small_200_queries_return_the_same_results_after_export_and_impor
 /// An `#[ignore]` test launched explicitly without its prerequisite fails,
 /// instead of passing while proving nothing (ADR-0057).
 #[test]
-fn inv_08_the_legifacile_sample_test_fails_without_its_prerequisites() {
+fn inv_08_the_pilot_sample_test_fails_without_its_prerequisites() {
     let root = tempfile::tempdir()
         .unwrap_or_else(|error| panic!("a temporary directory must be creatable: {error}"));
 
-    let error = legifacile_sample_paths(
+    let error = pilot_sample_paths(
         root.path(),
-        "inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import",
+        "inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import",
     )
-    .expect_err("an empty root holds no Legifacile sample, so the check must fail");
+    .expect_err("an empty root holds no pilot sample, so the check must fail");
 
     assert!(
-        error.contains("data/legifacile-sample/configs/dole.json"),
+        error.contains("data/pilot-sample/configs/dole.json"),
         "the message must name the missing file: {error}"
     );
     assert!(
-        error.contains("data/legifacile-sample/README.md"),
+        error.contains("data/pilot-sample/README.md"),
         "the message must say where the sample is produced: {error}"
     );
     assert!(
@@ -447,13 +447,13 @@ fn inv_08_the_legifacile_sample_test_fails_without_its_prerequisites() {
     );
     assert!(
         error.contains(
-            "inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import"
+            "inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import"
         ),
         "the message must name the test it blocks: {error}"
     );
 }
 
-/// INV-08 on the Legifacile sample: the queries of every structure return the
+/// INV-08 on the pilot sample: the queries of every structure return the
 /// same keys, in the same order, with the same scores within 1e-6, after the
 /// export of the structure and its attach into an empty index of the same
 /// configuration.
@@ -462,12 +462,12 @@ fn inv_08_the_legifacile_sample_test_fails_without_its_prerequisites() {
 /// acceptance check and needs ONNX Runtime and the model to open: hence the
 /// test is `#[ignore]`d (ADR-0057, ADR-0063).
 #[test]
-#[ignore = "needs data/legifacile-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test inv_08_export_import_roundtrip -- --ignored"]
-fn inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import() {
+#[ignore = "needs data/pilot-sample, data/models/mdenseon and ORT_DYLIB_PATH; run: ORT_DYLIB_PATH=/path/to/libonnxruntime.dylib cargo test -p crible --test inv_08_export_import_roundtrip -- --ignored"]
+fn inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import() {
     let root = repository_root();
-    let sample = legifacile_sample_paths(
+    let sample = pilot_sample_paths(
         &root,
-        "inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_import",
+        "inv_08_pilot_sample_queries_return_the_same_results_after_export_and_import",
     )
     .unwrap_or_else(|reason| panic!("{reason}"));
     assert!(
@@ -480,15 +480,15 @@ fn inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_imp
         .unwrap_or_else(|error| panic!("a temporary directory must be creatable: {error}"));
 
     // One encoder for the whole sample: every structure uses the same model.
-    let first_config = sample.config(LEGIFACILE_STRUCTURES[0]);
+    let first_config = sample.config(PILOT_STRUCTURES[0]);
     let first_raw = read_file(&first_config);
     let first_index = IndexConfig::from_json_str(&first_raw)
         .unwrap_or_else(|error| panic!("{} must be valid: {error}", first_config.display()));
-    let encoder = legifacile_encoder(&sample, &first_index);
+    let encoder = pilot_encoder(&sample, &first_index);
 
     let started = Instant::now();
     let mut compared = 0_usize;
-    for structure in LEGIFACILE_STRUCTURES {
+    for structure in PILOT_STRUCTURES {
         compared += check_structure(&sample, temp.path(), structure, &encoder);
     }
     assert_eq!(
@@ -496,9 +496,9 @@ fn inv_08_legifacile_sample_queries_return_the_same_results_after_export_and_imp
         "the sample must hold the 300 queries of queries.jsonl, got {compared}"
     );
     eprintln!(
-        "INV-08: {compared} queries of the Legifacile sample compared over {} structure(s) in \
+        "INV-08: {compared} queries of the pilot sample compared over {} structure(s) in \
          {} s",
-        LEGIFACILE_STRUCTURES.len(),
+        PILOT_STRUCTURES.len(),
         started.elapsed().as_secs()
     );
 }
@@ -609,7 +609,7 @@ fn check_structure(
         "an export carries no tombstone, so the imported {structure} holds none"
     );
 
-    let queries = legifacile_queries(sample, structure, &index, encoder);
+    let queries = pilot_queries(sample, structure, &index, encoder);
     let before = search_all(&source, &queries);
     for (query, answer) in queries.iter().zip(&before) {
         assert_answer_is_not_vacuous(query, answer);

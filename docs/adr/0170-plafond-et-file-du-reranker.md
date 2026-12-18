@@ -1,9 +1,9 @@
 # ADR-0170 — Plafond de candidats et file bornée du reranker
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : orchestrateur (Claude Code), tâche `BORNER-RERANKER` de la version 1.2.1 (ticket 07 de CSA-AI)
+- **Proposé par** : orchestrateur (Claude Code), tâche `BORNER-RERANKER` de la version 1.2.1 (ticket 07 du projet client)
 - **Remplace** : — (complète ADR-0165, décision 1, sans modifier son corps)
 
 ## Contexte
@@ -12,7 +12,7 @@ Le reranker n'a qu'une session, et deux reclassements passent l'un après l'autr
 borne propre au reranker : `rerank.candidates` va de 1 à 200, borne fixe, et un reclassement attend la session aussi
 longtemps qu'il le faut, sous la seule limite des recherches concurrentes (`[server].max_concurrent_searches`).
 
-Sur le DGX Spark, le GPU est partagé avec le LLM de CSA-AI (ticket 07) :
+Sur le DGX Spark, le GPU est partagé avec le LLM du projet client (ticket 07) :
 
 - des reclassements de 50 candidats enchaînés sans pause font tomber le LLM de 33,4 à 16,7–25,2 jetons/s ;
 - trois fils de reclassements de 50 candidats s'empilent derrière la session unique : p50 de 4 013 ms, sans 503 ni
@@ -45,7 +45,7 @@ Sur le DGX Spark, le GPU est partagé avec le LLM de CSA-AI (ticket 07) :
   qu'il sait rejouer, au lieu d'une latence qui triple.
 - **Négatives / coûts** : deux clés de plus dans `[reranker]`. Avec `max_waiting`, un pic de reclassements rend des
   `503` que le client doit rejouer.
-- **À surveiller** : la part de `503` sous la charge réelle de CSA-AI, et le débit du LLM pendant les reclassements
+- **À surveiller** : la part de `503` sous la charge réelle du projet client, et le débit du LLM pendant les reclassements
   (`contention --llm-url` du banc).
 
 ## Alternatives écartées
@@ -60,4 +60,4 @@ Sur le DGX Spark, le GPU est partagé avec le LLM de CSA-AI (ticket 07) :
 ## Références
 
 - ADR-0103, ADR-0164, ADR-0165, ADR-0166.
-- Ticket 07 de CSA-AI (`CSA-AI/tickets-crible/07-contention-gpu-reranker.md`).
+- Ticket 07 du projet client (`tickets-crible/07-contention-gpu-reranker.md`).

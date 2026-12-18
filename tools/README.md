@@ -10,7 +10,7 @@ des jeux synthétiques et la référence exacte de la phase P1.
 | `export_onnx.py` | Exporte l'encodeur mDenseOn en ONNX (fp32 et INT8), copie `tokenizer.json` et écrit `model.json`. |
 | `reference_vectors.py` | Écrit les 20 textes et vecteurs de référence du test Rust de `CHARGER-MODELE`. |
 | `fake_encoder.py` | Génère le petit modèle ONNX factice versionné, utilisé par les tests Rust qui n'ont pas le modèle réel. |
-| `demo_j2_batches.py` | Construit les deux lots fautifs de la démo J2 (vecteurs sans prompt, passage trop long) à partir de l'échantillon Legifacile. |
+| `demo_j2_batches.py` | Construit les deux lots fautifs de la démo J2 (vecteurs sans prompt, passage trop long) à partir de l'échantillon pilote. |
 | `fetch_model_artifact.py` | Télécharge et vérifie l'artefact de modèle de la CI (ADR-0057), ou affiche la clé de cache. |
 | `tests/` | Tests pytest des outils. |
 | `bench/mes00/` | Campagne de mesure de la référence pgvector (MES-00), indépendante de P1. |
@@ -48,7 +48,7 @@ Les roues de `torch` viennent de l'index CPU-only de PyTorch
 `pyproject.toml`) : Crible ne fait que du CPU, et la roue PyPI de Linux
 embarque la grappe CUDA, soit plusieurs Go inutiles. `transformers` est
 **épinglé à `5.14.1`** (borne exacte, ADR-0050) : c'est la version sous laquelle
-ont été calculés les vecteurs de production de Legifacile. La relever demande
+ont été calculés les vecteurs de production du projet pilote. La relever demande
 une nouvelle mesure de fidélité (critère (ii) plus bas).
 
 ### Groupe `ci` et artefact de modèle (ADR-0057)
@@ -357,7 +357,7 @@ Depuis `tools/`, avec le groupe `export` installé :
 
 ```sh
 uv run python export_onnx.py --out ../data/models/mdenseon --overwrite \
-  --fidelity-sample ../data/legifacile-sample
+  --fidelity-sample ../data/pilot-sample
 ```
 
 Le script télécharge l'instantané épinglé de `lightonai/mDenseOn` dans le cache
@@ -483,7 +483,7 @@ fait.
 
 Critère (ii), celui qu'aucun export précédent ne mesurait (ADR-0050) : le graphe
 ONNX fp32, appliqué aux textes des passages avec le prompt `document: `, doit
-retrouver les **vecteurs de production** de l'échantillon Legifacile, à un
+retrouver les **vecteurs de production** de l'échantillon pilote, à un
 cosinus d'au moins **0,999** — le seuil de recette de `docs/04` (INV-12).
 
 Le tirage est **déterministe** : 100 passages par structure, soit 600, tirés par
@@ -503,15 +503,15 @@ dans `parity.json`, sous `fidelity.manifest`.
 | 600 | 0,9999603983 | 0,9999935039 | 0,9999983370 | 0,999 |
 
 L'ancien graphe exporté sous `transformers` 4.57.6, lui, plafonnait à
-0,983–0,990 (`data/legifacile-sample/README.md`, « Limite connue ») : c'est cet
+0,983–0,990 (`data/pilot-sample/README.md`, « Limite connue ») : c'est cet
 écart qui a motivé le ré-export et l'ADR-0050.
 
 Les deux mesures se reproduisent avec une seule commande, depuis `tools/`, avec
-le groupe `export` installé et `data/legifacile-sample/` présent :
+le groupe `export` installé et `data/pilot-sample/` présent :
 
 ```sh
 uv run python export_onnx.py --out ../data/models/mdenseon --overwrite \
-  --fidelity-sample ../data/legifacile-sample
+  --fidelity-sample ../data/pilot-sample
 ```
 
 Elle réécrit `model.json` et `parity.json` ; ce dernier porte la parité sous

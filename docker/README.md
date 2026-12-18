@@ -353,11 +353,11 @@ change dans la ligne 1.x sans un ADR de migration (décision 2).
    `crible inspect` rapporte l'époque, la génération, les documents, les passages
    vivants et morts et le nombre de segments : ces valeurs doivent être **égales**
    à celles relevées avant la montée. Puis `crible eval` sur le jeu de référence
-   de `docs/legifacile/reference/` :
+   de `docs/pilote/reference/` :
 
    ```
    crible eval --data <dossier> --index <index> \
-     --queries docs/legifacile/reference/<index>.jsonl --models <dir> --out <dossier>
+     --queries docs/pilote/reference/<index>.jsonl --models <dir> --out <dossier>
    ```
 
    La commande lit un index servi sans écrire (ADR-0116, décision 2) ; une
@@ -366,8 +366,8 @@ change dans la ligne 1.x sans un ADR de migration (décision 2).
    ceux de la version précédente, écarts expliqués s'il y en a : une baisse est un
    défaut, pas un réglage (ADR-0143, décision 5).
 
-6. **Faire passer Legifacile ensuite** : la montée de son image épinglée et de son
-   client Python revient au projet Legifacile.
+6. **Faire passer le projet pilote ensuite** : la montée de son image épinglée et de son
+   client Python revient au projet pilote.
 
 ## Revenir en arrière
 

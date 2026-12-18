@@ -3,13 +3,13 @@
 // Test helpers may panic; `allow-panic-in-tests` covers `#[test]` functions only.
 #![allow(clippy::panic)]
 
-//! The six index configurations of Legifacile, read and validated by
+//! The six index configurations of the pilot project, read and validated by
 //! `crible-core`.
 //!
-//! References: `DEFINIR-INDEX-LEGIFACILE` (P10, J10),
-//! `docs/legifacile/index-legifacile.md` and `docs/04-donnees-et-ingestion.md`,
+//! References: `DEFINIR-INDEX-PILOTE` (P10, J10),
+//! `docs/pilote/index-pilote.md` and `docs/04-donnees-et-ingestion.md`,
 //! section "Configuration d'un index". Every file is loaded from
-//! `docs/legifacile/configs/` with `IndexConfig::from_json_str`, the same path
+//! `docs/pilote/configs/` with `IndexConfig::from_json_str`, the same path
 //! `crible-store` uses for a stored `index.json`.
 
 use std::collections::BTreeMap;
@@ -22,7 +22,7 @@ const INDEXES: [&str; 6] = ["articles", "jorf", "decisions", "titres", "sarde", 
 
 /// Declared document fields with their type, passage fields with their type,
 /// and clustering of each index, as documented in
-/// `docs/legifacile/index-legifacile.md`.
+/// `docs/pilote/index-pilote.md`.
 type Expected = (
     &'static [(&'static str, FieldType)],
     &'static [(&'static str, FieldType)],
@@ -104,7 +104,7 @@ fn expected(name: &str) -> Expected {
 
 fn config_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/legifacile/configs")
+        .join("../../docs/pilote/configs")
         .join(format!("{name}.json"))
 }
 
@@ -126,12 +126,12 @@ fn declared(config: &IndexConfig, level: FieldLevel) -> BTreeMap<&str, FieldType
 }
 
 #[test]
-fn each_legifacile_config_is_read_and_validated() {
+fn each_pilot_config_is_read_and_validated() {
     for name in INDEXES {
         let config = load(name);
         assert_eq!(
             config.name, name,
-            "the file docs/legifacile/configs/{name}.json declares another index name"
+            "the file docs/pilote/configs/{name}.json declares another index name"
         );
         assert!(
             !config.cluster_by.is_empty(),
@@ -141,7 +141,7 @@ fn each_legifacile_config_is_read_and_validated() {
 }
 
 #[test]
-fn each_legifacile_config_declares_the_documented_fields() {
+fn each_pilot_config_declares_the_documented_fields() {
     for name in INDEXES {
         let config = load(name);
         let (documents, passages, cluster_by) = expected(name);
@@ -151,16 +151,16 @@ fn each_legifacile_config_declares_the_documented_fields() {
         assert_eq!(
             declared(&config, FieldLevel::Document),
             documents,
-            "index {name}: document_fields or their types differ from docs/legifacile/index-legifacile.md"
+            "index {name}: document_fields or their types differ from docs/pilote/index-pilote.md"
         );
         assert_eq!(
             declared(&config, FieldLevel::Passage),
             passages,
-            "index {name}: passage_fields or their types differ from docs/legifacile/index-legifacile.md"
+            "index {name}: passage_fields or their types differ from docs/pilote/index-pilote.md"
         );
         assert_eq!(
             config.cluster_by, cluster_by,
-            "index {name}: cluster_by differs from docs/legifacile/index-legifacile.md"
+            "index {name}: cluster_by differs from docs/pilote/index-pilote.md"
         );
     }
 }

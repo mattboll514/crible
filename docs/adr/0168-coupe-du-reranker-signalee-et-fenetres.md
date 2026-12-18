@@ -1,9 +1,9 @@
 # ADR-0168 — Coupe du reranker signalée, et fenêtres sur option
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : orchestrateur (Claude Code), tâche `SIGNALER-COUPE-RERANK` de la version 1.2.1 (ticket 05 de CSA-AI)
+- **Proposé par** : orchestrateur (Claude Code), tâche `SIGNALER-COUPE-RERANK` de la version 1.2.1 (ticket 05 du projet client)
 - **Remplace** : — (complète ADR-0164, décision 5, et ADR-0165, décision 4, sans modifier leur corps)
 
 ## Contexte
@@ -12,14 +12,14 @@ ADR-0164, décision 5, coupe la requête à 128 jetons et le passage à 512 avan
 début. ADR-0165 ne prévoit aucun signal de cette coupe : `truncated_query` ne concerne que l'encodeur, dont la limite
 est bien plus haute.
 
-Le banc de CSA-AI (ticket 05, 1.2.0, 20 passages réels de la base de CSA-AI) mesure l'effet :
+Le banc du projet client (ticket 05, 1.2.0, 20 passages réels de la base du projet client) mesure l'effet :
 
 - un passage dont la partie utile vient après un long remplissage tombe à une pertinence médiane de 0,001, contre 0,941
   pour le même passage seul et 0,892 pour le témoin (passage puis remplissage) ;
 - une requête précédée de 800 caractères tombe de 0,941 à 0,006, et `truncated_query` reste faux ;
 - rien dans la réponse (`per_result`, `plan`, `timings_ms`) ne signale la coupe.
 
-Les passages de CSA-AI vont jusqu'à 580 jetons pour les textes de référence et 1 500 pour les feuilles de classeur.
+Les passages du projet client vont jusqu'à 580 jetons pour les textes de référence et 1 500 pour les feuilles de classeur.
 
 ## Décision
 
@@ -55,11 +55,11 @@ Les passages de CSA-AI vont jusqu'à 580 jetons pour les textes de référence e
 | Alternative | Pourquoi écartée |
 |---|---|
 | Signal dans `debug.per_result` seulement | Le client ne demande pas `debug` en production ; la coupe change le classement, elle doit se voir sans `debug` |
-| Fenêtres par défaut | Change les rangs de tous les clients sans mesure de leur effet ; CSA-AI et le banc demandent des rangs identiques sauf effet voulu |
+| Fenêtres par défaut | Change les rangs de tous les clients sans mesure de leur effet ; Le projet client et le banc demandent des rangs identiques sauf effet voulu |
 | Garder la fin de la requête plutôt que son début | Ni l'un ni l'autre n'est juste en général ; le client sait où est la question |
 | Relever les limites de 128 et 512 jetons | Change les formes préchauffées et la mémoire du GPU (ADR-0166, ticket 08) |
 
 ## Références
 
 - ADR-0164, décision 5 ; ADR-0165 ; ADR-0166.
-- Ticket 05 de CSA-AI (`CSA-AI/tickets-crible/05-rerank-troncature-silencieuse.md`).
+- Ticket 05 du projet client (`tickets-crible/05-rerank-troncature-silencieuse.md`).

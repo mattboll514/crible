@@ -8,7 +8,7 @@ and writes ``{query_id, corpus, vector}``. No query text reaches the output:
 only vectors, which the exact scan needs.
 
 The encoder is the one production uses (``serveur_mcp.encodage``), loaded from
-the Legifacile checkout given by ``$PROD_REPO`` or ``--project``. The process
+the pilot checkout given by ``$PROD_REPO`` or ``--project``. The process
 changes its working directory to the guarded output folder and disables
 bytecode writing before importing the production module.
 """

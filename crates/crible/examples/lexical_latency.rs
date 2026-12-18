@@ -5,7 +5,7 @@
 //!
 //! References: `docs/08-invariants-et-tests.md` (MES-06), the task sheet
 //! `docs/phases/P5-lexical-et-hybride.md` (`MESURER-LEXICAL`), **ADR-0091**
-//! (protocol: size and build time on the Legifacile sample alone, extrapolated
+//! (protocol: size and build time on the pilot sample alone, extrapolated
 //! in analysed tokens and given as a range; "with and without positions" is the
 //! `lexical.positions` boolean; a real campaign on the sample and a plumbing
 //! campaign on `synth-large`; one alert threshold by subtraction from the

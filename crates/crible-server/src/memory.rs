@@ -458,7 +458,7 @@ slab 8192 extra
             cgroup_anon_bytes: Some(4096),
             cgroup_file_bytes: Some(4096),
         };
-        let point = Point::job_end("job_0123456789abcdef", "attach_batch", "legifacile");
+        let point = Point::job_end("job_0123456789abcdef", "attach_batch", "pilot");
         let line = captured(&point, &sample);
         assert!(line.contains("\"message\":\"memory\""), "got {line}");
         assert!(line.contains("\"level\":\"INFO\""), "got {line}");
@@ -468,7 +468,7 @@ slab 8192 extra
             "got {line}"
         );
         assert!(line.contains("\"kind\":\"attach_batch\""), "got {line}");
-        assert!(line.contains("\"index\":\"legifacile\""), "got {line}");
+        assert!(line.contains("\"index\":\"pilot\""), "got {line}");
         assert!(line.contains("\"rss_bytes\":4096"), "got {line}");
     }
 
@@ -511,7 +511,7 @@ slab 8192 extra
             Step::DeleteAfterRemoval,
             "job_0123456789abcdef",
             "delete_index",
-            "legifacile",
+            "pilot",
         );
         let line = captured(&point, &sample);
         let value: serde_json::Value =
@@ -544,7 +544,7 @@ slab 8192 extra
         assert_eq!(fields["cgroup_file_bytes"], 8192);
         assert_eq!(fields["job_id"], "job_0123456789abcdef");
         assert_eq!(fields["kind"], "delete_index");
-        assert_eq!(fields["index"], "legifacile");
+        assert_eq!(fields["index"], "pilot");
         assert_eq!(fields["step"], "delete_after_removal");
         // Nothing of a request or of a filter can appear: they have no field.
         assert!(!line.contains("query"), "got {line}");
@@ -563,15 +563,15 @@ slab 8192 extra
             log(Point::job_end(
                 "job_0123456789abcdef",
                 "attach_batch",
-                "legifacile",
+                "pilot",
             ));
             log(Point::delete(
                 Step::DeleteBeforeRename,
                 "job_0123456789abcdef",
                 "delete_index",
-                "legifacile",
+                "pilot",
             ));
-            log(Point::session_load("legifacile"));
+            log(Point::session_load("pilot"));
         });
         assert!(sink.contents().is_empty(), "got {}", sink.contents());
     }
@@ -585,11 +585,7 @@ slab 8192 extra
         let subscriber = crate::logging::log_subscriber(sink.clone(), "info")
             .expect("the fixed filter of the test is valid");
         tracing::subscriber::with_default(subscriber, || {
-            log(Point::job_end(
-                "job_0123456789abcdef",
-                "compact",
-                "legifacile",
-            ));
+            log(Point::job_end("job_0123456789abcdef", "compact", "pilot"));
         });
         let line = sink.contents();
         assert!(line.contains("\"message\":\"memory\""), "got {line}");

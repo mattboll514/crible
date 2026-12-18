@@ -4,15 +4,15 @@
 Pass B measures the latency of the restored instance on the Mac mini
 (ADR-0141, decision 4) and the complementary reading on the 1 000 titles of
 MES-00. Everything here runs without Docker, without an index and without the
-Legifacile package: it builds the input games of the 1 000 titles, reads the
+the pilot project package: it builds the input games of the 1 000 titles, reads the
 raw `crible eval` reports, groups their percentiles, recomputes the recall of
 the textual dense pass, and compares two top-10 dumps.
 
-The corpus-to-index map follows `docs/legifacile/index-legifacile.md`: a corpus
+The corpus-to-index map follows `docs/pilote/index-pilote.md`: a corpus
 maps to one index, and the two article corpora carry the state filter of the
 `droit_en_vigueur` and `droit_historique` perimeters. The `juri_*` corpora share
 the `decisions` index without a filter, exactly as the reference game carries
-them (`docs/legifacile/reference/decisions.jsonl`).
+them (`docs/pilote/reference/decisions.jsonl`).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-#: States that make up `droit_en_vigueur` (ADR-0137, `index-legifacile.md`).
+#: States that make up `droit_en_vigueur` (ADR-0137, `index-pilote.md`).
 VIGUEUR_STATES = ("VIGUEUR", "VIGUEUR_DIFF", "VIGUEUR_ETEN", "VIGUEUR_NON_ETEN")
 
 #: Corpus of `data/mes00/queries.json` to the index that serves it.

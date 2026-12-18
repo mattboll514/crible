@@ -978,7 +978,7 @@ mod tests {
 
     #[test]
     fn an_idle_flush_writes_nothing_at_the_info_level() {
-        // Ticket 02 of CSA-AI: a line every 10 s on an idle instance. A flush
+        // Ticket 02 of the client project: a line every 10 s on an idle instance. A flush
         // without event is a debug line.
         assert!(flush_lines(&journal_of("info", 0)).is_empty());
         let debug = flush_lines(&journal_of("debug", 0));

@@ -3,7 +3,7 @@
 - **Statut** : Accepté (décidé par le propriétaire le 2026-11-21, sa réponse : « ADR-0157 accepté », tel que proposé)
 - **Date** : 2026-11-21 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, sur demande du propriétaire du 2026-11-21, tâche `T05-SUITE-ATTRIBUER-ANONYME` (v1.1), suite du ticket 05 de Legifacile
+- **Proposé par** : agent `@greffier`, sur demande du propriétaire du 2026-11-21, tâche `T05-SUITE-ATTRIBUER-ANONYME` (v1.1), suite du ticket 05 du projet pilote
 - **Remplace** : — (complète ADR-0151, **décision 3 seulement**, pour cette campagne ; le corps d'ADR-0151 n'est pas modifié)
 - **Décision** : confirmée par le propriétaire le 2026-11-21, sa réponse : « ADR-0157 accepté », sans réserve et sans modification du corps.
 
@@ -11,11 +11,11 @@
 
 ### Le ticket et la mesure déjà faite
 
-Le ticket 05 de Legifacile, en lecture seule
-(`/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md:10-32` et `:63-64`),
+Le ticket 05 du projet pilote, en lecture seule
+(`/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md:10-32` et `:63-64`),
 constate que la mémoire du conteneur ne redescend ni après une campagne d'attache ni après la
 suppression des index jetables, et qu'aucun compteur ne sépare l'anonyme du cache de fichiers. La
-VM de Docker y est donnée pour 9,704 GiB, soit 10 420 109 312 octets (`:126`) — projet Legifacile,
+VM de Docker y est donnée pour 9,704 GiB, soit 10 420 109 312 octets (`:126`) — projet pilote,
 dont les numéros d'ADR et de mesure recouvrent ceux de Crible et ne désignent pas les mêmes
 documents.
 
@@ -96,7 +96,7 @@ datée. Les données brutes vont sous `data/mes17/raw/<date>/`.
 
 Les conditions restent celles de la première campagne : même machine de développement, même VM
 (10 420 109 312 octets, 8 vCPU, sans `--memory`, ADR-0135, décision 5), même échantillon
-Legifacile `data/legifacile-sample`. L'image est **construite depuis le commit de `dev` au
+Le projet pilote `data/pilot-sample`. L'image est **construite depuis le commit de `dev` au
 lancement**, et son commit est noté dans le rapport. Le contrôle de la première campagne est
 **rejoué dans cette campagne** : les comparaisons sont internes à la campagne, jamais entre une
 variante d'aujourd'hui et un chiffre du 2026-11-12.
@@ -276,8 +276,8 @@ campagne s'en écarte par le présent ADR.
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/05-memoire-non-rendue.md` (projet
-  Legifacile, lecture seule ; ses numéros d'ADR et de mesure ne sont pas ceux de Crible).
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/05-memoire-non-rendue.md` (projet
+  Le projet pilote, lecture seule ; ses numéros d'ADR et de mesure ne sont pas ceux de Crible).
 - Mesure : `docs/mesures/MES-17-classes-de-memoire.md` (campagne du 2026-11-12, résultats `:56-124`,
   écarts `:126-133`, conclusion `:135-162`) ; `docs/mesures/README.md:5` (section datée).
 - Suivi : `docs/suivi.md:166` (tâche `T05-MEMOIRE-NON-RENDUE`, `FAIT`), `:918` (changement

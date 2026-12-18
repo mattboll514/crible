@@ -2,7 +2,7 @@
 
 """MES-19 — data of the CUDA campaign (ADR-0162 to ADR-0166).
 
-Builds, from the Legifacile sample of `data/legifacile-sample`, the extract the
+Builds, from the pilot sample of `data/pilot-sample`, the extract the
 MES-19 campaign loads on the DGX Spark:
 
 - five indexes (`decisions`, `dole`, `jorf`, `sarde`, `titres`), each holding
@@ -21,7 +21,7 @@ deterministic: the same sample gives the same files.
 
 Usage:
     uv run --no-sync python bench/mes19/prepare_mes19.py \\
-        --sample ../data/legifacile-sample --out ../data/mes19
+        --sample ../data/pilot-sample --out ../data/mes19
 """
 
 from __future__ import annotations
@@ -165,7 +165,7 @@ def main() -> None:
     ]
     manifest = {"source": str(args.sample.name), "indexes": {}}
     for structure in STRUCTURES:
-        batch = args.sample / "batches" / f"legifacile-sample-{structure}-v1"
+        batch = args.sample / "batches" / f"pilot-sample-{structure}-v1"
         documents, passages = read_batch(batch)
         game = [
             query

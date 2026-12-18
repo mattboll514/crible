@@ -1736,7 +1736,7 @@ mod tests {
         // which shows their presence only.
         let request = SearchRequest {
             data: Path::new("/data"),
-            index: "legifacile",
+            index: "pilot",
             vector_file: None,
             query: Some("responsabilité du fait des choses"),
             models: None,

@@ -10,11 +10,11 @@
 
 ### La demande
 
-Le ticket 01 du dossier de tickets de Legifacile (`../legifacile/tickets-crible/01-client-python-delete-index-et-snapshot.md`, lecture seule) constate que le client Python livré avec Crible 1.0.0 n'expose ni la suppression d'un index ni la prise d'un instantané, alors que les deux routes existent côté serveur. Il demande `Client.delete_index(name, *, wait=True)` et `Client.snapshot(index, *, wait=True)`, avec leurs équivalents asynchrones, et cite les contournements en place : deux scripts de mesure réimplémentent la suppression en `httpx` (`tools/bench/mes02_encode_crible.py:157-177`, `tools/bench/mes02b_attach.py:175-190`), et la sauvegarde passe par la CLI `crible snapshot`, qui est hors ligne et exige l'arrêt du serveur.
+Le ticket 01 du dossier de tickets du projet pilote (`../pilote/tickets-crible/01-client-python-delete-index-et-snapshot.md`, lecture seule) constate que le client Python livré avec Crible 1.0.0 n'expose ni la suppression d'un index ni la prise d'un instantané, alors que les deux routes existent côté serveur. Il demande `Client.delete_index(name, *, wait=True)` et `Client.snapshot(index, *, wait=True)`, avec leurs équivalents asynchrones, et cite les contournements en place : deux scripts de mesure réimplémentent la suppression en `httpx` (`tools/bench/mes02_encode_crible.py:157-177`, `tools/bench/mes02b_attach.py:175-190`), et la sauvegarde passe par la CLI `crible snapshot`, qui est hors ligne et exige l'arrêt du serveur.
 
 ### Ce que la conception et les ADR voisins posent
 
-ADR-0112, décision 1 (`:52`), fait de la liste de méthodes de la fiche un **plancher** et renvoie explicitement le `PATCH` et le `DELETE` d'index ainsi que les instantanés à une tâche ultérieure. Le report est conditionnel : la ligne « Idées hors périmètre » du 2026-10-30 (`docs/suivi.md:870`) dit « à rouvrir seulement si le MCP de Legifacile ou `IMPORTER-BASE-COMPLETE` en a besoin ». La condition est remplie : Legifacile en a besoin, et le ticket 01 le documente.
+ADR-0112, décision 1 (`:52`), fait de la liste de méthodes de la fiche un **plancher** et renvoie explicitement le `PATCH` et le `DELETE` d'index ainsi que les instantanés à une tâche ultérieure. Le report est conditionnel : la ligne « Idées hors périmètre » du 2026-10-30 (`docs/suivi.md:870`) dit « à rouvrir seulement si le MCP du projet pilote ou `IMPORTER-BASE-COMPLETE` en a besoin ». La condition est remplie : Le projet pilote en a besoin, et le ticket 01 le documente.
 
 Les deux routes existent et sont décrites par `docs/05-api.md` : `DELETE /v1/indexes/{index}?confirm={index}` (`:64`, `:137`) et `POST /v1/indexes/{index}/snapshots` (`:74`). ADR-0105, décision 5 (`:67`), fixe le protocole de suppression : un `confirm` absent ou différent du nom rend `400 invalid_request`, et le message nomme le paramètre `confirm` ; sinon la réponse est `202` avec un job `delete_index`. La route d'instantané rend `202` avec un job `snapshot`, sans corps.
 
@@ -65,7 +65,7 @@ Les deux routes existent, et leur contrat est déjà écrit. Cet ADR ne modifie 
   - aucun changement de contrat, de format ni de serveur : la classe est « sans risque » au sens d'ADR-0143.
 - **Négatives / coûts** :
   - la signature est un peu redondante : le nom de l'index apparaît deux fois dans l'appel (`index` et `confirm`), et un appelant qui recopie mal le second reçoit un `400` au lieu d'un succès ;
-  - les scripts de Legifacile doivent remplacer leur code `httpx` par deux appels, et leurs boucles d'attente par `client.wait(job)`.
+  - les scripts du projet pilote doivent remplacer leur code `httpx` par deux appels, et leurs boucles d'attente par `client.wait(job)`.
 - **À surveiller** :
   - la fréquence des `400` dus à un `confirm` erroné : si elle domine, la question d'un contrôle côté client revient au propriétaire, par un nouvel ADR, et non par une dérive silencieuse ;
   - un besoin réel d'attente immédiate dans les scripts : il se règle par `client.wait(job)`, pas par un paramètre ajouté sans décision ;
@@ -82,7 +82,7 @@ Les deux routes existent, et leur contrat est déjà écrit. Cet ADR ne modifie 
 
 ## Références
 
-- Ticket 01 de Legifacile : `../legifacile/tickets-crible/01-client-python-delete-index-et-snapshot.md` (lecture seule).
+- Ticket 01 du projet pilote : `../pilote/tickets-crible/01-client-python-delete-index-et-snapshot.md` (lecture seule).
 - `docs/05-api.md:64` (tableau des routes, `DELETE ?confirm=`), `:74` (`POST …/snapshots`), `:137` (protocole de suppression).
 - `docs/suivi.md:162` (ligne T01), `:870` (report conditionnel des routes hors ADR-0112), `:628` (T01 classée sans risque).
 - ADR-0105, décision 5 (`:67`) : `confirm` absent ou différent du nom rend `400 invalid_request`.

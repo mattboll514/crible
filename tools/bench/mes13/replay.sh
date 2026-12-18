@@ -1,5 +1,5 @@
 #!/bin/sh
-# MES-13 replay — startup time on the Legifacile sample (schema and passages per
+# MES-13 replay — startup time on the pilot sample (schema and passages per
 # document of the real corpus), after `CONSTRUIRE-BITMAPS` and
 # `REUTILISER-COMPRESSEUR-ZSTD` (ADR-0047, ADR-0048).
 #
@@ -9,8 +9,8 @@
 #
 # Differences with `run.sh`, and why:
 #
-# - the points are the five attached indexes of `data/legifacile-sample`
-#   (`data/indexes/<structure>`), copied under `data/mes13/legifacile-<structure>`
+# - the points are the five attached indexes of `data/pilot-sample`
+#   (`data/indexes/<structure>`), copied under `data/mes13/pilot-<structure>`
 #   so the attached indexes stay untouched. The `dole` batch is not attached:
 #   it holds 7 628 of the 257 626 passages of the sample (3,0 %), and the report
 #   says so.
@@ -36,14 +36,14 @@ uptime >>"$RAW/conditions-start.txt"
 (cd "$ROOT" && cargo bench -p crible-store --bench startup_cost --no-run)
 
 for structure in articles decisions jorf titres sarde; do
-    [ -d "$DATA/legifacile-$structure" ] || \
-        cp -cR "$ROOT/data/indexes/$structure" "$DATA/legifacile-$structure"
+    [ -d "$DATA/pilot-$structure" ] || \
+        cp -cR "$ROOT/data/indexes/$structure" "$DATA/pilot-$structure"
 done
 
 # `/usr/bin/time -l` cannot run a shell function, so each measured invocation is
 # a `sh -c` that receives its parameters through the environment.
 for structure in articles decisions jorf titres sarde; do
-    label="legifacile-$structure"
+    label="pilot-$structure"
     echo "== $label"
     ROOT="$ROOT" DATA="$DATA" RAW="$RAW" REPEATS="$REPEATS" WARMUP="$WARMUP" \
         SHA="$SHA" MACHINE="$MACHINE" DAY="$DAY" LABEL="$label" \
@@ -75,8 +75,8 @@ uptime >>"$RAW/conditions-end.txt"
 
 python3 "$ROOT/tools/bench/mes13/merge.py" \
     "$ROOT/docs/mesures/MES-13-temps-de-demarrage.$DAY.json" \
-    "$RAW/legifacile-articles.json" "$RAW/legifacile-articles-cold.json" \
-    "$RAW/legifacile-decisions.json" "$RAW/legifacile-decisions-cold.json" \
-    "$RAW/legifacile-jorf.json" "$RAW/legifacile-jorf-cold.json" \
-    "$RAW/legifacile-titres.json" "$RAW/legifacile-titres-cold.json" \
-    "$RAW/legifacile-sarde.json" "$RAW/legifacile-sarde-cold.json"
+    "$RAW/pilot-articles.json" "$RAW/pilot-articles-cold.json" \
+    "$RAW/pilot-decisions.json" "$RAW/pilot-decisions-cold.json" \
+    "$RAW/pilot-jorf.json" "$RAW/pilot-jorf-cold.json" \
+    "$RAW/pilot-titres.json" "$RAW/pilot-titres-cold.json" \
+    "$RAW/pilot-sarde.json" "$RAW/pilot-sarde-cold.json"

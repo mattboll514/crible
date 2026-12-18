@@ -76,7 +76,7 @@ Ce qui n'est **pas** décidé ici : la valeur de N par défaut, qui fera l'objet
   - les copies de mesure demandent 16 Go d'espace libre, et une seule à la fois ;
   - le froid par `F_NOCACHE` ne vaut que pour macOS ; il devra être refait en conteneur en P8, et le rapport doit le dire ;
   - le harnais de pools reproduit du code du moteur (précédent MES-13) : il doit être versionné avec le rapport pour rester vérifiable ;
-  - les chiffres portent sur 7,74 M passages vivants, et non sur les 8,58 M de Legifacile : la comparaison au budget garde cet écart ;
+  - les chiffres portent sur 7,74 M passages vivants, et non sur les 8,58 M du projet pilote : la comparaison au budget garde cet écart ;
   - la mesure native sur le Mac n'est pas la cible de `docs/08:87`, qui est le conteneur : les chiffres de P4 ne valent pas validation du budget.
 - **À surveiller** :
   - si les codes binaires ne sont pas tous résidents au premier scan, un froid apparaîtrait sur le scan et l'affirmation « pas d'état froid » devra être revue ;

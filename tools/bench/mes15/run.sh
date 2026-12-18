@@ -85,7 +85,7 @@ for label in i-10000-s10 i-100000-s10 i-1000000-s10 i-1000000-s10-empty \
     measure "$label" "$label"
 done
 
-# Reproducibility round: the two Legifacile-scale points, replayed in full.
+# Reproducibility round: the two pilot-scale points, replayed in full.
 for label in i-8580000-s10 i-8580000-s1000 i-1000000-s10; do
     echo "== round2 $label"
     measure "$label" "round2-$label"

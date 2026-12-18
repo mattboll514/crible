@@ -1022,12 +1022,12 @@ models = "/models"
 exchange = "/exchange"
 
 [[auth.keys]]
-name = "legifacile-mcp"
+name = "pilot-mcp"
 role = "read"
 sha256 = "1111111111111111111111111111111111111111111111111111111111111111"
 
 [[auth.keys]]
-name = "legifacile-sync"
+name = "pilot-sync"
 role = "write"
 sha256 = "2222222222222222222222222222222222222222222222222222222222222222"
 
@@ -1086,7 +1086,7 @@ query_cache_entries = 1024
         assert_eq!(config.paths.models, Path::new("/models"));
         assert_eq!(config.paths.exchange, Path::new("/exchange"));
         assert_eq!(config.auth.keys.len(), 2);
-        assert_eq!(config.auth.keys[0].name, "legifacile-mcp");
+        assert_eq!(config.auth.keys[0].name, "pilot-mcp");
         assert_eq!(config.auth.keys[0].role, Role::Read);
         assert_eq!(config.auth.keys[1].role, Role::Write);
         assert_eq!(config.analytics.retention_days, 90);
@@ -1495,10 +1495,7 @@ query_cache_entries = 1024
         let error = load(&raw, &[]).expect_err("an unknown role is refused");
         let message = message(error);
         assert!(message.contains("reader"), "got {message}");
-        assert!(
-            message.contains("legifacile-mcp"),
-            "names the key: {message}"
-        );
+        assert!(message.contains("pilot-mcp"), "names the key: {message}");
     }
 
     #[test]
@@ -1523,7 +1520,7 @@ query_cache_entries = 1024
             assert_eq!(error.code(), crible_core::error::ErrorCode::InvalidRequest);
             let message = message(error);
             assert!(
-                message.contains("legifacile-mcp"),
+                message.contains("pilot-mcp"),
                 "the message names the key: {message}"
             );
             assert!(message.contains("sha256"), "got {message}");
@@ -1539,7 +1536,7 @@ query_cache_entries = 1024
         );
         let error = load(&raw, &[]).expect_err("a digest declared twice is refused");
         let message = message(error);
-        assert!(message.contains("legifacile-sync"), "got {message}");
+        assert!(message.contains("pilot-sync"), "got {message}");
         assert!(message.contains("twice"), "got {message}");
     }
 
@@ -1547,10 +1544,10 @@ query_cache_entries = 1024
     fn a_name_declared_twice_is_refused() {
         // ADR-0100, decision 4: the name identifies a key in the analytics, so
         // two keys cannot share it.
-        let raw = EXAMPLE.replace("name = \"legifacile-sync\"", "name = \"legifacile-mcp\"");
+        let raw = EXAMPLE.replace("name = \"pilot-sync\"", "name = \"pilot-mcp\"");
         let error = load(&raw, &[]).expect_err("a name declared twice is refused");
         let message = message(error);
-        assert!(message.contains("legifacile-mcp"), "got {message}");
+        assert!(message.contains("pilot-mcp"), "got {message}");
         assert!(message.contains("name"), "got {message}");
     }
 
@@ -1560,12 +1557,12 @@ query_cache_entries = 1024
         // closed-by-default instance; the startup warns and every authenticated
         // route answers `401`.
         let raw = EXAMPLE.replace(
-            "[[auth.keys]]\nname = \"legifacile-mcp\"\nrole = \"read\"\nsha256 = \
+            "[[auth.keys]]\nname = \"pilot-mcp\"\nrole = \"read\"\nsha256 = \
              \"1111111111111111111111111111111111111111111111111111111111111111\"\n",
             "",
         );
         let raw = raw.replace(
-            "[[auth.keys]]\nname = \"legifacile-sync\"\nrole = \"write\"\nsha256 = \
+            "[[auth.keys]]\nname = \"pilot-sync\"\nrole = \"write\"\nsha256 = \
              \"2222222222222222222222222222222222222222222222222222222222222222\"\n",
             "[auth]\nkeys = []\n",
         );

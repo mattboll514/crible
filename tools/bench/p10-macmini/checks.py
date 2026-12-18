@@ -7,7 +7,7 @@ The reports are the lines `crible restore` prints (ADR-0065, decision 6):
     generation 1, 3600 document(s), 7653 passage(s)
 
 The expected totals of the development machine are 6 660 239 documents and
-9 600 105 passages (`docs/mesures/import-legifacile-2026-11-06.md:35-36`,
+9 600 105 passages (`docs/mesures/import-pilote-2026-11-06.md:35-36`,
 ADR-0141, decision 2).
 """
 

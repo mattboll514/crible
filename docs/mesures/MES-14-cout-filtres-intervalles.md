@@ -149,7 +149,7 @@ bornes d'une plage.
 
 Sur ce jeu, tout tient sous 1 ms, mais une clause d'intervalle seule coûte déjà
 0,09 à 0,17 ms, soit 100 à 500 fois une clause en bitmap (0,3 à 1,0 µs). Ces
-chiffres ne disent rien de l'échelle de Legifacile : 9 750 passages, c'est 880 fois
+chiffres ne disent rien de l'échelle du projet pilote : 9 750 passages, c'est 880 fois
 moins que la cible.
 
 ## 4. Résultats à l'échelle
@@ -174,7 +174,7 @@ moins que la cible.
 `categorie=cat-03` (0,80 ms, 69 040 iid lus). La plage d'années derrière le même
 `keyword` coûte 1,7 ms.
 
-### 4.2 `fixture-8m58`, 8 580 000 de passages vivants (échelle Legifacile)
+### 4.2 `fixture-8m58`, 8 580 000 de passages vivants (échelle du projet pilote)
 
 | Cas | iid lus (clauses cumulées) | pool | p50 | p95 | p99 | ns/iid lu |
 |---|---|---|---|---|---|---|
@@ -263,7 +263,7 @@ deux tours se suivent à 1,1 % près, ce qui rend les comparaisons entre cas sol
 
 Ce que la mesure permet d'affirmer :
 
-1. **Une clause d'intervalle coûte, à l'échelle de Legifacile, 101 à 194 ms sur un
+1. **Une clause d'intervalle coûte, à l'échelle du projet pilote, 101 à 194 ms sur un
    domaine plein** (p50, cache chaud) : 101,2 ms pour `score > 0.6` sur 8,15 M iid
    lus, 114,7 ms pour une plage de dates, 194,4 ms pour une plage d'années à deux
    bornes. C'est **100 à 200 fois** le budget de 1 ms de `docs/03-recherche.md`.
@@ -279,7 +279,7 @@ Ce que la mesure permet d'affirmer :
    sans extrapolation.
 5. **Sur `synth-small` seul, le budget est respecté** (0,09 à 0,17 ms pour un
    domaine plein) : c'est le premier chiffre demandé par la fiche, et il ne préjuge
-   rien de Legifacile, où les mêmes filtres coûtent 700 à 1 100 fois plus.
+   rien du projet pilote, où les mêmes filtres coûtent 700 à 1 100 fois plus.
 
 Ce que la mesure ne permet pas d'affirmer :
 
@@ -287,7 +287,7 @@ Ce que la mesure ne permet pas d'affirmer :
   sont des fixtures écrites par le banc (§ 2). Ce qui est mesuré est bien
   `Pool::evaluate` sur des structures construites par `FilterIndex::from_records`,
   mais ces fixtures n'ont ni pierres tombales, ni segments, ni vecteurs, et leur
-  distribution est celle de `synth-small`, pas celle de Legifacile (longueur des
+  distribution est celle de `synth-small`, pas celle du projet pilote (longueur des
   plages de dates, cardinalité réelle des champs).
 - Rien sur `synth-large` de `tools/gen_synth.py --large` : ce jeu **ne peut pas**
   servir MES-14. Son schéma déclare les champs `integer`, `float` et `date`, mais
@@ -332,7 +332,7 @@ parcourt toute la colonne ») et renvoyait la décision à cette mesure.
    une nouvelle campagne MES-14, après implémentation.
 3. **Si aucun index de plage n'entre en v1** : décider explicitement que les
    filtres d'intervalle sur un domaine large dépassent 1 ms à l'échelle de
-   Legifacile, et le porter dans les budgets de latence de bout en bout (le pool se
+   Le projet pilote, et le porter dans les budgets de latence de bout en bout (le pool se
    calcule avant le scan dense ; 10 à 50 ms de filtre changent le budget d'une
    requête). La règle d'exploitation dérivée du § 5 — 1 ms ≈ 40 000 à 110 000 iid
    lus — permet de dire, requête par requête, si le filtre tiendra.
@@ -660,7 +660,7 @@ n'est pas appliquée, et aucun seuil (`N`, `exact_threshold`) n'en découle.
 - Rien de plus que le § 7 sur l'échelle réelle : les points à 1 M et 8,58 M restent
   des fixtures écrites par le banc, sans pierres tombales, sans segments et sans
   vecteurs, de distribution `synth-small`.
-- Rien sur l'ordre de grandeur à attendre sur l'index de Legifacile : la part
+- Rien sur l'ordre de grandeur à attendre sur l'index du projet pilote : la part
   d'insertion dépend du nombre d'iid gardés par requête, donc de la sélectivité
   réelle des filtres, qui n'est pas celle des fixtures.
 - Rien sur les autres étapes de la requête : le gain de 15 à 32 % porte sur le seul

@@ -7,7 +7,7 @@
 
 ## Contexte
 
-L'encodage de Legifacile existe déjà en Python (PyTorch) : sur MPS pour le quotidien, en natif sur le Mac, et sur CUDA pour les campagnes OVH. Docker sur Mac tourne dans une VM Linux, sans accès au GPU Apple. Le serveur doit être rapide, sobre et livré en un seul binaire. Le propriétaire ne code pas en Rust : ce sont les agents qui écrivent le code.
+L'encodage du projet pilote existe déjà en Python (PyTorch) : sur MPS pour le quotidien, en natif sur le Mac, et sur CUDA pour les campagnes OVH. Docker sur Mac tourne dans une VM Linux, sans accès au GPU Apple. Le serveur doit être rapide, sobre et livré en un seul binaire. Le propriétaire ne code pas en Rust : ce sont les agents qui écrivent le code.
 
 ## Décision
 
@@ -16,7 +16,7 @@ L'encodage de Legifacile existe déjà en Python (PyTorch) : sur MPS pour le quo
 
 ## Conséquences
 
-- **Positives** : réutilisation du code de Legifacile, pas de GPU à gérer côté serveur, une seule image.
+- **Positives** : réutilisation du code du projet pilote, pas de GPU à gérer côté serveur, une seule image.
 - **Négatives** : deux langages dans le dépôt. Les gros encodages passent forcément par un producteur.
 - **À surveiller** : la latence d'encodage des requêtes sur CPU dans le conteneur (MES-05).
 

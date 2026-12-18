@@ -1,11 +1,11 @@
-# Index de Legifacile
+# Index du projet pilote
 
-Ce document fixe les **six configurations d'index** de Legifacile pour la v1 de Crible, et la
+Ce document fixe les **six configurations d'index** du projet pilote pour la v1 de Crible, et la
 correspondance entre les filtres du serveur MCP actuel et ceux de Crible. Il répond à la tâche
-`DEFINIR-INDEX-LEGIFACILE` (P10) et tranche la question **Q-03** (champs multivalués) par
+`DEFINIR-INDEX-PILOTE` (P10) et tranche la question **Q-03** (champs multivalués) par
 ADR-0137.
 
-Les fichiers sont dans `docs/legifacile/configs/` :
+Les fichiers sont dans `docs/pilote/configs/` :
 
 | Fichier | Index |
 |---|---|
@@ -17,22 +17,22 @@ Les fichiers sont dans `docs/legifacile/configs/` :
 | `dole.json` | `dole` |
 
 Chaque fichier est lu et validé par `IndexConfig::from_json_str`, le chemin réel de lecture d'un
-`index.json` stocké, par le test `crates/crible-core/tests/legifacile_configs.rs`.
+`index.json` stocké, par le test `crates/crible-core/tests/pilot_configs.rs`.
 
 ## Sources et méthode
 
 Le découpage en six index est celui de `docs/02-architecture.md` : il est validé et n'est pas
-rouvert ici. Les champs viennent des vues `vec.src_*` de Legifacile, du compositeur
+rouvert ici. Les champs viennent des vues `vec.src_*` du projet pilote, du compositeur
 `scripts/db/sync_vecteurs.py` et des filtres réellement exposés par `serveur_mcp/outils.py`. Les
-types et les valeurs ont été vérifiés sur l'échantillon de P2 (`data/legifacile-sample`, exporté
+types et les valeurs ont été vérifiés sur l'échantillon de P2 (`data/pilot-sample`, exporté
 par `scripts/export_crible_sample.py`).
 
-Le dépôt Legifacile n'a été lu qu'en lecture seule. Aucune vue, aucun script et aucune base n'a
+Le dépôt du projet pilote n'a été lu qu'en lecture seule. Aucune vue, aucun script et aucune base n'a
 été modifié. Aucune valeur de `.env.prod` n'est citée.
 
 ## Vue d'ensemble
 
-| Index | Corpus Legifacile | Unité | `cluster_by` | Gabarit | Découpeur |
+| Index | Corpus du projet pilote | Unité | `cluster_by` | Gabarit | Découpeur |
 |---|---|---|---|---|---|
 | `articles` | `textes_vigueur` + `textes_hors_vigueur` | article | `["code"]` | `article_chemin_num_texte` v1 | `decouper` v1 |
 | `jorf` | `jorf_normatif` | article publié | `["annee"]` | `article_chemin_num_texte` v1 | `decouper` v1 |
@@ -48,7 +48,7 @@ par manifeste. La colonne « Découpeur » donne le découpeur réellement appli
 celui de `sync_vecteurs.CORPUS` en production. Pour `decisions`, il y en a deux : `decouper_juri`
 v3 sur `juri_texte_integral` et `decouper` v1 sur `juri_sommaires`. Le lot de P2 déclare pourtant
 `decouper_juri` v3 dans son manifeste, sommaires compris, tout en appliquant le découpeur de
-chaque corpus aux documents. `EXPORTER-BASE-LEGIFACILE` reprendra cette forme : un seul lot
+chaque corpus aux documents. `EXPORTER-BASE-PILOTE` reprendra cette forme : un seul lot
 `decisions`, un seul `chunker` déclaré (`decouper_juri` v3), et le découpeur réellement appliqué
 par document reste celui de son corpus. Le manifeste décrit la structure du lot, pas le découpeur
 de chaque document.
@@ -57,7 +57,7 @@ de chaque document.
 `compaction` reprennent les valeurs par défaut de `docs/04` (`scan: binary`, N = 5000,
 `exact_threshold` = 5000, `candidates_per_branch` = 100, `fusion: rrf`, `acceptance_sample` =
 200, `acceptance_min_cosine` = 0,999, `dead_ratio` = 0,10). Aucun de ces réglages n'est propre à
-Legifacile : les changer demanderait une mesure, pas une préférence.
+Le projet pilote : les changer demanderait une mesure, pas une préférence.
 
 ## Champs par index
 
@@ -201,7 +201,7 @@ Les six gabarits restent ceux de la production actuelle :
 | `sarde` | `titre_corps` v1 | titre, puis corps |
 | `dole` | `titre_expose_motifs` v1 | titre, puis exposé des motifs détagué |
 
-**Raison de ne rien changer** : `EXPORTER-BASE-LEGIFACILE` reprend les vecteurs pgvector sans
+**Raison de ne rien changer** : `EXPORTER-BASE-PILOTE` reprend les vecteurs pgvector sans
 ré-encodage et vérifie chaque texte recomposé contre le `src_hash` existant. Changer un gabarit
 change le texte composé, donc le `src_hash`, donc les vecteurs : il faudrait ré-encoder, ce que la
 tâche d'export interdit. Un gabarit ne changera qu'après une décision explicite et une
@@ -329,7 +329,7 @@ cette liste, et non la deviner.
 ## Champs absents des vues actuelles
 
 Les six configurations sont valides pour `crible-core`. Certains champs ne sont pas encore exposés
-par les vues `vec.src_*` : `EXPORTER-BASE-LEGIFACILE` devra les ajouter à la vue (ou les lire sur
+par les vues `vec.src_*` : `EXPORTER-BASE-PILOTE` devra les ajouter à la vue (ou les lire sur
 la table source) avant d'écrire les lots.
 
 | Index | Champ | Colonne source | Vue actuelle |

@@ -10,7 +10,7 @@ Three families, one folder each:
   query vector** of pass A of `COMPARER-AVEC-PGVECTOR`;
 - `<index>-hybride-macmini.jsonl`: the textual lines, fused by the index;
 - `<index>-mes00-1000-titres-macmini.jsonl`: the 1 000 MES-00 titles split by
-  index, with the perimeters of `docs/legifacile/index-legifacile.md`.
+  index, with the perimeters of `docs/pilote/index-pilote.md`.
 
 It also writes the descriptors of the top-10 control (`top10/<index>.json`) and
 one JSON vector file per query, which `crible search --vector-file` reads.
@@ -46,7 +46,7 @@ def write_jsonl(path: Path, rows) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference-dir", default="docs/legifacile/reference")
+    parser.add_argument("--reference-dir", default="docs/pilote/reference")
     parser.add_argument("--vectors", default="data/p10-compare/query-vectors.json")
     parser.add_argument("--mes00", default="data/mes00/queries.json")
     parser.add_argument("--output-dir", default="data/p10-macmini/inputs")

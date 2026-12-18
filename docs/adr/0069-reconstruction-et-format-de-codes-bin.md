@@ -35,7 +35,7 @@ La fiche ne dit ni **quand** ce job se lance, ni **qui** le déclenche, ni ce qu
 ### Les faits qui pèsent
 
 - **Aucun index restauré ou importé n'a de `codes.bin`.** L'instantané et l'export l'excluent tous deux : la reconstruction n'est pas un cas de panne rare, c'est le cas normal de toute restauration et de tout import.
-- **Le coût de la reconstruction est connu en ordre de grandeur.** Les vecteurs de référence fp16 pèsent environ 13,2 Go à l'échelle de Legifacile (8,58 M passages × 768, `docs/02:213`) ; les codes, eux, valent 0,82 Go en RAM (`docs/02:208`). Reconstruire les codes relit donc tous les vecteurs, une fois.
+- **Le coût de la reconstruction est connu en ordre de grandeur.** Les vecteurs de référence fp16 pèsent environ 13,2 Go à l'échelle du projet pilote (8,58 M passages × 768, `docs/02:213`) ; les codes, eux, valent 0,82 Go en RAM (`docs/02:208`). Reconstruire les codes relit donc tous les vecteurs, une fois.
 - **ADR-0047** a fixé l'ordre des remèdes au temps de démarrage : mesurer avant d'optimiser, et n'ajouter un format sur disque que si la cible de 60 s reste dépassée. Un coût de démarrage supplémentaire, même assumé, s'inscrit dans cette règle.
 - **Un segment porte `count`, `dims` et `format_version`** dans son `segment.json` (`docs/02:70`), et ses `checksums` ne couvrent aujourd'hui que `vectors.f16` ou `vectors.f32` (`crates/crible-store/src/segment.rs:12`, `:305`).
 
@@ -83,7 +83,7 @@ Quand le segment est ouvert **en lecture seule** — une autre instance, un outi
 
 La décision 4 d'ADR-0064 et `docs/04:321` restent en vigueur sans changement, de même que le manifeste d'export (ADR-0061, `docs/04:300`).
 
-**Conséquence assumée.** Toute restauration et tout import reconstruisent les codes au premier démarrage en écriture, ce qui relit **tous** les vecteurs du segment : environ 13,2 Go à l'échelle de Legifacile. C'est un coût de démarrage, pas un coût de requête, et il est cohérent avec ADR-0047 : on mesure avant d'optimiser. Aucune optimisation n'est décidée ici, ni un cache, ni un format qui voyagerait dans l'instantané.
+**Conséquence assumée.** Toute restauration et tout import reconstruisent les codes au premier démarrage en écriture, ce qui relit **tous** les vecteurs du segment : environ 13,2 Go à l'échelle du projet pilote. C'est un coût de démarrage, pas un coût de requête, et il est cohérent avec ADR-0047 : on mesure avant d'optimiser. Aucune optimisation n'est décidée ici, ni un cache, ni un format qui voyagerait dans l'instantané.
 
 ### 5. Aucune sous-commande CLI en P4
 
@@ -109,12 +109,12 @@ La liste de `docs/07:15` reste inchangée : pas de `crible codes rebuild` ni d'�
   - le format vaut pour tout `dims`, pas seulement pour les multiples de 64 ;
   - un seul numéro de version par segment, et aucune synchronisation à maintenir entre deux fichiers.
 - **Négatives / coûts** :
-  - le premier démarrage en écriture après une restauration ou un import relit tous les vecteurs, soit environ 13,2 Go à l'échelle de Legifacile : le démarrage est plus lent, une fois par segment ;
+  - le premier démarrage en écriture après une restauration ou un import relit tous les vecteurs, soit environ 13,2 Go à l'échelle du projet pilote : le démarrage est plus lent, une fois par segment ;
   - l'écrivain écrit un fichier de plus au premier usage d'un segment importé, ce qui ajoute un cas à la reprise et à ses tests de panne (INV-04) ;
   - un `codes.bin` tronqué n'est pas réparable automatiquement : c'est une erreur `Internal` qui demande une intervention, là où l'absence est transparente ;
   - le format reste implicite : un lecteur qui ouvrirait `codes.bin` sans `segment.json` ne connaîtrait ni `count`, ni `dims`, ni la version.
 - **À surveiller** :
-  - le temps de reconstruction des codes au démarrage, à relever à la première restauration et au premier import sur l'échantillon Legifacile, puis à comparer à la cible de 60 s d'ADR-0047 ; s'il domine, la réponse est un ADR, pas un contournement ;
+  - le temps de reconstruction des codes au démarrage, à relever à la première restauration et au premier import sur l'échantillon pilote, puis à comparer à la cible de 60 s d'ADR-0047 ; s'il domine, la réponse est un ADR, pas un contournement ;
   - tout futur fichier dérivé doit suivre la même règle : reconstruit à l'ouverture en écriture, en RAM seulement en lecture, absent n'est pas une erreur, longueur fausse en est une ;
   - un modèle de dimensions non multiples de 64, qui est le cas que la conception n'avait pas couvert : il est désormais couvert par la formule, et un test doit le vérifier.
 

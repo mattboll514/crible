@@ -14,7 +14,7 @@ def write_jsonl(path: Path, rows):
 
 
 def reference_dir(tmp_path: Path, extra_rows=None, mes00_rows=None):
-    """A minimal version of docs/legifacile/reference, one row per index."""
+    """A minimal version of docs/pilote/reference, one row per index."""
 
     directory = tmp_path / "reference"
     directory.mkdir()

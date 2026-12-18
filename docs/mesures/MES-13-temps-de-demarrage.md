@@ -219,7 +219,7 @@ Ce que ces chiffres montrent :
 4. **Le reste de `open` est négligeable** : −37 ms à +44 ms selon le point, dans
    la dispersion. La fixture n'a **aucun segment** ; MES-15 a mesuré la relecture
    des `segment.json` à 0,36 ms pour 10 segments et 12,8 à 15,2 ms pour 1 000
-   segments. À l'échelle de Legifacile, ce terme reste donc sous quelques
+   segments. À l'échelle du projet pilote, ce terme reste donc sous quelques
    dizaines de millisecondes tant que `S` reste sous quelques centaines : c'est
    une borne issue d'une autre mesure, pas un terme de celle-ci.
 
@@ -230,7 +230,7 @@ par le nombre de lignes ne donne pas un modèle pour un autre schéma : le coût
 dépend des champs et de leur cardinalité.
 
 **Lignes mortes.** La reconstruction lit toutes les lignes. `synth-small` le
-montre : 12 000 lignes lues pour 9 750 vivants. Un index de Legifacile à
+montre : 12 000 lignes lues pour 9 750 vivants. Un index du projet pilote à
 8,58 M vivants et au seuil de compaction de 10 % (ADR-0006) compterait environ
 9,53 M lignes ; à 2,35 µs par ligne, cela ferait **≈ 22,4 s** — calculé par la
 règle linéaire mesurée, pas mesuré.
@@ -255,7 +255,7 @@ mesure. À 8,58 M, les colonnes de valeurs portent 90,3 % du total
 (333,4 Mio sur 369,3 Mio) : c'est le prix d'une colonne indexée par iid pour six
 champs de type `integer`, `float` et `date` dans ce schéma. La mémoire ne dépend
 pas du nombre de valeurs distinctes, mais du nombre de lignes et du nombre de
-champs. Un schéma de Legifacile différent donnera un autre total.
+champs. Un schéma du projet pilote différent donnera un autre total.
 
 ## 6. Cache froid — approximation
 
@@ -320,11 +320,11 @@ Ce que la mesure permet d'affirmer :
 
 Ce que la mesure ne permet pas d'affirmer :
 
-- **Rien sur l'index réel de Legifacile.** Le point à 8,58 M est une fixture au
-  schéma de `synth-small`, pas l'échantillon Legifacile. Le nombre de champs
+- **Rien sur l'index réel du projet pilote.** Le point à 8,58 M est une fixture au
+  schéma de `synth-small`, pas l'échantillon pilote. Le nombre de champs
   filtrables, la cardinalité des `keyword` et la longueur des textes changent le
   coût, et aucun de ces facteurs n'est mesuré ici. La fiche de P3 demande
-  d'ailleurs la mesure sur « l'échantillon Legifacile » : ce rapport est le
+  d'ailleurs la mesure sur « l'échantillon pilote » : ce rapport est le
   premier chiffre, pas le rapport de P3.
 - **Rien sur la comparaison avec un cache de bitmaps** : le cache n'existe pas.
   Aucune conclusion sur son gain, son format ou son invalidation.
@@ -339,7 +339,7 @@ Ce que la mesure ne permet pas d'affirmer :
 **Comparaison au budget.** Il n'y a pas de cible chiffrée dans `docs/08`. Le seul
 budget écrit est celui de la fiche `MESURER-CYCLE-DE-VIE`
 (`docs/phases/P3-cycle-de-vie.md`) : « si le démarrage dépasse 60 s à l'échelle de
-Legifacile, un cache des bitmaps est proposé ». Le point à 8,58 M mesure
+Le projet pilote, un cache des bitmaps est proposé ». Le point à 8,58 M mesure
 **20,1 s, soit 33,5 % de ce budget et une marge de 2,98 fois** ; avec 10 % de
 lignes mortes, le calcul du § 4 donne ≈ 22,4 s, soit 37 % du budget. Dans les
 deux cas, le critère n'appelle pas de cache pour ce schéma et cette échelle.
@@ -348,7 +348,7 @@ deux cas, le critère n'appelle pas de cache pour ce schéma et cette échelle.
 
 1. **Ne pas ouvrir `AJOUTER-CACHE-BITMAPS` sur la foi de ce chiffre.** Le critère
    des 60 s n'est pas atteint, avec un facteur 3 de marge. La décision doit
-   toutefois être prise en P3, sur l'échantillon Legifacile et avec le schéma
+   toutefois être prise en P3, sur l'échantillon pilote et avec le schéma
    réel : c'est la mesure que la fiche `MESURER-CYCLE-DE-VIE` demande.
 2. **Si le démarrage doit diminuer avant P3**, les deux pistes que cette mesure
    désigne, dans l'ordre, sont le décodage JSON (47 %) et la lecture SQLite
@@ -389,10 +389,10 @@ charge) et `cold-work/` (vide après la campagne, le banc supprime chaque copie)
   1 000 ms), parce que `RecordStore::connection` est `pub(crate)`. La phase
   `build` et la phase `open` appellent, elles, le code de production.
 
-## 11. Campagne du 2026-10-25 — rejeu sur l'échantillon Legifacile (schéma réel)
+## 11. Campagne du 2026-10-25 — rejeu sur l'échantillon pilote (schéma réel)
 
 Rejeu demandé par la fiche `MESURER-CYCLE-DE-VIE` (P3), pour remplacer la fixture
-au schéma de `synth-small` du § 3 par **l'échantillon Legifacile** : schéma réel,
+au schéma de `synth-small` du § 3 par **l'échantillon pilote** : schéma réel,
 cardinalités réelles, proportions réelles de passages par document. C'est la
 mesure que l'ADR-0047 attendait pour trancher l'ordre des remèdes.
 
@@ -417,8 +417,8 @@ mesure que l'ADR-0047 attendait pour trancher l'ordre des remèdes.
   Les p95 des cinq points sont à au plus 2,5 % des p50, donc l'effet sur les p50
   est faible, sans être mesuré. La campagne du 2026-10-22 avait une charge du même
   ordre (4,06 à 3,01).
-- Jeu de données : les **cinq index attachés de `data/legifacile-sample`**, copiés
-  dans `data/mes13/legifacile-<structure>` (clone APFS) pour laisser les index
+- Jeu de données : les **cinq index attachés de `data/pilot-sample`**, copiés
+  dans `data/mes13/pilot-<structure>` (clone APFS) pour laisser les index
   attachés intacts. Tailles décimales (Mo = 10⁶ octets), mémoires en Mio.
 
 | Index | Lignes `passages` | Documents | Passages / document | `records.sqlite` | SHA-256 |
@@ -461,7 +461,7 @@ cargo bench -p crible-store --bench startup_cost --no-run
 
 # cinq copies de travail, clone APFS des index attachés
 for n in articles decisions jorf titres sarde; do
-    cp -cR data/indexes/$n data/mes13/legifacile-$n
+    cp -cR data/indexes/$n data/mes13/pilot-$n
 done
 
 # chaud : 1 ouverture non chronométrée, puis 5 passes des quatre phases
@@ -518,7 +518,7 @@ cardinalité donne 0,21 µs de décodage par ligne ; sur `articles`, six champs 
 L'insertion dans les bitmaps de `keyword` porte 51 % de `articles` et 11,6 % de
 `titres` : c'est la cardinalité qui décide, pas le nombre de lignes.
 
-### 11.5 À l'échelle de Legifacile — extrapolation
+### 11.5 À l'échelle du projet pilote — extrapolation
 
 Aucun index de l'échantillon n'atteint 8,58 M passages. Les valeurs ci-dessous sont
 donc **extrapolées** par la règle linéaire mesurée sur 50 k lignes par index, et
@@ -582,9 +582,9 @@ dispersion d'une mesure unique par phase, pas un ordre inversé du code.
 ### 11.8 Conclusion
 
 Ce que la mesure permet d'affirmer, sur le schéma et les proportions de
-l'échantillon Legifacile, à cache chaud :
+l'échantillon pilote, à cache chaud :
 
-1. **Le démarrage n'atteint pas le seuil de 60 s à l'échelle de Legifacile.** La
+1. **Le démarrage n'atteint pas le seuil de 60 s à l'échelle du projet pilote.** La
    borne pondérée donne 16,6 s pour 8,58 M passages (18,5 s avec 10 % de morts), la
    borne la plus chère 28,9 s (32,1 s avec 10 % de morts). Les deux sont des
    extrapolations linéaires, signalées ; la marge au seuil va de 1,9 à 3,6.
@@ -612,7 +612,7 @@ Ce que la mesure ne permet pas d'affirmer :
   mesuré.
 
 **Comparaison au budget et ordre des remèdes (ADR-0047).** Le seuil est 60 s à
-l'échelle de Legifacile ; la borne la plus haute mesurée par extrapolation vaut
+l'échelle du projet pilote ; la borne la plus haute mesurée par extrapolation vaut
 32,1 s, soit **54 % du budget**. Le seuil **n'est pas dépassé** : ni
 `DECODER-DOCUMENTS-UNE-FOIS` ni `AJOUTER-CACHE-BITMAPS` ne sont proposées par cette
 campagne. La seconde ne pouvait de toute façon pas l'être avant la première, et le
@@ -638,7 +638,7 @@ format de cache.
 chauds, cinq froids approximatifs), 5 répétitions par phase pour les points chauds,
 la mémoire des structures et la taille de `records.sqlite`. Les JSON par invocation
 et les conditions de charge restent dans `data/mes13/replay-raw/` ; les copies de
-travail dans `data/mes13/legifacile-*` (clone APFS, 586 Mo) et
+travail dans `data/mes13/pilot-*` (clone APFS, 586 Mo) et
 `data/mes13/cold-work/` (vide après la campagne).
 
 ### Corrections du 2026-10-26 (NETTOYER-P3)

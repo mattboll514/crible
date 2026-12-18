@@ -37,22 +37,22 @@
       "articles": {
         "documents": 13,
         "passages": 15,
-        "batch": "data/mes10/batches/legifacile-mes10-articles-v1"
+        "batch": "data/mes10/batches/pilot-mes10-articles-v1"
       },
       "decisions": {
         "documents": 35,
         "passages": 258,
-        "batch": "data/mes10/batches/legifacile-mes10-decisions-v1"
+        "batch": "data/mes10/batches/pilot-mes10-decisions-v1"
       },
       "jorf": {
         "documents": 4,
         "passages": 169,
-        "batch": "data/mes10/batches/legifacile-mes10-jorf-v1"
+        "batch": "data/mes10/batches/pilot-mes10-jorf-v1"
       },
       "sarde": {
         "documents": 3,
         "passages": 3,
-        "batch": "data/mes10/batches/legifacile-mes10-sarde-v1"
+        "batch": "data/mes10/batches/pilot-mes10-sarde-v1"
       }
     },
     "passages_measured": 258071,

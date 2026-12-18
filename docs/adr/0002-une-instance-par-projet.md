@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Crible doit servir Legifacile, puis d'autres projets. La première proposition était un serveur unique, partagé par tous les projets, avec des clés d'API et des permissions par projet.
+Crible doit servir le projet pilote, puis d'autres projets. La première proposition était un serveur unique, partagé par tous les projets, avec des clés d'API et des permissions par projet.
 
 ## Décision
 

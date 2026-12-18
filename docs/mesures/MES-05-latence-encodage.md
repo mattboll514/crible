@@ -21,7 +21,7 @@
   campagne. Les p50 et p95 sont proches d'une passe à l'autre (§ 3), mais cette
   charge n'est pas isolée et peut expliquer une partie de la queue.
 - Jeu de données : les **300 requêtes réelles** de
-  `data/legifacile-sample/queries.jsonl` (SHA-256 `fdaa2794…`), de 8 à 92
+  `data/pilot-sample/queries.jsonl` (SHA-256 `fdaa2794…`), de 8 à 92
   tokens, moyenne 26,17. La boucle parcourt ces 300 textes en cycle ; le cache
   des requêtes est **désactivé** (capacité 0), donc aucun appel n'est servi en
   mémoire. Les compteurs le prouvent : 0 succès et 1 301 manques par passe

@@ -14,7 +14,7 @@
 
 ```toml
 [[auth.keys]]
-name = "legifacile-mcp"
+name = "pilot-mcp"
 role = "read"
 sha256 = "…"                  # généré par `crible key generate`
 ```

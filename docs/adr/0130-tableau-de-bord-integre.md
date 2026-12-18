@@ -4,7 +4,7 @@
 - **Date** : 2026-11-02 (proposition et décision le même jour)
 - **Décideurs** : propriétaire
 - **Proposé par** : agent greffier, sur demande du propriétaire du 2026-11-02 (conversation avec l'orchestrateur), à partir de l'analyse de `@architecte` du 2026-11-02 ; travail hors tâche, aucune tâche du plan ne le porte
-- **Remplace** : — (ne remplace aucun ADR ; **dépend d'ADR-0129**, `Accepté` le 2026-11-02, qui réserve P9 au tableau de bord et renvoie son contenu au présent ADR. Les deux ADR s'acceptent ensemble : ADR-0130 sans ADR-0129 laisserait le tableau de bord dans une phase P9 qui est encore la migration de Legifacile, et ADR-0129 sans ADR-0130 laisserait P9 sans contenu ni jalon)
+- **Remplace** : — (ne remplace aucun ADR ; **dépend d'ADR-0129**, `Accepté` le 2026-11-02, qui réserve P9 au tableau de bord et renvoie son contenu au présent ADR. Les deux ADR s'acceptent ensemble : ADR-0130 sans ADR-0129 laisserait le tableau de bord dans une phase P9 qui est encore la migration du projet pilote, et ADR-0129 sans ADR-0130 laisserait P9 sans contenu ni jalon)
 
 ## Contexte
 
@@ -22,7 +22,7 @@ La place de la fonctionnalité vient d'ADR-0129. Sa décision 5 réserve **P9** 
 |---|---|---|
 | Périmètre | « Interface web, tableau de bord » **hors v1** | `docs/01:54` |
 | Interfaces | API REST, CLI, client Python | `docs/01:44-48` |
-| Phases | `P0 → … → P8 → P9` ; P9 = migration de Legifacile | `docs/09:5`, `:79`, `:84` |
+| Phases | `P0 → … → P8 → P9` ; P9 = migration du projet pilote | `docs/09:5`, `:79`, `:84` |
 | Routes servies | `/health`, `/ready`, `/v1/indexes`, `/v1/indexes/{index}`, `/v1/indexes/{index}/documents/{doc_id}`, recherches, jobs, `/v1/stats`, `/v1/debug/queries`, `/openapi.json`, `/docs` | `crates/crible-server/src/http.rs:92-93`, `:136-148`, `:153`, `:158`, `:168-169` ; `docs/05:60-79` |
 | Routes de liste des documents | **aucune** | — |
 | Statique déjà servi | Swagger UI sous `/docs`, sans clé | ADR-0111, décision 4 |
@@ -239,7 +239,7 @@ Rien n'est appliqué tant que le propriétaire n'a pas accepté cet ADR, et rien
 
 - `docs/phases/P9-tableau-de-bord.md` : à créer, fiches de la décision 13 et critères de J9.
 - `docs/phases/P8-docker-et-deploiement.md` : `:147` (retirer « une interface web » de la liste du hors-périmètre).
-- `docs/phases/P9-migration-legifacile.md` : renommage et scission, par ADR-0129.
+- `docs/phases/P9-migration-pilote.md` : renommage et scission, par ADR-0129.
 
 **Index et suivi**
 
@@ -312,7 +312,7 @@ Rien n'est appliqué tant que le propriétaire n'a pas accepté cet ADR, et rien
 - `docs/08-invariants-et-tests.md` `:9`, `:21`, `:57`, `:71-73`, `:86`
 - `docs/09-plan-de-developpement.md` `:5`, `:79`, `:84`, `:88`
 - `docs/phases/P8-docker-et-deploiement.md` `:147`
-- `docs/phases/P9-migration-legifacile.md`
+- `docs/phases/P9-migration-pilote.md`
 - `docs/README.md` `:33-45`
 - `docs/suivi.md` `:18-21`, `:34`, `:140-149`
 

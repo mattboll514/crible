@@ -131,7 +131,7 @@ async fn a_batch_directory_that_is_a_dot_is_refused() {
 async fn a_batch_directory_with_a_separator_is_refused() {
     // ADR-0107, decision 5: neither `/` nor `\` may appear in `<nom>`.
     let (instance, router) = instance_with_alpha().await;
-    for directory in ["legifacile/2026-10-19", "legifacile\\2026-10-19"] {
+    for directory in ["pilot/2026-10-19", "pilot\\2026-10-19"] {
         assert_refused(&instance, &router, directory).await;
     }
 }
@@ -141,7 +141,7 @@ async fn a_batch_directory_with_an_absolute_path_is_refused() {
     // ADR-0107, decision 5: an absolute path would leave the inbox, and it is
     // refused before any canonicalisation.
     let (instance, router) = instance_with_alpha().await;
-    assert_refused(&instance, &router, "/tmp/legifacile-2026-10-19").await;
+    assert_refused(&instance, &router, "/tmp/pilot-2026-10-19").await;
 }
 
 #[tokio::test]

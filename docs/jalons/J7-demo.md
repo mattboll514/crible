@@ -1,7 +1,7 @@
 # Démo J7 — observabilité et éval
 
 Commandes exactes du jalon J7, à jouer depuis la racine du dépôt. La démo crée
-les six index de l'échantillon Legifacile, convertit les 300 questions en jeux
+les six index de l'échantillon pilote, convertit les 300 questions en jeux
 d'éval, fait tourner `crible eval` sur les six index dans les trois modes,
 injecte une régression et la fait détecter par `--baseline`, puis allume un
 serveur pour montrer `debug`, `explain_ids`, le journal de debug, `GET
@@ -17,7 +17,7 @@ L'état propre ne touche qu'un dossier nommé, gitignoré : `data/j7-demo`. Aucu
 
 ## Prérequis
 
-- `data/legifacile-sample/` (gitignoré) : les six lots réels et `configs/` ;
+- `data/pilot-sample/` (gitignoré) : les six lots réels et `configs/` ;
 - `data/models/mdenseon/` : `model.json`, `tokenizer.json`, `model.onnx` et
   `model.int8.onnx` du ré-export d'ADR-0050 ;
 - l'environnement de `tools/` synchronisé comme en J6 (`uv sync --inexact`, qui
@@ -44,7 +44,7 @@ sur macOS, `.so` sur Linux).
 for n in articles decisions dole jorf sarde titres; do
     ./target/release/crible index create \
         --data data/j7-demo/data \
-        --config "data/legifacile-sample/configs/$n.json"
+        --config "data/pilot-sample/configs/$n.json"
 done
 ```
 
@@ -70,7 +70,7 @@ for n in articles decisions dole jorf sarde titres; do
         --data data/j7-demo/data \
         --models data/models \
         --index "$n" \
-        "data/legifacile-sample/batches/legifacile-sample-$n-v1"
+        "data/pilot-sample/batches/pilot-sample-$n-v1"
 done
 ```
 
@@ -79,13 +79,13 @@ cosinus minimale reste au-dessus du seuil de 0,999, sa valeur exacte dépend de
 l'échantillon de 200 passages ré-encodés) :
 
 ```text
-batch 'legifacile-sample-articles-v1' attached to index 'articles': generation 1 (added 42417, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
+batch 'pilot-sample-articles-v1' attached to index 'articles': generation 1 (added 42417, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
   acceptance: 200 passage(s) re-encoded, min cosine 0.9999…, p1 0.9999…, p50 0.9999…
-batch 'legifacile-sample-decisions-v1' attached to index 'decisions': generation 1 (added 20120, …)
-batch 'legifacile-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, …)
-batch 'legifacile-sample-jorf-v1' attached to index 'jorf': generation 1 (added 39457, …)
-batch 'legifacile-sample-sarde-v1' attached to index 'sarde': generation 1 (added 49674, …)
-batch 'legifacile-sample-titres-v1' attached to index 'titres': generation 1 (added 50000, …)
+batch 'pilot-sample-decisions-v1' attached to index 'decisions': generation 1 (added 20120, …)
+batch 'pilot-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, …)
+batch 'pilot-sample-jorf-v1' attached to index 'jorf': generation 1 (added 39457, …)
+batch 'pilot-sample-sarde-v1' attached to index 'sarde': generation 1 (added 49674, …)
+batch 'pilot-sample-titres-v1' attached to index 'titres': generation 1 (added 50000, …)
 ```
 
 Après l'attache, les passages vivants valent 50 000 pour `articles`, `jorf`,
@@ -102,7 +102,7 @@ afficher un texte de question.
 ```sh
 cd tools
 uv run --no-sync python -m bench.convert_queries \
-    --queries ../data/legifacile-sample/queries.jsonl \
+    --queries ../data/pilot-sample/queries.jsonl \
     --out ../data/j7-demo/queries
 cd ..
 ```
@@ -416,7 +416,7 @@ les index, non.
 La démo montre les quatre points du jalon qui la concernent
 (`docs/phases/P7-observabilite.md:5-9`) :
 
-- `crible eval` produit, sur l'échantillon Legifacile, un rapport complet —
+- `crible eval` produit, sur l'échantillon pilote, un rapport complet —
   fidélité, qualité, latence — pour les trois modes, et ce rapport est lisible
   sans contexte ;
 - une régression injectée par `--rescore-candidates 20` est détectée par
@@ -440,5 +440,5 @@ rm -rf data/j7-demo
 ```
 
 Seul ce dossier est retiré : il porte la configuration, les six index, les jeux
-convertis, les rapports du rejeu et les fichiers d'analytics. `data/legifacile-sample/`
+convertis, les rapports du rejeu et les fichiers d'analytics. `data/pilot-sample/`
 et `data/models/` restent en place.

@@ -132,14 +132,14 @@ Ni l'une ni l'autre ne prend `--models` : aucune n'encode. Codes : `invalid_requ
   - l'époque restaurée étant un dossier neuf, elle n'a pas de `cache/` : aucun cache estampillé d'une génération antérieure ne peut être réutilisé à tort.
 - **Négatives / coûts** :
   - **espace disque** : pendant une restauration, l'époque remplacée et l'époque installée coexistent, en plus de l'instantané ; la compaction demande déjà deux fois l'espace (`docs/02:181`) ;
-  - **disponibilité** : une prise d'instantané suspend l'écriture pendant toute la copie ; à l'échelle de Legifacile, l'époque pèse plus de 13 Go de vecteurs (`docs/02:195`). La durée n'est pas mesurée, et cet ADR n'avance aucun chiffre ;
+  - **disponibilité** : une prise d'instantané suspend l'écriture pendant toute la copie ; à l'échelle du projet pilote, l'époque pèse plus de 13 Go de vecteurs (`docs/02:195`). La durée n'est pas mesurée, et cet ADR n'avance aucun chiffre ;
   - **règle d'exploitation répétée** : la CLI ne peut pas être pointée sur un index servi ; rien ne le détecte, et ADR-0038 n'exclut pas deux écrivains ;
   - **nettoyage manuel** : époques remplacées et `epochs/tmp-*` s'accumulent si personne ne les supprime ;
   - **couple (époque, génération) non monotone** : une restauration change l'époque sans changer la génération. Tout code ou outil qui suppose que les deux avancent ensemble doit être relu ;
   - **historique `batches`** : l'époque restaurée porte l'historique de l'instantané, donc les lots attachés entre G et la génération remplacée disparaissent de l'état vivant — ils restent dans l'époque remplacée, sur disque. INV-10 (« même lot, même manifeste : rien ne se fait ») ne couvre plus ces lots : les rattacher les appliquerait de nouveau au lieu de ne rien faire ;
   - une cause de plus pour `invalid_request`, et une ligne de plus dans la table de `docs/05`.
 - **À surveiller** :
-  - **la durée** des deux commandes, non mesurée : avant la route de P6 et avant la première prise à l'échelle de Legifacile, une mesure est nécessaire ;
+  - **la durée** des deux commandes, non mesurée : avant la route de P6 et avant la première prise à l'échelle du projet pilote, une mesure est nécessaire ;
   - **la perte de l'historique après G** : si le retour arrière devient courant, il faudra décider si l'époque remplacée doit rester consultable, ou si son historique doit être rejoué ;
   - **un second processus** vivant sur la même racine pendant un instantané CLI : rien ne l'empêche, et le résultat serait une copie incohérente. La règle écrite dans `docs/04` est la seule garde ;
   - **la compatibilité de format** entre l'instantané et le binaire n'est pas tranchée ici : une époque d'un autre `format_version` échoue à l'ouverture, après installation. Si le cas se présente, il demandera un ADR ;

@@ -29,14 +29,14 @@ L'interface sort donc de la v1, et son contenu sera revu à la reprise. Aucun do
 
 ### Ce que P10 ou J10 attendent de P9
 
-Une dépendance a été cherchée dans tout `docs/phases/P10-validation-a-l-echelle-reelle.md`, `docs/passation-legifacile.md` et ADR-0129 (motifs `P9`, `J9`, « tableau de bord », `/ui`, `ROUTE-LISTER-DOCUMENTS`). Le résultat est net :
+Une dépendance a été cherchée dans tout `docs/phases/P10-validation-a-l-echelle-reelle.md`, `docs/passation-pilote.md` et ADR-0129 (motifs `P9`, `J9`, « tableau de bord », `/ui`, `ROUTE-LISTER-DOCUMENTS`). Le résultat est net :
 
 | Élément | Dépendance à P9 | Référence |
 |---|---|---|
-| Fiche P10, une seule ligne | `DEFINIR-INDEX-LEGIFACILE` : « **Dépend de** : J9 validé (ADR-0129) » | `docs/phases/P10-validation-a-l-echelle-reelle.md:28` |
+| Fiche P10, une seule ligne | `DEFINIR-INDEX-PILOTE` : « **Dépend de** : J9 validé (ADR-0129) » | `docs/phases/P10-validation-a-l-echelle-reelle.md:28` |
 | Autres tâches de P10 | aucune : elles dépendent de tâches de P10 ou de l'installation par le propriétaire | `:43`, `:62`, `:79`, `:91`, `:105`, `:127` |
 | Critères de J10 (ADR-0129, décision 7) | aucun : six conditions de validation de Crible | ADR-0129, décision 7 ; `docs/phases/P10…:5-14` |
-| `docs/passation-legifacile.md` | aucune ; les mentions de l'ancienne P9 sont historiques | `:7`, `:24` |
+| `docs/passation-pilote.md` | aucune ; les mentions de l'ancienne P9 sont historiques | `:7`, `:24` |
 
 **P10 ne dépend donc d'aucun livrable de P9** : sa seule attente est le jalon `J9`, c'est-à-dire une validation, non un code. La remplacer par `J8` suffit.
 
@@ -136,7 +136,7 @@ Rien n'est appliqué tant que le propriétaire n'a pas accepté cet ADR. À l'ac
 
 - `docs/suivi.md` : `:21-22` (ordre et notes des jalons J9 et J10) ; `:142-148` (notes des tâches de P9) ; la ligne de `MAQUETTE-TABLEAU-DE-BORD` perd la mention « ADR de report à proposer », le présent ADR l'ayant remplacée.
 
-**Non modifiés** : les corps d'ADR-0129 et d'ADR-0130 ; `docs/05-api.md` (aucune route de P9 n'existe) ; `docs/07-stack-et-deploiement.md` ; `docs/08-invariants-et-tests.md` (aucun invariant ne vise `/ui`) ; `docs/passation-legifacile.md`.
+**Non modifiés** : les corps d'ADR-0129 et d'ADR-0130 ; `docs/05-api.md` (aucune route de P9 n'existe) ; `docs/07-stack-et-deploiement.md` ; `docs/08-invariants-et-tests.md` (aucun invariant ne vise `/ui`) ; `docs/passation-pilote.md`.
 
 ### Points laissés au propriétaire
 
@@ -195,7 +195,7 @@ Deux questions que le contexte fourni ne tranche pas, et que cet ADR ne tranchai
 - `docs/suivi.md` `:21-22` (jalons J9 et J10), `:142-148` (tâches de P9), `:590` (note de lecture P9 → P10)
 - `docs/phases/P10-validation-a-l-echelle-reelle.md` `:3-22` (but, J10, machines), `:28` (dépendance à J9), `:43`, `:62`, `:79`, `:91`, `:105`, `:127`
 - `docs/phases/P9-tableau-de-bord.md` `:1-13` (but et J9), `:15-33` (`MAQUETTE-TABLEAU-DE-BORD`)
-- `docs/passation-legifacile.md` `:7`, `:24`
+- `docs/passation-pilote.md` `:7`, `:24`
 
 **ADR**
 

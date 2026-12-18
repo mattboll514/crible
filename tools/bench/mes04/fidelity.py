@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import export_onnx  # noqa: E402 - after the path bootstrap above
 
 DEFAULT_MODEL = ROOT / "data/models/mdenseon"
-DEFAULT_SAMPLE = ROOT / "data/legifacile-sample"
+DEFAULT_SAMPLE = ROOT / "data/pilot-sample"
 DEFAULT_OUT = ROOT / "data/mes04/fidelity.json"
 
 

@@ -29,9 +29,9 @@ agrégats sont dans `eval-macmini-2026-11-07.aggregates.json` ; les données bru
   fil de scan. Aucun réglage n'est surchargé, sauf `--exact-threshold 5000`, qui **rétablit** la
   valeur de l'index : sans lui, `crible eval` force la stratégie binaire (ADR-0125, décision 7).
 - **Fenêtre** : hors de `$PROD_DAILY_WINDOW`, de 19:03 à 20:15 UTC environ.
-- **État de Supabase** : les six conteneurs `supabase_*_legifacile` sont **arrêtés** au début de
+- **État de Supabase** : les six conteneurs `supabase_*_pilot` sont **arrêtés** au début de
   la passe et le restent ; `docker ps --filter name=supabase_` est vide **avant chaque série**
-  (contrôle du harnais). Aucun geste n'a été fait sur Supabase, le dépôt Legifacile ou Docker
+  (contrôle du harnais). Aucun geste n'a été fait sur Supabase, le dépôt du projet pilote ou Docker
   Desktop.
 
 ### Conditions et gestes
@@ -66,7 +66,7 @@ sh tools/bench/p10-macmini/run_pass_b.sh start
 
 ### Entrées
 
-- **Les 97 requêtes du jeu de référence en texte** (`docs/legifacile/reference/<index>.jsonl`,
+- **Les 97 requêtes du jeu de référence en texte** (`docs/pilote/reference/<index>.jsonl`,
   `Q04` actualisé par `ACTUALISER-JEU-DE-REFERENCE` le 2026-11-06) : 25 `articles`, 45 `decisions`,
   6 `dole`, 10 `jorf`, 8 `sarde`, 3 `titres`. `build_pass_b_inputs.py` les relit et écrit un jeu
   par index et par passe ; les textes et les filtres restent sous `data/` (ADR-0125, décision 16).
@@ -74,11 +74,11 @@ sh tools/bench/p10-macmini/run_pass_b.sh start
   `COMPARER-AVEC-PGVECTOR`) : même jeu, `vector` à la place de `query`.
 - **Les 1 000 titres de MES-00** (`data/mes00/queries.json`) : 246 `articles`, 251 `decisions`,
   111 `dole`, 125 `jorf`, 129 `sarde`, 138 `titres`, avec les filtres de périmètre de
-  `docs/legifacile/index-legifacile.md` (les deux corpus d'articles portent le filtre d'état de
+  `docs/pilote/index-pilote.md` (les deux corpus d'articles portent le filtre d'état de
   `droit_en_vigueur` et de `droit_historique` ; les autres n'en portent aucun, comme le jeu de
   référence).
 - Les trois familles sont copiées sur le SSD, sous le dossier d'échange, **hors du dépôt
-  Legifacile et hors du dossier de données de Crible**.
+  Le projet pilote et hors du dossier de données de Crible**.
 
 ### Séries
 

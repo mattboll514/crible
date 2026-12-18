@@ -14,9 +14,9 @@
   ],
   "k": 10,
   "datasets": {
-    "sample": "data/legifacile-sample",
+    "sample": "data/pilot-sample",
     "queries": {
-      "path": "data/legifacile-sample/queries.jsonl",
+      "path": "data/pilot-sample/queries.jsonl",
       "sha256": "fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6",
       "main": 300,
       "filtered": 263

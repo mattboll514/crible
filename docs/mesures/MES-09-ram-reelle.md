@@ -128,7 +128,7 @@ Ce que la mesure établit :
   le rescoring passe alors de 29,8 à 179,0 ms. Un dimensionnement qui compterait le RSS total comme de
   la mémoire possédée se tromperait d'un facteur 4.
 - **Les colonnes de valeurs pèsent plus que les bitmaps.** 328 MiB pour 10 colonnes de 4 o à 8,6 M iid,
-  contre 16,8 MiB de bitmaps. À l'échelle de Legifacile, le nombre de champs d'intervalle déclarés est
+  contre 16,8 MiB de bitmaps. À l'échelle du projet pilote, le nombre de champs d'intervalle déclarés est
   le premier facteur du coût fixe, avant les bitmaps.
 
 Ce que la mesure **ne** permet pas d'affirmer :
@@ -145,7 +145,7 @@ Ce que la mesure **ne** permet pas d'affirmer :
 **Proposition, à valider par le propriétaire** : retenir **1,12 Gio par index de 7,74 M passages** et
 **1,10 à 1,20 Gio par instance pour la session fp32** comme chiffres de dimensionnement issus de cette
 mesure, soit **2,20 à 2,30 Gio pour une instance qui sert**, en notant qu'ils valent pour `synth-large`
-(10 colonnes de valeurs, aucun index lexical). Le jour où Legifacile comptera ses champs d'intervalle,
+(10 colonnes de valeurs, aucun index lexical). Le jour où le projet pilote comptera ses champs d'intervalle,
 le chiffre des colonnes devra être recalculé à 34 Mo par colonne, et un index lexical ajoutera la part
 mmap de tantivy (MES-06).
 
@@ -419,7 +419,7 @@ Ce que cette lecture **ne** permet pas d'affirmer :
 - la part du noyau et des démons de la VM dans le RSS, que le cgroup ne referme pas toujours ;
 - le comportement d'un index multi-segments ou lexical, jamais mesuré en mémoire.
 
-## Campagne du 2026-11-06, échelle réelle Legifacile, conteneur
+## Campagne du 2026-11-06, échelle réelle le projet pilote, conteneur
 
 - **Tâche** : `IMPORTER-BASE-COMPLETE` (phase P10), passe B, mesure MES-09. Branche
   `tache/IMPORTER-BASE-COMPLETE`, commit `e059fdf9758092f47a19e858593c316770a3958a`. **Aucun code de

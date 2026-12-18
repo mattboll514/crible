@@ -10,7 +10,7 @@
 
 ### Le blocage observé
 
-La série locale `cargo test --release -- --include-ignored` de la préparation de J7 s'est bloquée **deux fois sur deux** sur `api_and_cli_return_the_same_results_on_the_legifacile_sample`. Le processus n'épuise pas le temps d'un test : un `crible search` **fini** tourne indéfiniment dans `exit()`. La pile relevée est celle de la sortie d'ONNX Runtime :
+La série locale `cargo test --release -- --include-ignored` de la préparation de J7 s'est bloquée **deux fois sur deux** sur `api_and_cli_return_the_same_results_on_the_pilot_sample`. Le processus n'épuise pas le temps d'un test : un `crible search` **fini** tourne indéfiniment dans `exit()`. La pile relevée est celle de la sortie d'ONNX Runtime :
 
 ```
 __cxa_finalize → ~PosixEnv → OneDsTelemetry::Shutdown
@@ -142,7 +142,7 @@ Quand le propriétaire acceptera l'ADR :
 - **À surveiller** :
   - une montée de version d'`ort` ou d'ONNX Runtime qui changerait le nom ou l'effet de `ORT_DISABLE_TELEMETRY` : le test de preuve le dirait ;
   - l'apparition d'un nouveau fichier d'état sous le `HOME` dans le test ;
-  - la durée de `api_and_cli_return_the_same_results_on_the_legifacile_sample` en local : un retour du blocage signifierait qu'une autre bibliothèque de sortie se bloque, pas qu'ORT a repris sa télémétrie.
+  - la durée de `api_and_cli_return_the_same_results_on_the_pilot_sample` en local : un retour du blocage signifierait qu'une autre bibliothèque de sortie se bloque, pas qu'ORT a repris sa télémétrie.
 
 ## Alternatives écartées
 

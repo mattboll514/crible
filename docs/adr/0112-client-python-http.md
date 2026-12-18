@@ -109,7 +109,7 @@ Les méthodes qui **créent un job** — `attach_batch`, `upsert_documents`, `pa
 - le client **n'envoie pas** de `x-request-id` : le serveur le génère (ADR-0098), et le client lit celui de la réponse dans l'exception (décision 3) ;
 - **un cœur commun** porte la construction des requêtes, l'encodage des vecteurs, l'analyse des réponses et des erreurs ; deux **transports minces**, synchrone et asynchrone, l'appellent. Les deux versions ne peuvent donc pas diverger sur le contrat, seulement sur l'appel.
 
-**Conséquences.** Une seule dépendance nouvelle, bornée, et deux versions du client à comportement identique. Coût : `httpx` entre dans l'arbre de dépendances du paquet installé par le MCP de Legifacile (ADR-0111) ; la borne `<1` protège d'une rupture majeure, pas des mineures.
+**Conséquences.** Une seule dépendance nouvelle, bornée, et deux versions du client à comportement identique. Coût : `httpx` entre dans l'arbre de dépendances du paquet installé par le MCP du projet pilote (ADR-0111) ; la borne `<1` protège d'une rupture majeure, pas des mineures.
 
 ### Décision 6 — les tests contre le binaire, marqueur `server` et échec sans `CRIBLE_BIN`
 
@@ -129,11 +129,11 @@ Les méthodes qui **créent un job** — `attach_batch`, `upsert_documents`, `pa
 
 ### Décision 7 — le scénario J6 en Python
 
-**Constat.** Le critère `:146` demande que le scénario J6 se joue « entièrement en Python ». Le jalon J6 nomme en plus un passage sur l'échantillon Legifacile, qui demande ONNX Runtime et le vrai modèle, donc le job `rust-onnx` et une exclusion de plus au sens d'ADR-0062.
+**Constat.** Le critère `:146` demande que le scénario J6 se joue « entièrement en Python ». Le jalon J6 nomme en plus un passage sur l'échantillon pilote, qui demande ONNX Runtime et le vrai modèle, donc le job `rust-onnx` et une exclusion de plus au sens d'ADR-0062.
 
 **Décision.** Un test `server` joue **tout le scénario J6** sur les données synthétiques de la décision 6, **en synchrone**, et **l'essentiel en asynchrone** : créer deux index, attacher un lot à chacun, chercher en simple et en multi-index, `upsert_documents`, `patch_documents`, compacter, exporter — chaque job attendu par `wait`.
 
-Le passage sur l'échantillon Legifacile (modèle ONNX) relève de la **démonstration du jalon** : `docs/jalons/J6-demo.md`, écrit par TESTER-CHARGE-CONCURRENTE (`docs/phases/P6-serveur-et-api.md:156`), puis rapport de `@jalon`. Ce n'est pas un test local exclu de la CI (ADR-0062).
+Le passage sur l'échantillon pilote (modèle ONNX) relève de la **démonstration du jalon** : `docs/jalons/J6-demo.md`, écrit par TESTER-CHARGE-CONCURRENTE (`docs/phases/P6-serveur-et-api.md:156`), puis rapport de `@jalon`. Ce n'est pas un test local exclu de la CI (ADR-0062).
 
 **Conséquences.** Le critère d'acceptation a une preuve continue, dans le job Rust, sans ONNX Runtime ni exclusion nouvelle, et le client est prouvé sur les treize méthodes des décisions 1 et 2. Coût : la démonstration sur l'échantillon reste un geste de jalon, non rejoué à chaque commit ; c'est le partage qu'ADR-0062 et ADR-0110 ont déjà retenu pour leurs preuves.
 
@@ -166,7 +166,7 @@ Le passage sur l'échantillon Legifacile (modèle ONNX) relève de la **démonst
   - le job Python de la CI ne change pas, et le job Rust gagne une preuve de plus sans dépendance nouvelle ;
   - les versions synchrones et asynchrones partagent un cœur unique, donc un contrat unique.
 - **Négatives / coûts** :
-  - `httpx` entre dans les dépendances installées par le MCP de Legifacile ;
+  - `httpx` entre dans les dépendances installées par le MCP du projet pilote ;
   - `uv run pytest` seul ne prouve plus le chemin serveur : il faut le job Rust, ou `CRIBLE_BIN` exporté ;
   - une classe d'exception par code, et un test unitaire couplé à la forme du tableau de `docs/05` ;
   - `wait` interroge toutes les `poll_interval` secondes, soit deux requêtes par seconde au défaut, sur une route `write`.
@@ -200,7 +200,7 @@ Sont **non modifiés** : `docs/05-api.md` (aucune section ne parle du client Pyt
 | Utiliser `?wait=true` au lieu de la boucle d'interrogation | L'échéance de 60 s d'ADR-0067 est celle du serveur, et un `202` à l'échéance n'est pas une erreur : le client devrait de toute façon interroger ensuite. La boucle unique rend `timeout` et `poll_interval` réglables côté appelant. |
 | Laisser `pytest.skip` sans `CRIBLE_BIN` | C'est le saut silencieux que `docs/08:43` refuse dans son esprit, et il laisse un test vert qui ne prouve rien. L'échec avec la commande à lancer est la règle du dépôt. |
 | Lancer les tests serveur dans le job Python de la CI | Ce job n'a ni Rust ni `target/debug/crible` : il faudrait y ajouter une toolchain et un build complet, alors que le job Rust a déjà le binaire et l'étape. |
-| Faire tourner le scénario J6 sur l'échantillon Legifacile en CI | Il demanderait ONNX Runtime et le vrai modèle, donc une sixième exclusion nommée (ADR-0062), et rejoindrait le job `rust-onnx`. La démonstration du jalon est le lieu de ce passage. |
+| Faire tourner le scénario J6 sur l'échantillon pilote en CI | Il demanderait ONNX Runtime et le vrai modèle, donc une sixième exclusion nommée (ADR-0062), et rejoindrait le job `rust-onnx`. La démonstration du jalon est le lieu de ce passage. |
 | Un seul transport synchrone, l'asynchrone écrit à part | Deux implémentations divergeraient sur l'encodage des vecteurs et l'analyse des erreurs, et le critère de la fiche ne serait pas tenu de la même façon des deux côtés. |
 | Générer le client depuis la spécification OpenAPI | ADR-0111 décide que le client est écrit à la main ; la spécification sert de référence et de contrôle (`docs/phases/P6:134`), pas de générateur. |
 | Ne tester que les codes atteignables sans binaire | `unauthorized`, `forbidden` et `invalid_request` exigent un serveur : un test unitaire seul ne prouverait pas que le statut et le `request_id` arrivent jusqu'à l'exception. Les deux preuves sont gardées. |

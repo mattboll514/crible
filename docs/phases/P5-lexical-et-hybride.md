@@ -3,7 +3,7 @@
 **But** : ajouter la branche BM25 (tantivy) sur le même pool que la branche dense, avec l'analyse française et les deux méthodes de fusion. Le cas réel à couvrir est celui de « l'article 1240 ».
 
 **Jalon J5** :
-- en mode hybride, sur l'échantillon Legifacile, une requête qui vise un article par son numéro (type « article 1240 code civil ») le place dans le top 3 ;
+- en mode hybride, sur l'échantillon pilote, une requête qui vise un article par son numéro (type « article 1240 code civil ») le place dans le top 3 ;
 - MES-06, MES-10 et MES-11 sont consignées ;
 - la fusion par défaut est choisie et validée (Q-02), ainsi que le traitement des élisions et des identifiants (Q-04) ;
 - INV-05 est vert ;
@@ -105,7 +105,7 @@
 
 ### MESURER-HYBRIDE
 - **Objectif** : MES-10 et MES-11, puis les choix par défaut.
-- **Dépend de** : FUSIONNER-HYBRIDE, CONSTITUER-ECHANTILLON-LEGIFACILE
+- **Dépend de** : FUSIONNER-HYBRIDE, CONSTITUER-ECHANTILLON-PILOTE
 - **Livrables** :
   - recall@10 et MRR en dense, lexical, `rrf` et `relative_score` (α ∈ {0,3, 0,5, 0,75}), mesurés sur le jeu de référence ;
   - le cas « article 1240 » et ses variantes ;

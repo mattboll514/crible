@@ -38,7 +38,7 @@ Les contrôles tiennent : `agree` rend 48 pools sur 48 identiques, mêmes iid, m
 
 ### Ce que la mesure ne tranche pas
 
-Le régime au-delà de 100 segments n'est pas mesuré (Legifacile compacté est attendu à environ 9 segments, `docs/02-architecture.md:179`). Les petits pools (1 k, 10 k, 100 k) ne sont pas mesurés. Trois tours ne suffisent pas à réduire le bruit sous quelques points : les amplitudes de la série entrelacée vont jusqu'à 21 points sur un pool (`MES-02:770-773`), et la même copie, à 43 minutes d'intervalle, varie de −10,1 % à +26,0 % (`:656-659`).
+Le régime au-delà de 100 segments n'est pas mesuré (le projet pilote compacté est attendu à environ 9 segments, `docs/02-architecture.md:179`). Les petits pools (1 k, 10 k, 100 k) ne sont pas mesurés. Trois tours ne suffisent pas à réduire le bruit sous quelques points : les amplitudes de la série entrelacée vont jusqu'à 21 points sur un pool (`MES-02:770-773`), et la même copie, à 43 minutes d'intervalle, varie de −10,1 % à +26,0 % (`:656-659`).
 
 ## Décision
 
@@ -61,7 +61,7 @@ Précisions :
 4. **Si un point est perdu au-delà du bruit.** La tâche remonte une `QUESTION-CONCEPTION`, passe en `BLOQUE` et s'arrête. Seul le propriétaire décide de la suite, par un ADR qui **remplacerait ADR-0081**. Aucun repli n'est écrit dans le code : ni rétablissement de la règle de densité, ni seuil conditionnel, ni second parcours derrière un drapeau.
 5. **Le percentile du budget « quelques ms » n'est pas tranché ici.** La remesure A/B le **rapporte** (p50 et p95), et **P8 le juge en conteneur**, comme ADR-0081 le prévoit (`ADR-0081:83`, `:61`). Cet ADR ne fixe ni un percentile, ni une lecture du budget de `docs/03-recherche.md:144`.
 
-Ce qui n'est **pas** décidé ici : la valeur du budget de `docs/03-recherche.md:144`, le nombre de segments réel de Legifacile, le régime au-delà de 100 segments, les petits pools, et le sort d'ADR-0081 si un point est perdu — ce sort appartient au propriétaire, par l'ADR de remplacement du point 4.
+Ce qui n'est **pas** décidé ici : la valeur du budget de `docs/03-recherche.md:144`, le nombre de segments réel du projet pilote, le régime au-delà de 100 segments, les petits pools, et le sort d'ADR-0081 si un point est perdu — ce sort appartient au propriétaire, par l'ADR de remplacement du point 4.
 
 ## Conséquences
 
@@ -80,7 +80,7 @@ Ce qui n'est **pas** décidé ici : la valeur du budget de `docs/03-recherche.md
   - le p95 du pool de 1 M (10,3 à 10,5 ms) reste **au-dessus** de la lecture de 10 ms retenue par la campagne précédente, et cet ADR ne le corrige pas : il le renvoie à P8.
 - **À surveiller** :
   - **le résultat de l'A/B** : si l'écart « 100 vs 1 » du clairsemé ne retombe pas dans le bruit du témoin dense (±2,6 %), le curseur n'a pas supprimé le coût, et un point perdu au-delà du bruit rouvre la question devant le propriétaire ;
-  - **le nombre de segments réel de Legifacile** à `DEFINIR-INDEX-LEGIFACILE` : les ~9 segments de `docs/02:179` sont une déduction de la règle de compaction, pas un compte sur les données ;
+  - **le nombre de segments réel du projet pilote** à `DEFINIR-INDEX-PILOTE` : les ~9 segments de `docs/02:179` sont une déduction de la règle de compaction, pas un compte sur les données ;
   - **le p95 du pool de 1 M en conteneur** : P8 juge « quelques ms » avec ses propres chiffres (`MESURER-EN-CONTENEUR-MAC`) ;
   - **la constance du coût par passage au-delà de 100 segments** : elle est mesurée sur quatre pools à 100 segments, pas au-delà.
 

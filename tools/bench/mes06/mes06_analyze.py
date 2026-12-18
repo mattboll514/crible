@@ -9,7 +9,7 @@ It prints the Markdown tables of the report.
 
 Protocol: ADR-0091.
 
-- decisions 1 and 2: size and build time are measured on the Legifacile sample
+- decisions 1 and 2: size and build time are measured on the pilot sample
   alone, per structure, then extrapolated to 8 580 000 passages linearly in
   analysed tokens and given as a range; `lexical.positions` `false` is the main
   campaign, `true` the secondary series.
@@ -53,10 +53,10 @@ DEFAULT_MEASURES = ROOT / "docs" / "mesures"
 #: File name of the report and of its artefact (ADR-0091, decision 6).
 SLUG = "MES-06-lexical-bm25-filtre"
 
-#: The six structures of `data/legifacile-sample/`, named as their index is.
+#: The six structures of `data/pilot-sample/`, named as their index is.
 STRUCTURES = ("articles", "decisions", "jorf", "sarde", "dole", "titres")
 
-#: Target of the extrapolation: the 8,58 M passages of Legifacile.
+#: Target of the extrapolation: the 8,58 M passages of the pilot project.
 TARGET_PASSAGES = 8_580_000
 
 #: End-to-end p95 budget of `docs/suivi.md`, "Cibles" (`:31`), in milliseconds.

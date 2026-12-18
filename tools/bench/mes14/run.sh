@@ -16,7 +16,7 @@
 #
 #   synth-small       9 750 live passages, attached from l1+l2+l3 by `crible attach`
 #   fixture-1m        1 000 000 live passages, `records.sqlite` written by the bench
-#   fixture-8m58      8 580 000 live passages, same fixture, Legifacile scale
+#   fixture-8m58      8 580 000 live passages, same fixture, the pilot project scale
 #
 # The fixtures are measurement only: no segment row, no vector file, and the
 # value distributions of `synth-small`. `Pool::evaluate` reads only the filter

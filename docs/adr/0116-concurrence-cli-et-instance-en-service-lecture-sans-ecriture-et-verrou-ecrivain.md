@@ -22,7 +22,7 @@ Deux questions distinctes restaient ouvertes depuis P4 et le contrôle de fin de
 
 **Les règles écrites sont partielles.** Seuls `patch` (`docs/04`, vers la ligne 304), `snapshot` et `restore` (`docs/04`, vers les lignes 349-354 ; ADR-0065 : « Aucun verrou inter-processus n'est ajouté ») ont une règle d'exploitation. Aucun mécanisme ne la fait respecter.
 
-**Le raccourci d'exploitant est le vrai risque.** P8 et P9 passent par l'API (`docs/phases/P9-migration-legifacile.md`, vers les lignes 109-111). Le danger n'est donc pas le chemin prévu, mais le `docker exec … crible …`, ou la CLI de l'hôte lancée sur le volume monté.
+**Le raccourci d'exploitant est le vrai risque.** P8 et P9 passent par l'API (`docs/phases/P9-migration-pilote.md`, vers les lignes 109-111). Le danger n'est donc pas le chemin prévu, mais le `docker exec … crible …`, ou la CLI de l'hôte lancée sur le volume monté.
 
 **Le verrou ne demande aucune dépendance.** `std::fs::File::try_lock` est déjà employé (`crates/crible-store/src/online.rs`, vers 1223, avec la vérification d'identité après verrouillage d'ADR-0056, vers 1200-1206) ; la toolchain est 1.99.1 (`rust-toolchain.toml`).
 

@@ -10,7 +10,7 @@
 - **CI distante** : **verte** sur la branche de phase, run [`40119640865`](https://github.com/mattboll514/crible/actions/runs/40119640865), commit `b87d9af`, tous les jobs verts, job `rust-onnx` compris (4 min 19 s)
 - **Verdict de l'agent** : `PRET-POUR-VALIDATION`
 
-Les six points du jalon de la fiche P2 sont couverts : `crible search --query` fonctionne sur l'échantillon Legifacile, le lot au mauvais prompt est refusé par la recette et le lot correct accepté, le passage trop long est refusé, MES-04 et MES-05 sont consignées, le seuil de recette `acceptance_min_cosine = 0,999` a été accepté par le propriétaire le 2026-10-24 (ADR-0052, qui ferme Q-06), et un run de CI distante est vert sur la branche de phase, job `rust-onnx` compris (ADR-0057, ajouté au jalon le 2026-10-24). Aucune décision de conception ne bloque la validation ; les points restants sont des suites à décider (§ 7).
+Les six points du jalon de la fiche P2 sont couverts : `crible search --query` fonctionne sur l'échantillon pilote, le lot au mauvais prompt est refusé par la recette et le lot correct accepté, le passage trop long est refusé, MES-04 et MES-05 sont consignées, le seuil de recette `acceptance_min_cosine = 0,999` a été accepté par le propriétaire le 2026-10-24 (ADR-0052, qui ferme Q-06), et un run de CI distante est vert sur la branche de phase, job `rust-onnx` compris (ADR-0057, ajouté au jalon le 2026-10-24). Aucune décision de conception ne bloque la validation ; les points restants sont des suites à décider (§ 7).
 
 ## 1. Tâches de la phase
 
@@ -19,7 +19,7 @@ Les six points du jalon de la fiche P2 sont couverts : `crible search --query` f
 | Tâche | Statut dans `suivi.md` | Commit | Remarque |
 |---|---|---|---|
 | EXPORTER-MODELE-ONNX | FAIT | `9135f00` | Export fp32 et INT8, `model.json` atomique, révision épinglée, parité min 0,9999999999259 sur 100 textes |
-| CONSTITUER-ECHANTILLON-LEGIFACILE | FAIT | `af4d2f6` | 6 lots réels (205 261 documents, 257 626 passages), 100 % des textes conformes à `src_hash`, 300 requêtes réelles |
+| CONSTITUER-ECHANTILLON-PILOTE | FAIT | `af4d2f6` | 6 lots réels (205 261 documents, 257 626 passages), 100 % des textes conformes à `src_hash`, 300 requêtes réelles |
 | REEXPORTER-MODELE-TRANSFORMERS-5 | FAIT | `223dc99` | Ajoutée à la fiche par ADR-0050 ; fidélité de production min 0,9999603983 sur 600 passages |
 | CHARGER-MODELE | FAIT | `bc09132` | `crible-encode::Model`, hash vérifiés, `ort` en `load-dynamic`, registre par empreinte, parité 2,98e-8 |
 | ENCODER-REQUETES | FAIT | `2fd3c29` | `QueryEncoder`, cache LRU, troncature signalée, repli fp32, test de bout en bout sur `synth-small` |
@@ -55,7 +55,7 @@ Exécuté sur `phase/P2-encodeur-et-recette`, au commit `b87d9af`, le 2026-10-24
 
 Précisions :
 
-- **421 et non 420** : cette fois la commande locale ne porte **pas** `--skip`, donc `inv_12_the_legifacile_sample_passes_the_acceptance_check` tourne aussi. Il passe (plus de 60 s, attache réelle sur l'échantillon) et porte le total de 420 à 421. Le test est le seul que la CI laisse local.
+- **421 et non 420** : cette fois la commande locale ne porte **pas** `--skip`, donc `inv_12_the_pilot_sample_passes_the_acceptance_check` tourne aussi. Il passe (plus de 60 s, attache réelle sur l'échantillon) et porte le total de 420 à 421. Le test est le seul que la CI laisse local.
 - **`uv run --no-sync` dans `tools/`** : `uv sync` retirerait le groupe `export` déjà installé et priverait la démo d'`onnxruntime` et `tokenizers`. Aucun `uv sync` n'a été lancé pendant cette mise à jour.
 - **Les 256 tests `tools` en local contre 247 en CI** : la différence vient du groupe `export` et des données gitignorées, absents du job `tools` ; la CI nomme ses 10 sauts par `pytest -rs` (`docs/08`, « Sauts de test »).
 - **Aucune commande n'a été refusée** par les règles de l'agent, y compris la forme `ORT_DYLIB_PATH=… cargo test … -- --include-ignored`.
@@ -68,7 +68,7 @@ Précisions :
 | [`40119158468`](https://github.com/mattboll514/crible/actions/runs/40119158468) | `tache/AJOUTER-ORT-CI` / `a5a9d2e` | Cache chaud, `timeout-minutes: 20` et `pytest -rs` | Verts (Rust 4 min 35 s, Tools 2 min 40 s, Python 10 s) | **3 min 16 s** | `rust-onnx` 420 passés, 0 échoué, 1 filtré ; cache restauré en ≈ 9 s |
 | [`40119640865`](https://github.com/mattboll514/crible/actions/runs/40119640865) | **`phase/P2-encodeur-et-recette` / `b87d9af`** | **Run de la branche de phase** | **Verts** (Rust 3 min 30 s, Tools 2 min 29 s, Python 8 s) | **4 min 19 s** | `rust-onnx` **420 passés, 0 échoué, 1 filtré** ; `tools` **247 passés, 10 sauts justifiés** |
 
-Le job `rust-onnx` exécute `cargo test --locked --workspace -- --include-ignored --skip inv_12_the_legifacile_sample_passes_the_acceptance_check`. Le test filtré est le seul maintenu local : ses données dérivent de la production Legifacile (ADR-0032). `docs/08` impose de le nommer et de le justifier, ce que fait la CI.
+Le job `rust-onnx` exécute `cargo test --locked --workspace -- --include-ignored --skip inv_12_the_pilot_sample_passes_the_acceptance_check`. Le test filtré est le seul maintenu local : ses données dérivent de la production du projet pilote (ADR-0032). `docs/08` impose de le nommer et de le justifier, ce que fait la CI.
 
 Annotations du run de phase, sans effet sur le verdict : une course d'enregistrement du cache `setup-uv` (« another job may be creating this cache »), la dépréciation annoncée de Node.js 20 par GitHub, et le futur passage de `ubuntu-latest` à Ubuntu 26. Aucune n'échoue un job.
 
@@ -80,9 +80,9 @@ Les fiches de P2 citent INV-10 (RECETTE-IMPORT, rejeu du rapport de recette), IN
 |---|---|---|
 | INV-10 — rejouer un lot (même `batch_id`) ne fait rien | `crates/crible-store/tests/attacher_lot.rs` : `inv_10_replaying_an_applied_batch_changes_nothing`, `inv_10_same_batch_id_with_another_manifest_is_a_batch_conflict` (en CI) ; `crates/crible/tests/recette_import.rs` : `inv_10_a_replayed_onnx_attach_returns_the_acceptance_statistics` (ONNX Runtime) | **3 passés, 0 échoué** ; les 3 tournent désormais en CI |
 | INV-11 — aucun passage tronqué en silence | `crates/crible/tests/controler_longueurs.rs`, 7 tests `inv_11_*` : rejet sans effet, rejet après un lot accepté, limite exacte 32/33 prompt compris, 20 clés ordonnées, troncature déclarée ignorée (deux variantes), lot à `max_tokens − 1` accepté | **7 passés, 0 échoué** ; les 7 en CI (4 dans `rust`, 3 dans `rust-onnx`) |
-| INV-12 — un lot incompatible est refusé | `crates/crible/tests/recette_import.rs`, 6 tests `inv_12_*` : lot au prompt accepté avec distribution, lot sans prompt refusé `acceptance_failed`, autre modèle refusé `incompatible_model`, modèle `external` sans recette, échantillon déterministe par `batch_id`, échantillon Legifacile accepté | **6 passés, 0 échoué** ; 5 en CI, `inv_12_the_legifacile_sample_passes_the_acceptance_check` en local seulement (ADR-0032), vérifié dans la série à 421 tests |
+| INV-12 — un lot incompatible est refusé | `crates/crible/tests/recette_import.rs`, 6 tests `inv_12_*` : lot au prompt accepté avec distribution, lot sans prompt refusé `acceptance_failed`, autre modèle refusé `incompatible_model`, modèle `external` sans recette, échantillon déterministe par `batch_id`, échantillon pilote accepté | **6 passés, 0 échoué** ; 5 en CI, `inv_12_the_pilot_sample_passes_the_acceptance_check` en local seulement (ADR-0032), vérifié dans la série à 421 tests |
 
-Vérifié aussi pendant la campagne : le refus au-delà de `max_tokens` côté export est couvert par `tools/tests/test_export_onnx.py` (`test_encode_tokens_applies_the_prompt_and_the_limit`) et `tools/tests/test_reexport_transformers5.py`, verts dans les 256 tests `tools`, et la démo rejoue INV-11 et INV-12 de bout en bout par le CLI (§ 5). La règle « Sauts de test » de `docs/08` est appliquée : `recette_import.rs` échoue désormais franchement quand son prérequis manque, prouvé par `inv_12_the_legifacile_sample_test_fails_without_its_prerequisites`.
+Vérifié aussi pendant la campagne : le refus au-delà de `max_tokens` côté export est couvert par `tools/tests/test_export_onnx.py` (`test_encode_tokens_applies_the_prompt_and_the_limit`) et `tools/tests/test_reexport_transformers5.py`, verts dans les 256 tests `tools`, et la démo rejoue INV-11 et INV-12 de bout en bout par le CLI (§ 5). La règle « Sauts de test » de `docs/08` est appliquée : `recette_import.rs` échoue désormais franchement quand son prérequis manque, prouvé par `inv_12_the_pilot_sample_test_fails_without_its_prerequisites`.
 
 ## 4. Mesures de la phase
 
@@ -115,7 +115,7 @@ Attendu : `cargo build --release` se termine par `Finished` ; la dernière comma
 
 ```sh
 cd tools
-uv run python demo_j2_batches.py --sample ../data/legifacile-sample --models ../data/models --out ../data/j2-demo
+uv run python demo_j2_batches.py --sample ../data/pilot-sample --models ../data/models --out ../data/j2-demo
 cd ..
 ```
 
@@ -130,7 +130,7 @@ j2-too-long: 1 document, 1 passage, 9197 tokens with the prompt (max_tokens 8192
 **Étape 2 — créer l'index.**
 
 ```sh
-./target/release/crible index create --data data --config data/legifacile-sample/configs/dole.json
+./target/release/crible index create --data data --config data/pilot-sample/configs/dole.json
 ```
 
 Attendu — **observé à l'identique**, code de sortie 0 :
@@ -171,13 +171,13 @@ index dole
 **Étape 4 — le lot correct est accepté.**
 
 ```sh
-./target/release/crible attach --data data --models data/models --index dole data/legifacile-sample/batches/legifacile-sample-dole-v1
+./target/release/crible attach --data data --models data/models --index dole data/pilot-sample/batches/pilot-sample-dole-v1
 ```
 
 Attendu — **observé à l'identique**, code de sortie 0, 2 min 22 s sur cette machine :
 
 ```text
-batch 'legifacile-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
+batch 'pilot-sample-dole-v1' attached to index 'dole': generation 1 (added 3593, replaced 0, unchanged 0, metadata_updated 0, deleted 0, ignored 0)
   acceptance: 200 passage(s) re-encoded, min cosine 0.999991, p1 0.999994, p50 0.999998
 ```
 
@@ -209,7 +209,7 @@ index dole
   passages: 7628 live, 0 dead
   dead ratio: 0.0000
   segments: 1
-    seg-legifacile-sample-dole-v1: 7628 vectors
+    seg-pilot-sample-dole-v1: 7628 vectors
   bitmaps: 100381 bytes (live 8208, keywords 22941, booleans 0, columns 69232)
 ```
 
@@ -250,7 +250,7 @@ Attendu : un objet JSON avec `pool_size: 7628`, `generation: 1`, `truncated_quer
 rm -rf data/indexes/dole data/j2-demo
 ```
 
-L'index `dole` et les deux lots fautifs sont recréés par la démo ; les autres index de `data/indexes/` et `data/legifacile-sample/` ne sont pas touchés.
+L'index `dole` et les deux lots fautifs sont recréés par la démo ; les autres index de `data/indexes/` et `data/pilot-sample/` ne sont pas touchés.
 
 **Bilan de la démo** : tous les blocs passent, toutes les sorties annoncées sont reproduites, y compris le minimum de recette 0,999991, le refus `acceptance_failed` à 0,732275, le refus `invalid_request` du passage de 9 197 tokens, l'état inchangé de l'index après chaque refus et le top-1 attendu des deux recherches. Seules varient les valeurs que le texte annonce comme variables (`took_ms`, `took_ms` du JSON). **Aucun écart.**
 
@@ -279,9 +279,9 @@ ADR-0057 a modifié `docs/07`, `docs/08` (règle « Sauts de test ») et la sect
 - **Écarts à la conception** : aucun écart ouvert pour P2. Les neuf écarts constatés pendant la phase (ADR-0050 à ADR-0057, plus ADR-0049 remplacé) sont tous acceptés et consignés dans la table « Écarts à la conception » de `docs/suivi.md`. Les fiches de P2 ne citent aucun invariant ou mesure sans rapport dans `docs/08`.
 - **CI distante — réglé.** Les trois runs sont verts (§ 2.2), dont celui de la branche de phase au commit `b87d9af`, job `rust-onnx` compris. Les deux risques de la première version de ce rapport (CI sans ONNX Runtime, aucun run distant) sont **fermés**.
 - **Risque — dépendance à un artefact externe.** Le job `rust-onnx` télécharge le vrai modèle depuis Hugging Face à chaque run sans cache. Le dépôt est public, épinglé par sha et vérifié par trois blake3 ; une indisponibilité de Hugging Face ferait échouer le job, sans toucher la branche ni les autres jobs. Le cache GitHub Actions absorbe le cas courant (3 min 16 s à chaud contre 4 min 20 s à froid).
-- **Risque — un test reste local.** `inv_12_the_legifacile_sample_passes_the_acceptance_check` ne tourne qu'en local, sur les données dérivées de la production (ADR-0032). Il a été rejoué dans la série à 421 tests et passe. Une régression sur ce seul chemin ne serait vue qu'au prochain passage local, pas à la fusion.
+- **Risque — un test reste local.** `inv_12_the_pilot_sample_passes_the_acceptance_check` ne tourne qu'en local, sur les données dérivées de la production (ADR-0032). Il a été rejoué dans la série à 421 tests et passe. Une régression sur ce seul chemin ne serait vue qu'au prochain passage local, pas à la fusion.
 - **Incident de confidentialité, à trancher par un ADR.** `@git` a laissé des valeurs de `.env.prod` dans un fichier temporaire d'opencode (supprimé par le propriétaire), reproduit le 2026-10-24 au commit `a000737`. C'est l'idée `ATTACHER-LOT` de « Idées hors périmètre ». La correction des règles de `@git` demande un ADR (comme ADR-0026) : **décision du propriétaire**.
-- **Idées de P2 triées.** Les idées reprises par `AJOUTER-ORT-CI` sont closes dans `docs/suivi.md` (scores fp32 figés, `tools/bench/mes04/` documenté et exécuté, `precision_effective`, `revision` et `min_cosine_required` d'`export_onnx.py`) et la question de la CI sans ONNX Runtime est tranchée par ADR-0057. Restent ouvertes, gardées pour les phases suivantes : `crible search` recharge la session ONNX à chaque appel (sans objet en P6) ; la route P6 devra passer son `batch_id` à `crible-store::online` sans second chemin (ADR-0055) ; `truncated` à renommer `truncated_query` et chargeur de `crible.toml` en P6 ; requantification INT8 comme piste d'ADR-0052 ; rejouer MES-04 si une déduplication par contenu est ajoutée ; scripts de l'échantillon dans le clone Legifacile ; `RUST_LOG` honoré en P6 (feature `env-filter`, ADR à ouvrir) ; `QueryEncoder` qui fige `model.json` pour sa durée de vie ; rééquilibrage du jeu de requêtes et inclusion des attendus pour `CONSTITUER-JEU-DE-REFERENCE` (P9) ; les règles de `@relecteur` qui refusent la forme `ORT_DYLIB_PATH=… cargo test` (moins pressant depuis ADR-0057, puisque la CI rejoue ces tests à chaque push).
+- **Idées de P2 triées.** Les idées reprises par `AJOUTER-ORT-CI` sont closes dans `docs/suivi.md` (scores fp32 figés, `tools/bench/mes04/` documenté et exécuté, `precision_effective`, `revision` et `min_cosine_required` d'`export_onnx.py`) et la question de la CI sans ONNX Runtime est tranchée par ADR-0057. Restent ouvertes, gardées pour les phases suivantes : `crible search` recharge la session ONNX à chaque appel (sans objet en P6) ; la route P6 devra passer son `batch_id` à `crible-store::online` sans second chemin (ADR-0055) ; `truncated` à renommer `truncated_query` et chargeur de `crible.toml` en P6 ; requantification INT8 comme piste d'ADR-0052 ; rejouer MES-04 si une déduplication par contenu est ajoutée ; scripts de l'échantillon dans le clone du projet pilote ; `RUST_LOG` honoré en P6 (feature `env-filter`, ADR à ouvrir) ; `QueryEncoder` qui fige `model.json` pour sa durée de vie ; rééquilibrage du jeu de requêtes et inclusion des attendus pour `CONSTITUER-JEU-DE-REFERENCE` (P9) ; les règles de `@relecteur` qui refusent la forme `ORT_DYLIB_PATH=… cargo test` (moins pressant depuis ADR-0057, puisque la CI rejoue ces tests à chaque push).
 - **Mesure à ne pas confondre** : la règle de fidélité 0,99 de `docs/08` vise le scan binaire (P4), pas l'encodage des requêtes. MES-04 la cite comme ordre de grandeur pour condamner l'INT8 des requêtes ; ce n'est pas un critère manqué du jalon.
 - **Points à décider par le propriétaire** :
   1. la validation du jalon lui-même, par `VALIDE` dans `docs/suivi.md` ;

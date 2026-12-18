@@ -1,14 +1,14 @@
 # ADR-0169 — Pool CUDA et mémoire GPU gardée, à la place de l'arène
 
-- **Statut** : Accepté (accepté par anticipation par le propriétaire le 2026-12-18, pour les ADR de la 1.2.1 : « Acceptés par anticipation »)
+- **Statut** : Accepté (par anticipation le 2026-12-18, puis confirmé par le propriétaire après la revue de la 1.2.1, le 2026-12-18 : « les ADR sont acceptés »)
 - **Date** : 2026-12-18 (proposition et acceptation le même jour)
 - **Décideurs** : propriétaire
-- **Proposé par** : orchestrateur (Claude Code), tâche `BORNER-MEMOIRE-GPU` de la version 1.2.1 (ticket 08 de CSA-AI)
+- **Proposé par** : orchestrateur (Claude Code), tâche `BORNER-MEMOIRE-GPU` de la version 1.2.1 (ticket 08 du projet client)
 - **Remplace** : — (remplace l'option d'arène que le code de la 1.2.0 passait sous ADR-0163, sans modifier le corps de l'ADR)
 
 ## Contexte
 
-Sur le DGX Spark de CSA-AI, la mémoire est unifiée (121 Gio) et partagée avec le LLM de production, avec Docling et avec
+Sur le DGX Spark du projet client, la mémoire est unifiée (121 Gio) et partagée avec le LLM de production, avec Docling et avec
 d'autres services. La 1.2.0 prend de la mémoire GPU et ne la rend jamais (ticket 08). Sur une instance neuve, mesurée par
 le banc `crible-repro` le 2026-12-18 :
 
@@ -26,7 +26,7 @@ L'arène par défaut d'ONNX Runtime double ses blocs et ne rend rien au pilote. 
 `arena.max_mem`, `arena.use_cuda_mempool`, `arena.cuda_mempool_release_threshold`…) : la clé `arena_extend_strategy`
 n'était pas lue, et l'option n'avait aucun effet.
 
-Six variantes ont été mesurées le 2026-12-18 sur une instance d'essai à côté de `csa-crible`, avec le même banc (création,
+Six variantes ont été mesurées le 2026-12-18 sur une instance d'essai à côté de l'instance du projet client, avec le même banc (création,
 chargement des 1 117 passages, 5 séries de 20 reclassements à 20 candidats, 20 s d'inactivité) :
 
 | Variante | GPU après le banc | Reranker, p50 | Chargement |

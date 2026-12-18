@@ -122,7 +122,7 @@ Précisions :
 
 - 0 a son seau propre, parce que « aucun passage ne satisfait le filtre » est un fait métier distinct de « un passage » ;
 - 1 est dans le seau 1 avec le seul entier 1 : la première frontière est `2^0`, pas `2^1` ;
-- le seau 32 est ouvert à droite : il reçoit tout ce qui atteint `2^31`, c'est-à-dire les pools géants. Aucun index de v1 n'approche 2^31 passages (8,58 M pour Legifacile), donc ce seau est un garde-fou, pas une mesure ;
+- le seau 32 est ouvert à droite : il reçoit tout ce qui atteint `2^31`, c'est-à-dire les pools géants. Aucun index de v1 n'approche 2^31 passages (8,58 M pour le projet pilote), donc ce seau est un garde-fou, pas une mesure ;
 - le compteur de pool est `u32` comme les autres ; un pool est un nombre de passages, donc de même domaine.
 
 ### Décision 4 — règle du percentile : rang le plus proche, borne haute du seau
@@ -194,7 +194,7 @@ Précisions :
 
 **Rangement.** La forme est stockée dans la table `filter_shapes(minute, "index", shape, count)` (décision 1), **pas** dans la clé de `minute_events`. Un compteur est incrémenté par événement de recherche portant un filtre non vide, pour l'index de cet événement ; les opérations autres que les recherches n'en produisent pas.
 
-**Pourquoi cette table.** Une clé de ligne qui porterait la forme aurait une clé distincte par filtre distinct : sur Legifacile, où un filtre combine librement fonds, dates, numéros et parties, la table des minutes grossirait sans borne utile et la rétention ne purgerait presque rien. La table séparée garde la ligne de minute bornée par le nombre de clés d'API fois le nombre d'index fois deux modes fois deux stratégies, et la forme reste lisible comme ce que `docs/06:58` demande : « les formes de filtre les plus fréquentes ».
+**Pourquoi cette table.** Une clé de ligne qui porterait la forme aurait une clé distincte par filtre distinct : sur le projet pilote, où un filtre combine librement fonds, dates, numéros et parties, la table des minutes grossirait sans borne utile et la rétention ne purgerait presque rien. La table séparée garde la ligne de minute bornée par le nombre de clés d'API fois le nombre d'index fois deux modes fois deux stratégies, et la forme reste lisible comme ce que `docs/06:58` demande : « les formes de filtre les plus fréquentes ».
 
 Ce que cet ADR **ne décide pas** : la forme exacte de la réponse de `GET /v1/stats`, l'agrégation `group_by=minute|hour|day` et la façon dont `crible stats` lit les analytics ; tout cela relève de ROUTE-STATS.
 

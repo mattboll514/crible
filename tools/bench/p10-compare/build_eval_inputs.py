@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the four ``crible eval`` games of each index (pass B of P10).
 
-For each of the six indexes of ``docs/legifacile/reference/``:
+For each of the six indexes of ``docs/pilote/reference/``:
 
 - ``<index>-dense-primaire.jsonl``: the same lines with the **pgvector query
   vector** of ``data/p10-compare/query-vectors.json`` instead of the text
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--reference-dir",
-        default="docs/legifacile/reference",
+        default="docs/pilote/reference",
         help="folder holding the six <index>.jsonl files",
     )
     parser.add_argument(

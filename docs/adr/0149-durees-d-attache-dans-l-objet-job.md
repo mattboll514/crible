@@ -11,11 +11,11 @@
 
 ## Contexte
 
-### Le besoin, venu du projet Legifacile
+### Le besoin, venu du projet pilote
 
-La tâche quotidienne d'ingestion de Legifacile doit publier **où passent les minutes** d'une attache, sans lire `docker logs` sur la machine qui héberge Crible : ce chemin n'est pas portable — production, Mac mini, sauvegarde, rejeu hors du conteneur. Les mesures MES-02 et MES-08 ont dû analyser les journaux par expression régulière, avec des échecs d'attribution déjà constatés (ticket `02-durees-attache-dans-job.md`, « Impact sur Legifacile »).
+La tâche quotidienne d'ingestion du projet pilote doit publier **où passent les minutes** d'une attache, sans lire `docker logs` sur la machine qui héberge Crible : ce chemin n'est pas portable — production, Mac mini, sauvegarde, rejeu hors du conteneur. Les mesures MES-02 et MES-08 ont dû analyser les journaux par expression régulière, avec des échecs d'attribution déjà constatés (ticket `02-durees-attache-dans-job.md`, « Impact sur le projet pilote »).
 
-Le ticket est `/Users/mattboll/MattCorp/legifacile/tickets-crible/02-durees-attache-dans-job.md`, lu en lecture seule ; c'est un autre projet, il n'est pas modifié par cet ADR.
+Le ticket est `/Users/mattboll/MattCorp/pilote/tickets-crible/02-durees-attache-dans-job.md`, lu en lecture seule ; c'est un autre projet, il n'est pas modifié par cet ADR.
 
 ### Ce qui existe dans le code
 
@@ -35,7 +35,7 @@ L'objet `Job` est rendu par `JobView::to_json` (`crates/crible-server/src/jobs.r
 
 ### Le point de bascule : `?wait=true` n'attend jamais une attache réelle
 
-Une attache réelle dure **253,626 s** par l'ancien envoi de vecteurs en ligne, et **283,155 s** par le chemin de production `write_batch` + `attach_batch` depuis l'inbox, dont **277 815 ms de recette**, soit 98,1 % : c'est la mesure **MES-02 de Legifacile**, projet distinct dont les numéros de mesure recouvrent ceux de Crible, `../legifacile/docs/mesures/MES-02-encodage-quotidien.md:204`, `:511` et `:513` — le ticket lit les 277,8 s comme une durée d'attache, la mesure les donne comme la part de recette de l'attache de production. Le rendu de la soumission, lui, est d'environ 0,02 s (verdict de `@architecte` du 2026-11-11, consigné dans `docs/suivi.md:163`). Une attache réelle dépasse donc **toujours** les 60 s d'ADR-0067 : `?wait=true` rend `202` avec le job `queued` ou `running`, et le client lit le job ensuite. Rendre les durées dans `?wait=true` ne les rendrait jamais pour une attache réelle. Il faut donc un membre **du job**, lisible après coup.
+Une attache réelle dure **253,626 s** par l'ancien envoi de vecteurs en ligne, et **283,155 s** par le chemin de production `write_batch` + `attach_batch` depuis l'inbox, dont **277 815 ms de recette**, soit 98,1 % : c'est la mesure **MES-02 du projet pilote**, projet distinct dont les numéros de mesure recouvrent ceux de Crible, `../pilote/docs/mesures/MES-02-encodage-quotidien.md:204`, `:511` et `:513` — le ticket lit les 277,8 s comme une durée d'attache, la mesure les donne comme la part de recette de l'attache de production. Le rendu de la soumission, lui, est d'environ 0,02 s (verdict de `@architecte` du 2026-11-11, consigné dans `docs/suivi.md:163`). Une attache réelle dépasse donc **toujours** les 60 s d'ADR-0067 : `?wait=true` rend `202` avec le job `queued` ou `running`, et le client lit le job ensuite. Rendre les durées dans `?wait=true` ne les rendrait jamais pour une attache réelle. Il faut donc un membre **du job**, lisible après coup.
 
 ### Le verdict de `@architecte` du 2026-11-11
 
@@ -121,7 +121,7 @@ ADR-0103, décision 3, dit que « les durées de l'attache n'entrent jamais dans
 ## Conséquences
 
 - **Positives** :
-  - la tâche quotidienne de Legifacile publie où passent les minutes **sans lire `docker logs`** : un client HTTP suffit, et le découpage par étape est enfin lisible hors du conteneur ;
+  - la tâche quotidienne du projet pilote publie où passent les minutes **sans lire `docker logs`** : un client HTTP suffit, et le découpage par étape est enfin lisible hors du conteneur ;
   - une seule source : le membre et la ligne de journal sortent de la même valeur et de la même conversion, donc ils ne peuvent pas diverger ;
   - INV-10 et ADR-0042 restent vrais sans exception : le membre est hors du rapport et hors de la table, et un rejeu ne rend rien ;
   - aucune écriture ni aucun format ne change : `jobs.sqlite` garde `format_version = 1`, les analytics et `OpEvent` sont intacts ;
@@ -181,7 +181,7 @@ Après acceptation seulement, sur la branche de la tâche `T02-DUREES-ATTACHE-DA
 
 ## Références
 
-- Ticket : `/Users/mattboll/MattCorp/legifacile/tickets-crible/02-durees-attache-dans-job.md` (« Constat », « Impact sur Legifacile », « Pistes de correction »), lu en lecture seule.
+- Ticket : `/Users/mattboll/MattCorp/pilote/tickets-crible/02-durees-attache-dans-job.md` (« Constat », « Impact sur le projet pilote », « Pistes de correction »), lu en lecture seule.
 - Suivi : `docs/suivi.md:163` (ligne `T02-DUREES-ATTACHE-DANS-JOB`, classe ADR-0143, verdict de `@architecte` du 2026-11-11, chiffres 253 à 278 s et 0,02 s).
 - Code : `crates/crible-store/src/attach.rs:161-168` (`AttachReport::durations`), `:240-258` (`AttachDurations`), `:249-253` (`lexical` à zéro) ; `crates/crible-server/src/jobs.rs:53-121` (`JobView`), `:217-225` (`JobOutcome`), `:377-411` et `:458-474` (rapport en mémoire, `publish_with`), `:1371-1404` (`log_attach_durations`, `millis`) ; `crates/crible-server/src/batches.rs:92-108` et `:177-201` ; `crates/crible-server/src/documents.rs:120-137` et `:181-204` ; `crates/crible-server/src/http.rs:530-545` (`accepted`) ; `crates/crible-server/src/openapi.rs:605-636` (composant `Job`) ; `crates/crible-server/src/analytics.rs:235-248` (`OpEvent`).
 - Tests existants : `crates/crible-server/tests/common/mod.rs:514-566` (`assert_attach_duration_line`), `crates/crible-server/tests/routes_documents.rs:538` (ligne de journal), `crates/crible-store/tests/attacher_lot.rs:989` (`inv_10_replaying_an_applied_batch_changes_nothing`), `crates/crible-server/tests/job_progress.rs:392` (`a_replayed_batch_publishes_no_progress`).

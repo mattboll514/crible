@@ -2,7 +2,7 @@
 """Aggregate the two passes of MES-11 (T14) over the 97 reference questions.
 
 Reads the twelve `crible eval` reports of the two passes (six indexes each, the
-game of `docs/legifacile/reference/` unchanged), then:
+game of `docs/pilote/reference/` unchanged), then:
 
 - means recall@10 and MRR@10 per branch (`lexical`, `hybrid`) over the 97
   questions, and per index;

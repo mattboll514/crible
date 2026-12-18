@@ -20,11 +20,11 @@ use serde_json::{Value, json};
 const MANIFEST_JSON: &str = r#"{
   "format": "crible-batch",
   "format_version": 1,
-  "batch_id": "legifacile-decisions-2026-10-19",
+  "batch_id": "pilot-decisions-2026-10-19",
   "index": "decisions",
   "mode": "upsert",
   "created_at": "2026-10-19T05:42:10Z",
-  "producer": { "name": "legifacile-sync", "version": "…", "host": "macmini" },
+  "producer": { "name": "pilot-sync", "version": "…", "host": "macmini" },
   "model": {
     "hf_id": "lightonai/mDenseOn", "revision": "…", "dims": 768,
     "pooling": "cls", "normalize": true, "prompt_document": "document: ",
@@ -141,11 +141,11 @@ fn doc_example_manifest_is_parsed() {
 
     assert_eq!(manifest.format, "crible-batch");
     assert_eq!(manifest.format_version, 1);
-    assert_eq!(manifest.batch_id, "legifacile-decisions-2026-10-19");
+    assert_eq!(manifest.batch_id, "pilot-decisions-2026-10-19");
     assert_eq!(manifest.index, "decisions");
     assert_eq!(manifest.mode, BatchMode::Upsert);
     assert_eq!(manifest.created_at, "2026-10-19T05:42:10Z");
-    assert_eq!(manifest.producer.name, "legifacile-sync");
+    assert_eq!(manifest.producer.name, "pilot-sync");
     assert_eq!(manifest.model.dims, 768);
     assert_eq!(manifest.model.pooling.as_deref(), Some("cls"));
     assert!(manifest.model.normalize);

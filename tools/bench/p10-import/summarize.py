@@ -25,7 +25,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / "data" / "p10-import"
 
-# Counts of pgvector, as recorded by EXPORTER-BASE-LEGIFACILE on 2026-11-05 and
+# Counts of pgvector, as recorded by EXPORTER-BASE-PILOTE on 2026-11-05 and
 # 2026-11-06 (`docs/suivi.md`), the reference of the acceptance criterion.
 PGVECTOR = {
     "dole": (3_600, 7_653),

@@ -40,7 +40,7 @@ Les contrôles tiennent : `agree` compare les deux parcours sur **16 pools et 18
 
 ### Ce que la mesure ne tranche pas
 
-- **Le nombre de segments.** `synth-large` est **mono-segment**. Or `sparse_window` paie un `segment_of` par passage — une recherche binaire (`partition_point`) dans la table des segments — que `dense_window` ne paie pas. Legifacile compacté aura environ **9 segments** de 1 M passages (`docs/02-architecture.md:179`), et un index nourri par attaches bien davantage. « Segments non contigus » n'existe pas : chaque segment couvre une plage contiguë d'iid (`docs/02:50`, ADR-0006) ; la variable est le **nombre** de segments. C'est l'explication probable de l'avantage du clairsemé, et elle n'est pas mesurée.
+- **Le nombre de segments.** `synth-large` est **mono-segment**. Or `sparse_window` paie un `segment_of` par passage — une recherche binaire (`partition_point`) dans la table des segments — que `dense_window` ne paie pas. Le projet pilote compacté aura environ **9 segments** de 1 M passages (`docs/02-architecture.md:179`), et un index nourri par attaches bien davantage. « Segments non contigus » n'existe pas : chaque segment couvre une plage contiguë d'iid (`docs/02:50`, ADR-0006) ; la variable est le **nombre** de segments. C'est l'explication probable de l'avantage du clairsemé, et elle n'est pas mesurée.
 - **La densité 1,0.** Elle n'est pas constructible sur `synth-large`, qui porte 90 % de vivants : la série monte à 0,90.
 - **Les pools de moins de 100 000 passages.** La campagne ne descend pas en dessous. Les seuls points disponibles (MES-02, à N = 1000) donnent le dense devant de 0,3 à 2,0 % sur 1 k, 10 k et 100 k — dans la dispersion de 16,1 % de cette campagne, donc ils ne concluent rien.
 - **La neutralité du harnais.** La réplique ne fait pas le comptage des vivants ni la comparaison de rang que fait `dense_window` en production : elle est **favorable au dense**, et ce biais va contre la conclusion.
@@ -78,7 +78,7 @@ Ce qui n'est **pas** décidé ici : une règle de seuil par taille de pool (opti
   - le remède éventuel (curseur de segment) ajoute un état à `sparse_window` : il faudra un test qui vérifie le curseur sur des segments de tailles inégales.
 - **À surveiller** :
   - **la mesure multi-segments** : si le clairsemé perd du terrain à mesure que le nombre de segments croît — par exemple au-delà de quelques pour cent sur une copie à 8 segments —, le curseur de segment devient la mise en œuvre à faire, pas une option ;
-  - **le nombre de segments réels de Legifacile** au moment de `DEFINIR-INDEX-LEGIFACILE` : les ~9 segments de `docs/02:179` sont une déduction de la règle de compaction, pas un compte sur les données ;
+  - **le nombre de segments réels du projet pilote** au moment de `DEFINIR-INDEX-PILOTE` : les ~9 segments de `docs/02:179` sont une déduction de la règle de compaction, pas un compte sur les données ;
   - **un point de densité ou de taille où le dense repasserait devant** dans une campagne à ordre alterné : aucun n'existe aujourd'hui, et un seul suffirait à rouvrir la question ;
   - **le budget de `docs/03-recherche.md:143`** : il est tenu par le clairsemé, mais si un index multi-segments ou un pool de 1 M en conteneur le dépassait, la mesure de P8 le dirait avant la conclusion de cet ADR.
 

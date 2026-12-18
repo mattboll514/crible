@@ -1,4 +1,4 @@
-# MES-00 — Référence pgvector actuelle de Legifacile : qualité, fidélité HNSW et latence
+# MES-00 — Référence pgvector actuelle du projet pilote : qualité, fidélité HNSW et latence
 
 Ce document est le rapport de référence de la mesure MES-00. **La campagne du 2026-10-20 est la
 seule campagne de référence** ; la passe du 2026-10-19 est remplacée et résumée en annexe. Les
@@ -7,7 +7,7 @@ résultats de référence des sections 1 à 7 et les fichiers de la section 9 vi
 initiales de cette passe.
 
 - Tâche : `MESURER-REFERENCE-PGVECTOR`
-- Commit : `98355e5` (dépôt Crible) ; mesure exécutée sur le dépôt Legifacile `8ed5321`
+- Commit : `98355e5` (dépôt Crible) ; mesure exécutée sur le dépôt du projet pilote `8ed5321`
 - Machine : Mac mini (Apple M1, 8 cœurs : 4 performance, 4 efficacité), 16 Go de RAM,
   macOS 26.5.2. PostgreSQL tourne dans Docker Desktop 29.6.2 (VM de 8 vCPU et 7,75 Gio de RAM),
   conteneur PostgreSQL 17. Toutes les mesures sont prises depuis l'hôte, par SSH (`$PROD_SSH`),
@@ -355,7 +355,7 @@ le fuseau du Mac mini de production.
 8ed5321
 ```
 
-C'est le commit Legifacile cité au §1.
+C'est le commit du projet pilote cité au §1.
 
 **(c) Modifications suivies.** Commande : `git --no-optional-locks -C "$PROD_REPO" status
 --porcelain`. Le bloc est vide : la commande n'écrit aucune ligne, donc aucun fichier suivi n'est
@@ -513,7 +513,7 @@ Autres contrôles, tous datés dans `/tmp/mes00/out/` :
   `apres_n` 1 052, `avant_id` 1 674 = `apres_id` 1 674, écart 0 — aucune métrique écrite ;
 - aucun service redémarré : 6 conteneurs `Up 13 days`, `RestartCount` 0, `StartedAt`
   2026-10-06T18:24:29Z identique avant et après ; `$PROD_SERVICES` n'a reçu aucune commande ;
-- journaux des scripts sous `/tmp/mes00/logs/` (`LEGIFACILE_LOG_DIR`), dont
+- journaux des scripts sous `/tmp/mes00/logs/` (`PILOT_LOG_DIR`), dont
   `eval_recherche_20261020-094146.log` et `froid_decomposition_20261020-092031.log` ;
 - aucun bytecode écrit dans `$PROD_REPO` (`PYTHONDONTWRITEBYTECODE=1`, et
   `sys.dont_write_bytecode = True` dans les scripts de Crible).
@@ -543,7 +543,7 @@ set -a; . "$HOME/.config/crible/prod.env"; set +a
 test -n "$PROD_REPO" && test -n "$PROD_PGOPTIONS" && test -n "$PROD_DB_CONTAINER"
 mkdir -p /tmp/mes00/out /tmp/mes00/logs
 chmod 700 /tmp/mes00 /tmp/mes00/out /tmp/mes00/logs
-export LEGIFACILE_LOG_DIR=/tmp/mes00/logs
+export PILOT_LOG_DIR=/tmp/mes00/logs
 export PYTHONDONTWRITEBYTECODE=1
 # $EXPORT_TITRES_SQL : requête d'export du harnais, une seule instruction,
 # colonnes id, corpus, text, aucune donnée personnelle (voir le README).
@@ -798,7 +798,7 @@ Deux transformations ont été appliquées, identiques à celles de la passe rem
    changé, et les empreintes ci-dessus sont celles **après** substitution ;
 2. `froid.json` conserve les clés françaises de `froid_decomposition.py` : c'est une sortie
    externe, non renommée. `eval-recherche.md` reste en Markdown, faute d'export JSON côté
-   Legifacile.
+   Le projet pilote.
 
 Une troisième transformation ne porte que sur `…2026-10-20.q0018-ef1000.txt` : l'argv du script qui
 a produit la sortie lui est ajouté en tête, et sa ligne d'en-tête `# machine:` — qui rendait le nom

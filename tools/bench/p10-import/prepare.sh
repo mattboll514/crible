@@ -153,12 +153,12 @@ else
         -v "$MODELS_VOLUME":/models \
         -v "$EXCHANGE":/exchange \
         -v "$EXCHANGE/crible.toml:/etc/crible/crible.toml:ro" \
-        -v "$ROOT/data/legifacile-full/dole/dole-full-v1:/exchange/inbox/dole-full-v1:ro" \
-        -v "$ROOT/data/legifacile-full/sarde/sarde-full-v1:/exchange/inbox/sarde-full-v1:ro" \
-        -v "$ROOT/data/legifacile-full/titres/titres-full-v2:/exchange/inbox/titres-full-v2:ro" \
-        -v "$ROOT/data/legifacile-full/jorf/jorf-full-v1:/exchange/inbox/jorf-full-v1:ro" \
-        -v "$ROOT/data/legifacile-full/articles/articles-full-v1:/exchange/inbox/articles-full-v1:ro" \
-        -v "$ROOT/data/legifacile-full/decisions/decisions-full-v1:/exchange/inbox/decisions-full-v1:ro" \
+        -v "$ROOT/data/pilot-full/dole/dole-full-v1:/exchange/inbox/dole-full-v1:ro" \
+        -v "$ROOT/data/pilot-full/sarde/sarde-full-v1:/exchange/inbox/sarde-full-v1:ro" \
+        -v "$ROOT/data/pilot-full/titres/titres-full-v2:/exchange/inbox/titres-full-v2:ro" \
+        -v "$ROOT/data/pilot-full/jorf/jorf-full-v1:/exchange/inbox/jorf-full-v1:ro" \
+        -v "$ROOT/data/pilot-full/articles/articles-full-v1:/exchange/inbox/articles-full-v1:ro" \
+        -v "$ROOT/data/pilot-full/decisions/decisions-full-v1:/exchange/inbox/decisions-full-v1:ro" \
         "$IMAGE"
 fi
 

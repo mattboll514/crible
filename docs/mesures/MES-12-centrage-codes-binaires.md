@@ -18,7 +18,7 @@
   de la mesure** (même remarque que MES-01).
 - Machine : MacBook Air Apple M3 (`Mac15,12`, 8 cœurs), 24 Go de RAM,
   macOS 15.7.7 (24G720), APFS, mesure native.
-- Jeu de données : `data/legifacile-sample/`, 257 626 passages, six index de
+- Jeu de données : `data/pilot-sample/`, 257 626 passages, six index de
   mesure sous `data/mes01/indexes/` (cf. MES-01, campagne du 2026-10-27).
   `queries.jsonl` SHA-256
   `fdaa2794b027307cb9ac2e69c2dcb3a0f25ac5ff59b830b9c19ec359310391c6`.

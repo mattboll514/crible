@@ -3,7 +3,7 @@
 Harnais de la **passe A** de la tâche `COMPARER-AVEC-PGVECTOR` : le rejeu des 97 lignes du jeu de
 référence contre la production pgvector, en lecture seule. Il applique le protocole d'ADR-0140
 (décisions 1, 3, 4, 9, 10 et 11). Il ne modifie ni le code de production, ni un ADR, ni un document
-de conception ; il n'écrit aucun fichier dans le dépôt Legifacile.
+de conception ; il n'écrit aucun fichier dans le dépôt du projet pilote.
 
 | Fichier | Rôle | Où il tourne |
 |---|---|---|
@@ -34,7 +34,7 @@ Chaque bloc est annoté `[local]` ou `[distant]`.
 ```bash
 # [local] entrée de la passe : les 97 textes joints à mcp.jsonl
 python3 tools/bench/p10-compare/build_inputs.py \
-    --reference-dir docs/legifacile/reference \
+    --reference-dir docs/pilote/reference \
     --mes00-queries data/mes00/queries.json \
     --output data/p10-compare/queries.json
 # -> « sha256 <empreinte> » sur la sortie standard
@@ -50,7 +50,7 @@ scp tools/bench/p10-compare/{queries,encode_queries,replay,counts}.py \
 # [distant] environnement de chaque commande : PATH de macOS (le shell non interactif
 #   n'hérite pas de celui de macOS), $PROD_REPO et $PROD_PGOPTIONS transmises dans la
 #   ligne de commande depuis .env.prod (jamais écrites dans un fichier), et
-#   PYTHONDONTWRITEBYTECODE=1. L'interpréteur est celui du projet Legifacile :
+#   PYTHONDONTWRITEBYTECODE=1. L'interpréteur est celui du projet pilote :
 #   "$PROD_REPO/.venv/bin/python"
 
 # [distant] comptes AVANT
@@ -141,7 +141,7 @@ explicite ; chaque rapport reste le rapport brut de `crible eval`, sans retouche
 
 ## Audit du jeu après actualisation
 
-`audit_expected.py` relit les six fichiers de `docs/legifacile/reference/` et interroge, en
+`audit_expected.py` relit les six fichiers de `docs/pilote/reference/` et interroge, en
 lecture seule, les `records.sqlite` du volume importé. Il écrit un JSON qui ne porte que des `id`,
 des `doc_id`, des états et des dates : ni texte de requête ni valeur de filtre (ADR-0125,
 décision 16). Le dossier de sortie reste sous `data/`, gitignoré.
@@ -154,7 +154,7 @@ docker run --rm \
     -v "$PWD/data/p10-compare:/out" \
     python:3.12-slim \
     python3 /repo/tools/bench/p10-compare/audit_expected.py \
-    --reference-dir /repo/docs/legifacile/reference \
+    --reference-dir /repo/docs/pilote/reference \
     --data /data \
     --output /out/audit-after.json
 ```

@@ -34,7 +34,7 @@ La dérivation **retire** la lecture de `live_iids` du commit — 517,8 ms à 8,
 
 Deux des quatre requêtes sont bornées par les index de `docs/02` ; les deux autres ne le sont pas. Le § 10.6 en tire la conclusion : « la dérivation n'est pas en cause dans son principe, mais dans ses requêtes ».
 
-MES-08 (`docs/mesures/MES-08-duree-attache-quotidienne.md`, campagne du 2026-10-25) retrouve le même coût par un autre chemin, celui d'une attache réelle : sur `synth-large` (7,74 M passages vivants), une attache de 1 000 à 3 002 passages dure 3 257 à 3 333 ms, dont **3 207 à 3 219 ms dans l'étape `snapshot`**, soit 96,6 à 98,5 %. Extrapolé à l'échelle de Legifacile, le commit de génération pèse donc l'essentiel d'une attache quotidienne (≈ 3,2 s). Le coût de l'attache est aujourd'hui une fonction du plan d'exécution de deux requêtes, pas du lot attaché : l'étape `snapshot` est plate en taille de lot (+0,4 % de 1 000 à 3 002 passages).
+MES-08 (`docs/mesures/MES-08-duree-attache-quotidienne.md`, campagne du 2026-10-25) retrouve le même coût par un autre chemin, celui d'une attache réelle : sur `synth-large` (7,74 M passages vivants), une attache de 1 000 à 3 002 passages dure 3 257 à 3 333 ms, dont **3 207 à 3 219 ms dans l'étape `snapshot`**, soit 96,6 à 98,5 %. Extrapolé à l'échelle du projet pilote, le commit de génération pèse donc l'essentiel d'une attache quotidienne (≈ 3,2 s). Le coût de l'attache est aujourd'hui une fonction du plan d'exécution de deux requêtes, pas du lot attaché : l'étape `snapshot` est plate en taille de lot (+0,4 % de 1 000 à 3 002 passages).
 
 ### Où le coût se trouve dans le code
 
@@ -119,7 +119,7 @@ Aucun changement de schéma, aucune migration, aucune question INV-15, aucun co�
 
 - **Positives** :
   - le commit cesse de payer la taille de l'index : les 2,92 s du § 10.5 disparaissent du chemin, soit l'essentiel des 3 085 ms mesurés à 8,58 M ;
-  - l'attache quotidienne à l'échelle de Legifacile redevient bornée par le lot et par la recette, non par un plan d'exécution ;
+  - l'attache quotidienne à l'échelle du projet pilote redevient bornée par le lot et par la recette, non par un plan d'exécution ;
   - aucun changement de schéma, aucune migration, aucun `format_version`, aucun coût d'ouverture : INV-15 n'est pas en cause et les index de `docs/02` restent ceux de la conception ;
   - une seule description du delta circule — celle que l'appelant écrit — au lieu d'une seconde, reconstruite par estampille de génération ; une divergence entre les deux ne peut plus exister ;
   - l'ordre du commit ne change pas : transaction, puis instantané, puis manifeste, puis publication (INV-02, INV-03).

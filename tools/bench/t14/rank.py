@@ -2,7 +2,7 @@
 """Rank of an expected document for the identifier probes (MES-11, campaign T14).
 
 The measure of ADR-0148 needs the absolute lexical and hybrid rank of a document
-on the full indexes, exactly as the ticket 14 of Legifacile read it with
+on the full indexes, exactly as the ticket 14 of the pilot project read it with
 `explain_ids`. The CLI has no `explain_ids` option, so this harness asks
 `crible search` for `k = 1000` results and locates the document in the answer.
 A document absent from the 1 000 first results is reported as `null` with

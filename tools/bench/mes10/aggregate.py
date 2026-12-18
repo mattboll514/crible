@@ -1155,7 +1155,7 @@ def main() -> int:
     parser.add_argument(
         "--queries",
         type=Path,
-        default=ROOT / "data" / "legifacile-sample" / "queries.jsonl",
+        default=ROOT / "data" / "pilot-sample" / "queries.jsonl",
     )
     parser.add_argument(
         "--vectors",

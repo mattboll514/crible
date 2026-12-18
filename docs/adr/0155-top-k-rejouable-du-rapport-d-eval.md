@@ -3,7 +3,7 @@
 - **Statut** : Accepté (décidé par le propriétaire le 2026-11-12)
 - **Date** : 2026-11-12 (proposition et acceptation)
 - **Décideurs** : propriétaire
-- **Proposé par** : agent `@greffier`, tâche `T16-TOP-K-REJOUABLE` (v1.1), sur le verdict de `@architecte` du 2026-11-12 et le ticket 16 du dépôt Legifacile (`../legifacile/tickets-crible/16-reference-top-k-rejouable.md`)
+- **Proposé par** : agent `@greffier`, tâche `T16-TOP-K-REJOUABLE` (v1.1), sur le verdict de `@architecte` du 2026-11-12 et le ticket 16 du dépôt du projet pilote (`../pilote/tickets-crible/16-reference-top-k-rejouable.md`)
 - **Remplace** : — (complète ADR-0125, décisions 11, 12 et 16, et ADR-0131, décision 7, sans modifier le corps d'un ADR accepté, comme ADR-0131 l'a fait pour ADR-0125)
 - **Décision** : accepté par le propriétaire le 2026-11-12, sa réponse : « ADR-0155 accepté, tu peux lancer T16 », tel que proposé ; le tableau d'application de la décision 10 est appliqué aux documents de conception le 2026-11-12 ; erratum du 2026-11-12 compris, confirmé par le propriétaire le 2026-11-12, sa réponse : « l'erratum est accepté, tu peux commiter et fusionner ».
 
@@ -22,7 +22,7 @@
 
 ### Le besoin, et d'où il vient
 
-Le ticket 16 du dépôt Legifacile constate que Legifacile mesure la qualité de ce qu'il sert en comparant le top 10 de chaque requête à un **rendu figé** de la sandbox pgvector. Ce rendu date du 2026-11-06, et le moteur qui l'a produit n'est plus servi : MES-05 le dit, « pgvector, moteur arrêté, a été figé ». Chaque mise à jour DILA éloigne donc ce rendu de l'index courant, et la comparaison ne peut plus rien attribuer.
+Le ticket 16 du dépôt du projet pilote constate que le projet pilote mesure la qualité de ce qu'il sert en comparant le top 10 de chaque requête à un **rendu figé** de la sandbox pgvector. Ce rendu date du 2026-11-06, et le moteur qui l'a produit n'est plus servi : MES-05 le dit, « pgvector, moteur arrêté, a été figé ». Chaque mise à jour DILA éloigne donc ce rendu de l'index courant, et la comparaison ne peut plus rien attribuer.
 
 MES-05 du 2026-11-11 donne trois recouvrements du top 10 sur 97 lignes : **0,520619** pour le MCP `recherche_semantique` (hybride servi), **0,520619** pour Crible hybride à filtres égaux, et **0,935052** pour Crible dense. Le rapport attribue l'écart dense de **0,065** « à la fois [au] changement de moteur d'encodage et [à] la dérive des données entre le 6 et le 11 novembre ». C'est exact, et c'est le problème : aucune des deux campagnes ne peut être rejouée sur l'état de l'autre.
 
@@ -50,7 +50,7 @@ Cet ADR **complète** ADR-0125 (décisions 11, 12 et 16) et ADR-0131 (décision 
 - Le run **groupé par document** existe déjà et rend ses `doc_id` externes, meilleur d'abord : `Run.docs` est décrit comme « External `doc_id` of the results, best first » (`crates/crible/src/eval.rs:200-204`), et le run groupé qui porte la qualité est construit à `.rs:695-705`. La liste ordonnée demandée est donc déjà collectée ; elle n'est simplement pas écrite dans le rapport.
 - `ModelConfig::fingerprint` rend le blake3 du JSON canonique d'ADR-0028, en **hexadécimal minuscule nu** (`crates/crible-core/src/model.rs:337-375`). Pour un modèle `kind: "external"`, la validation n'exige ni `hf_id`, ni `revision`, ni `files` (`crates/crible-core/src/model.rs:305-307`), et l'empreinte ne hasherait donc que `dims` et `normalize` : elle ne dirait rien de l'encodeur.
 - `blake3` est déjà une dépendance Rust (`docs/07-stack-et-deploiement.md:44`) et Python (ADR-0034) : aucune dépendance nouvelle.
-- Le jeu de référence de Legifacile est déjà versionné sous `docs/legifacile/reference/` (ADR-0138), et `docs/06-observabilite.md:150-179` décrit la commande, ses mesures, sa régression et ses sorties.
+- Le jeu de référence du projet pilote est déjà versionné sous `docs/pilote/reference/` (ADR-0138), et `docs/06-observabilite.md:150-179` décrit la commande, ses mesures, sa régression et ses sorties.
 
 ## Décision
 
@@ -102,8 +102,8 @@ Précisions :
 - `exact_threshold` et N sont des **préconditions de l'instance** en mode API (ADR-0131, décision 9) ; l'encodeur et sa précision en sont aussi. Écrire une empreinte de modèle dans un rapport API laisserait croire que la campagne l'a lue ou imposée, alors qu'elle ne lit que la réponse du serveur ;
 - `queries_fingerprint` ne décrit que le fichier d'entrée : il ne dépend ni du mode, ni de l'instance, et il est donc écrit partout ;
 - `doc_ids` est rempli par le run **groupé** de la qualité, comme en local (`group_by: "document"`, `passages_per_document: 1`, ADR-0131, décision 8) ;
-- **limite à écrire explicitement.** Le mode API de `crible eval` vise la route **simple** `POST /v1/indexes/{index}/search` (ADR-0131, décision 1). La route **multi-index** `POST /v1/search`, celle qui sert Legifacile, a été écartée par cette même décision 1, parce que sa réponse ne porte pas de `generation` scalaire mais `targets: [{ "index", "generation", "pool_size" }]` (ADR-0110, décision 1). **T16 ne rend donc pas le top-k servi par la route multi-index rejouable.** L'atteindre demanderait un ADR qui remplace ADR-0131, décision 1, hors du périmètre de cette tâche ;
-- cette limite est écrite dans l'ADR, dans `docs/06` à l'application et dans le Markdown du rapport, pour qu'un lecteur de Legifacile ne croie pas couvert ce qui ne l'est pas.
+- **limite à écrire explicitement.** Le mode API de `crible eval` vise la route **simple** `POST /v1/indexes/{index}/search` (ADR-0131, décision 1). La route **multi-index** `POST /v1/search`, celle qui sert le projet pilote, a été écartée par cette même décision 1, parce que sa réponse ne porte pas de `generation` scalaire mais `targets: [{ "index", "generation", "pool_size" }]` (ADR-0110, décision 1). **T16 ne rend donc pas le top-k servi par la route multi-index rejouable.** L'atteindre demanderait un ADR qui remplace ADR-0131, décision 1, hors du périmètre de cette tâche ;
+- cette limite est écrite dans l'ADR, dans `docs/06` à l'application et dans le Markdown du rapport, pour qu'un lecteur du projet pilote ne croie pas couvert ce qui ne l'est pas.
 
 ### Décision 5 — `--baseline` compare les top-k, sans changer le code de sortie
 
@@ -150,7 +150,7 @@ Précisions :
 Précisions :
 
 - la règle 11 d'`AGENTS.md`, INV-13 et ADR-0032 sont respectées : le `doc_id` externe est le seul identifiant visible hors du moteur, et il l'est déjà dans toute réponse de recherche ;
-- ADR-0125, décision 16, borne l'identification **des requêtes** — par leur `id`, sans texte ni valeur de filtre — et n'interdit pas des `doc_id` de résultat. L'ADR-0138 a par ailleurs déjà versionné le jeu de référence de Legifacile sous `docs/legifacile/reference/`, qui ne contient aucune requête d'utilisateur final ;
+- ADR-0125, décision 16, borne l'identification **des requêtes** — par leur `id`, sans texte ni valeur de filtre — et n'interdit pas des `doc_id` de résultat. L'ADR-0138 a par ailleurs déjà versionné le jeu de référence du projet pilote sous `docs/pilote/reference/`, qui ne contient aucune requête d'utilisateur final ;
 - `queries_fingerprint` ne divulgue rien : c'est un hash, et il n'est pas réversible sur un jeu de phrases ;
 - le coût est borné et daté : environ **97 × 10 identifiants**, soit **~20 Ko** par index et par mode. Le rapport reste un artefact unique, versionné par `@git`, jamais réécrit (ADR-0125, décision 13) ;
 - les listes viennent de réponses déjà rendues à la commande : aucune donnée nouvelle n'est lue dans l'index pour les produire.
@@ -199,13 +199,13 @@ Précisions :
   - le rapport grossit d'environ **20 Ko** par index et par mode, soit ~60 Ko pour une campagne à trois modes ;
   - une **troisième** version entre dans le lecteur de `--baseline` : le code de lecture gagne une branche, et chaque version future en ajoutera une ;
   - la comparaison de top-k est **informative** : un lecteur qui attend un garde-fou automatique contre un réordonnancement ne l'aura pas ;
-  - le **mode API reste borné à la route simple** : le top-k servi par la route multi-index, celui de Legifacile, n'est pas couvert, et le ticket 16 n'est donc pas entièrement satisfait pour le servi ;
+  - le **mode API reste borné à la route simple** : le top-k servi par la route multi-index, celui du projet pilote, n'est pas couvert, et le ticket 16 n'est donc pas entièrement satisfait pour le servi ;
   - `queries_fingerprint` demande une forme canonique écrite une fois de plus, et un test qui la fige.
 - **À surveiller** :
   - la **taille** du rapport si `k` ou le nombre de requêtes augmente : 97 × 10 tient, 97 × 100 demanderait une décision ;
   - le **recouvrement de top-k** après chaque mise à jour DILA : une baisse sans changement d'empreinte est une dérive des données, pas une régression, et la lecture doit rester prudente ;
   - les **quasi-égalités fp16** sur une autre architecture (ADR-0070) : un écart de top-k entre deux machines de modèles de CPU différents n'est pas forcément un défaut ;
-  - un besoin du **top-k servi** par la route multi-index : il demanderait un ADR qui remplace ADR-0131, décision 1, et la question se rouvrira si Legifacile en dépend pour J7 ;
+  - un besoin du **top-k servi** par la route multi-index : il demanderait un ADR qui remplace ADR-0131, décision 1, et la question se rouvrira si le projet pilote en dépend pour J7 ;
   - la stabilité de la forme canonique du jeu : la changer invaliderait toutes les empreintes passées sans invalider les rapports, ce qui rendrait la comparaison d'attribution muette pour les campagnes antérieures.
 
 ## Alternatives écartées
@@ -213,7 +213,7 @@ Précisions :
 | Alternative | Pourquoi écartée |
 |---|---|
 | Un fichier annexe, `--record-top-k` et `--compare-top-k` | Deux artefacts à garder synchronisés, et le rapport cesserait d'être la source unique d'une campagne ; c'est contraire à ADR-0125, décisions 11 et 13 |
-| Écrire des clés `doc_id#ord` dans `doc_ids` | Le jugement est au document (ADR-0125, décision 4 ; ADR-0092, décision 2) ; la fidélité au passage a déjà ses métriques, et une clé de passage rendrait la comparaison de Legifacile dépendante du découpage |
+| Écrire des clés `doc_id#ord` dans `doc_ids` | Le jugement est au document (ADR-0125, décision 4 ; ADR-0092, décision 2) ; la fidélité au passage a déjà ses métriques, et une clé de passage rendrait la comparaison du projet pilote dépendante du découpage |
 | Faire échouer `--baseline` sur le recouvrement de top-k | La dérive des données déplace le top-k sans régression du moteur ; ADR-0125, décision 12, ne fait valoir 1 qu'aux moyennes de qualité et de fidélité |
 | Refuser une référence d'une autre génération ou d'une autre empreinte | Cela rendrait la cause ambiguë, pas les chiffres faux ; refuser priverait le lecteur du seul chiffre disponible, et la mention d'attribution suffit |
 | Hasher les octets bruts du jeu de requêtes | Un simple reformatage du fichier changerait le hash sans changer le jeu, et ferait croire à une campagne différente |
@@ -225,7 +225,7 @@ Précisions :
 
 ## Références
 
-Les ADR cités dans ce document sont ceux de **Crible**, sauf mention « ADR de Legifacile ». La source du besoin est le ticket **16 de Legifacile** (`../legifacile/tickets-crible/16-reference-top-k-rejouable.md`), lu en lecture seule ; ses ADR, s'il en cite, sont ceux de son dépôt.
+Les ADR cités dans ce document sont ceux de **Crible**, sauf mention « ADR du projet pilote ». La source du besoin est le ticket **16 du projet pilote** (`../pilote/tickets-crible/16-reference-top-k-rejouable.md`), lu en lecture seule ; ses ADR, s'il en cite, sont ceux de son dépôt.
 
 - Fiche et suivi : `docs/suivi.md:178` (`T16-TOP-K-REJOUABLE`, classe provisoire d'ADR-0143) ; verdict de `@architecte` du 2026-11-12 (NON-COUVERT, ajout compatible).
 - Conception : `docs/06-observabilite.md:150-179` (« Éval : `crible eval` ») ; `docs/mesures/README.md:7` (rapports d'éval) ; `docs/07-stack-et-deploiement.md:44` (`blake3`) ; `docs/08-invariants-et-tests.md` (INV-13, INV-15).

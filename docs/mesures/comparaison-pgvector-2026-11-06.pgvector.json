@@ -6,7 +6,7 @@
   "fixed_date": "2026-11-03",
   "machine": "Mac mini de production (Apple M1, 8 cœurs, 16 Go), PostgreSQL 17 dans Docker Desktop ; latence indicative (ADR-0129, décision 7 point 5)",
   "dataset": {
-    "name": "jeu de référence Legifacile",
+    "name": "jeu de référence the pilot project",
     "queries": 97,
     "k": 10,
     "dedupliquer": "document",

@@ -2,7 +2,7 @@
 
 """Prepare the query list of MES-04 for the Rust harness.
 
-``data/legifacile-sample/queries.jsonl`` carries the 300 reference queries with
+``data/pilot-sample/queries.jsonl`` carries the 300 reference queries with
 their metadata (``corpus``, ``structure``, ``expected``…). The Rust harness only
 needs an opaque identifier and a text, so this script writes a reduced JSONL to
 ``data/mes04/`` (gitignored). No query text is printed, and the reduced file
@@ -22,8 +22,8 @@ from pathlib import Path
 
 #: Repository root, three levels above this file.
 ROOT = Path(__file__).resolve().parents[3]
-#: Reference queries of the Legifacile sample.
-DEFAULT_QUERIES = ROOT / "data/legifacile-sample/queries.jsonl"
+#: Reference queries of the pilot sample.
+DEFAULT_QUERIES = ROOT / "data/pilot-sample/queries.jsonl"
 #: Working directory of the campaign (gitignored).
 DEFAULT_OUT = ROOT / "data/mes04"
 

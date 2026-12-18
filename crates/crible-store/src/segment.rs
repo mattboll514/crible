@@ -514,7 +514,7 @@ impl SegmentReader {
     ///
     /// **Cost of the checksum.** `open` reads the whole vector file once to
     /// verify its blake3 checksum, as the segment task requires ("a corrupted
-    /// checksum is detected at open time"). At the scale of Legifacile that is
+    /// checksum is detected at open time"). At the scale of the pilot project that is
     /// about 13 GB per open. The policy is unchanged here: the generation
     /// snapshot reads the metadata through `read_meta` and the binary codes
     /// through `crate::codes::load_codes`, which reads `codes.bin` without
@@ -938,7 +938,7 @@ fn validate_segment_id(segment_id: &str) -> Result<(), CribleError> {
 /// checksum of `vectors.*` is deliberately **not** verified here:
 /// [`SegmentReader::open`] does that, and the snapshot of a generation only
 /// needs the metadata. Verifying the checksum costs a full read of the vector
-/// file (about 13 GB at the scale of Legifacile), which the per-generation
+/// file (about 13 GB at the scale of the pilot project), which the per-generation
 /// snapshot must not pay.
 pub(crate) fn read_meta(segment_dir: &Path) -> Result<SegmentMeta, CribleError> {
     let manifest_path = segment_dir.join(MANIFEST_FILE_NAME);

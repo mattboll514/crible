@@ -37,7 +37,7 @@ Le seuil de la fiche est de 1 ms au p95 : la branche « négligeable, la tâche 
 - **Une compaction crée une époque neuve, donc des segments neufs.** `segments.segment_id` vaut `c<E>-<iid_start>` et `batch_id` vaut `compaction-e<E>-e<E+1>` (ADR-0115 ; `docs/02:108`).
 - **Une génération est visible entièrement ou pas du tout** (INV-03), et la publication est un seul point (`docs/02:120`, `:129`, `:138`). La configuration et l'instantané sont publiés ensemble sous un seul verrou (`Published`, `crates/crible-server/src/jobs.rs:607-631`, `:794-812` ; ADR-0105, décision 4).
 - **Les lectures ne sont jamais bloquées par une écriture** (INV-02 ; `docs/08:10`), et MES-16 (ADR-0113) en fixe le critère mesuré.
-- **Ce qui est parcouru en entier à chaque requête est en RAM ; ce qui est lu pour quelques candidats reste en mmap** (`docs/02:224`). Les vecteurs de référence restent en mmap : 13,2 Go pour Legifacile (`docs/02:233`).
+- **Ce qui est parcouru en entier à chaque requête est en RAM ; ce qui est lu pour quelques candidats reste en mmap** (`docs/02:224`). Les vecteurs de référence restent en mmap : 13,2 Go pour le projet pilote (`docs/02:233`).
 - **La récupération des époques est gouvernée par les instantanés.** `reclaim_epochs` supprime une époque que ni le magasin ni un instantané ne tient (`crates/crible-store/src/compact.rs:189-209`), et un instantané tient son époque par une `EpochLease` (`crates/crible-store/src/generation.rs:326-327`, ADR-0065, ADR-0017).
 
 ### Les points non couverts
