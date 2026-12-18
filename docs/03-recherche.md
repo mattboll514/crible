@@ -146,6 +146,32 @@ Le reclassement est une étape facultative, après `fetch` (ADR-0164, ADR-0165, 
 
 La durée du reclassement entre dans `total` et apparaît dans `debug.timings_ms.rerank` ; les colonnes des analytics ne changent pas (ADR-0165, décision 8).
 
+### Coupe, fenêtres et bornes (1.2.1)
+
+Le reranker lit au plus 128 jetons de la requête et 512 du passage. La réponse le signale par `rerank_query_truncated` et par `rerank_truncated` sur chaque résultat ; `rerank.windows: true` juge un passage long sur au plus quatre fenêtres de 512 jetons et garde la meilleure (ADR-0168). `[reranker].max_candidates` et `[reranker].max_waiting` bornent la part du reranker sur un GPU partagé (ADR-0170).
+
+### Quand reclasser (1.2.1, ticket 09 de CSA-AI)
+
+Le reranker est un modèle croisé entraîné sur des **questions en langage naturel**. Il ne gagne pas partout, et la mesure de CSA-AI du 2026-12-18 (10 textes de référence en français technique, 40 candidats reclassés, hybride en face) le montre :
+
+| Forme de la requête | Hybride seul | Hybride + reranker |
+|---|---|---|
+| question complète, passée telle quelle (213 cas, bonne clause gardée) | 93,0 % | 91,5 % |
+| mots-clés écrits par un LLM, rejoués (115 cas) | 104 | 97 |
+| phrase longue tirée d'un vrai cahier des charges (10 cas) | 1 | **6** |
+| bout en bout, le LLM écrivant ses requêtes (122 cas) | — | −9,8 points (p = 0,043) |
+
+Sur des requêtes en mots-clés, le meilleur `rerank_score` a une médiane de 0,72 en sigmoïde, et un quart des requêtes est sous 0,49 : le score ne se prête pas à un seuil absolu.
+
+Règles d'usage qui en découlent :
+
+- **reclasser** une requête formulée comme une phrase ou une question, en particulier longue et précise (exigence, clause, passage cité) : c'est là que le modèle croisé départage ce que la fusion classe mal ;
+- **ne pas reclasser** une requête en mots-clés : l'hybride la sert mieux, et le reranker la dégrade ;
+- **ne pas filtrer sur `rerank_score`** par un seuil absolu : comparer plutôt les deux ordres (`score` et `rank_before_rerank` sous `debug`), ou garder un seuil relatif au meilleur résultat ;
+- **garder la requête sous 128 jetons** du tokenizer du reranker, ou lire `rerank_query_truncated` : une requête précédée de contexte perd sa fin (ticket 05 : 800 caractères de contexte font tomber la pertinence de 0,94 à 0,006).
+
+**Piste non mesurée : un gabarit de requête.** Un client qui écrit ses requêtes en mots-clés pour l'hybride peut envoyer au reranker une **phrase** : la question de l'utilisateur, ou une reformulation en une phrase, plutôt que la liste de mots-clés. Crible juge `query` telle qu'elle arrive ; la piste se mesure donc côté client, en rejouant le banc de CSA-AI avec deux `query` par question (mots-clés pour la recherche sans `rerank`, phrase pour la recherche avec `rerank`). Une instruction ajoutée par Crible devant la requête n'est pas retenue sans mesure : le modèle n'a pas été entraîné avec, et elle consommerait le budget de 128 jetons.
+
 ## Budget de latence indicatif
 
 À remplacer par les mesures. Échelle Legifacile. La latence **contraignante** (p95 ≤ 698 ms, MES-00) ne vaut que sur le Mac mini en conteneur, portée par `MESURER-SUR-MAC-MINI` (P10) ; les mesures prises sur la machine de développement sont **indicatives** (ADR-0129).
