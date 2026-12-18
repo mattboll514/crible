@@ -229,11 +229,15 @@ relatif, chaque chemin et son contenu entrant dans le calcul (voir
 change pas la somme.
 
 ```
-synth-small : blake3:664cc83225e5a1f4e8c6feddf34b3f19372f71de097cc6e0adfcf91e422f1142
+synth-small : blake3:d2040cb2f9f2a1935eb5a51f45e652226ddcf3f211d04d2052dba7614ef2e040
 ```
 
 Elle couvre `index.json`, les trois lots, `queries.jsonl` et `expected.jsonl`.
 `reference_topk.py` la réaffiche après avoir écrit `expected.jsonl`.
+
+Cette somme a changé le **2026-12-18** : `producer.version` du manifeste suit la
+version du paquet, passée à `1.2.1` (VERSION-1.2.1) ; aucun contenu du jeu ne
+change.
 
 Cette somme a changé le **2026-12-15** : `producer.version` du manifeste suit la
 version du paquet, passée à `1.2.0` (VERSION-1.2.0) ; aucun contenu du jeu ne
