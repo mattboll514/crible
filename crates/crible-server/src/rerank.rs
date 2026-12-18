@@ -22,6 +22,7 @@ use std::sync::Arc;
 
 use crible_core::error::CribleError;
 use crible_encode::Reranker;
+use crible_encode::rerank::Judgement;
 use crible_search::pipeline::RankedHit;
 
 use crate::error;
@@ -29,24 +30,36 @@ use crate::error;
 /// Largest `rerank.candidates` (ADR-0165, decision 1).
 pub(crate) const MAX_CANDIDATES: usize = 200;
 
-/// A reranked request, validated: the reranker, the text it judges, and the
-/// number of candidates the search returns to it.
+/// The `rerank` member of a request, parsed: `candidates`, and `windows`
+/// (ADR-0165, decision 1; ADR-0168, decision 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RerankRequest {
+    pub(crate) candidates: usize,
+    pub(crate) windows: bool,
+}
+
+/// A reranked request, validated: the reranker, the text it judges, the
+/// number of candidates the search returns to it, and whether long passages
+/// are judged on windows.
 #[derive(Clone)]
 pub(crate) struct RerankPlan {
     pub(crate) reranker: Arc<Reranker>,
     pub(crate) query: String,
     pub(crate) candidates: usize,
+    pub(crate) windows: bool,
 }
 
 impl RerankPlan {
     /// Validates the `rerank` of a request against the reranker of the
     /// instance (ADR-0165, decision 5).
     pub(crate) fn check(
-        candidates: Option<usize>,
+        request: Option<RerankRequest>,
         reranker: Option<Arc<Reranker>>,
         query: Option<&str>,
         k: usize,
     ) -> Result<Option<Self>, CribleError> {
+        let windows = request.is_some_and(|request| request.windows);
+        let candidates = request.map(|request| request.candidates);
         let Some(candidates) = validate(candidates, reranker.is_some(), query, k)? else {
             return Ok(None);
         };
@@ -55,6 +68,7 @@ impl RerankPlan {
                 reranker,
                 query: query.to_owned(),
                 candidates,
+                windows,
             })),
             _ => Err(error::internal(
                 "a validated rerank lost its reranker or its query",
@@ -97,6 +111,12 @@ pub(crate) struct Reordered {
     /// Rank of the unit of each kept entry in the search, from 1, aligned
     /// with `order`.
     pub(crate) ranks_before: Vec<u32>,
+    /// Whether the reranker left the end of each kept entry unread, aligned
+    /// with `order` (ADR-0168, decision 1).
+    pub(crate) truncated: Vec<bool>,
+    /// Whether the reranker left the end of the query unread (ADR-0168,
+    /// decision 2).
+    pub(crate) query_truncated: bool,
 }
 
 /// Cuts the entries into units: one per entry, or, `by_document`, one per run
@@ -113,17 +133,37 @@ pub(crate) fn units(unit_keys: &[String], by_document: bool) -> Vec<Vec<usize>> 
     units
 }
 
-/// Scores the texts against the query of `plan`, one score per text.
-pub(crate) fn score(plan: &RerankPlan, texts: &[&str]) -> Result<Vec<f32>, CribleError> {
-    let scores = plan.reranker.score(&plan.query, texts)?;
-    if scores.len() != texts.len() {
+/// Judges the texts against the query of `plan`: one score and one cut per
+/// text, and the cut of the query (ADR-0168).
+pub(crate) fn score(plan: &RerankPlan, texts: &[&str]) -> Result<Judgement, CribleError> {
+    let judgement = plan.reranker.judge(&plan.query, texts, plan.windows)?;
+    if judgement.scores.len() != texts.len() || judgement.passages_truncated.len() != texts.len() {
         return Err(error::internal(format!(
             "the reranker returned {} scores for {} passages",
-            scores.len(),
+            judgement.scores.len(),
             texts.len()
         )));
     }
-    Ok(scores)
+    Ok(judgement)
+}
+
+/// Reorders the units by the judgement of their entries, as [`reorder`], and
+/// carries the cuts of the kept entries and of the query.
+pub(crate) fn reorder_judged(judgement: &Judgement, units: &[Vec<usize>], k: usize) -> Reordered {
+    let mut reordered = reorder(&judgement.scores, units, k);
+    reordered.truncated = reordered
+        .order
+        .iter()
+        .map(|&entry| {
+            judgement
+                .passages_truncated
+                .get(entry)
+                .copied()
+                .unwrap_or(false)
+        })
+        .collect();
+    reordered.query_truncated = judgement.query_truncated;
+    reordered
 }
 
 /// Reorders the units by the scores of their entries and keeps the first `k`.
@@ -150,6 +190,8 @@ pub(crate) fn reorder(scores: &[f32], units: &[Vec<usize>], k: usize) -> Reorder
         order: Vec::new(),
         scores: Vec::new(),
         ranks_before: Vec::new(),
+        truncated: Vec::new(),
+        query_truncated: false,
     };
     for (rank, _, entries) in ranked {
         let rank = u32::try_from(rank + 1).unwrap_or(u32::MAX);
@@ -182,30 +224,37 @@ pub(crate) fn rerank_hits(
     k: usize,
 ) -> Result<Reordered, CribleError> {
     let texts: Vec<&str> = hits.iter().map(|hit| hit.hit.text.as_str()).collect();
-    let scores = score(plan, &texts)?;
+    let judgement = score(plan, &texts)?;
     let keys: Vec<String> = hits.iter().map(|hit| hit.hit.doc_id.clone()).collect();
-    let reordered = reorder(&scores, &units(&keys, by_document), k);
+    let reordered = reorder_judged(&judgement, &units(&keys, by_document), k);
     *hits = apply(std::mem::take(hits), &reordered);
     Ok(reordered)
 }
 
-/// Adds `rerank_score` to each rendered result, in the order of `reordered`
-/// (ADR-0165, decision 4).
+/// Adds `rerank_score` and `rerank_truncated` to each rendered result, in
+/// the order of `reordered` (ADR-0165, decision 4; ADR-0168, decision 1).
 pub(crate) fn annotate(results: &mut [serde_json::Value], reordered: &Reordered) {
-    for (result, score) in results.iter_mut().zip(&reordered.scores) {
-        if let Some(object) = result.as_object_mut() {
-            object.insert(
-                "rerank_score".to_owned(),
-                serde_json::json!(f64::from(*score)),
-            );
-        }
+    for (position, result) in results.iter_mut().enumerate() {
+        let (Some(object), Some(score)) = (result.as_object_mut(), reordered.scores.get(position))
+        else {
+            continue;
+        };
+        object.insert(
+            "rerank_score".to_owned(),
+            serde_json::json!(f64::from(*score)),
+        );
+        object.insert(
+            "rerank_truncated".to_owned(),
+            serde_json::json!(reordered.truncated.get(position).copied().unwrap_or(false)),
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Reordered, apply, reorder, units, validate};
+    use super::{Reordered, annotate, apply, reorder, reorder_judged, units, validate};
     use crible_core::error::ErrorReason;
+    use crible_encode::rerank::Judgement;
 
     #[test]
     fn the_refusals_come_in_the_order_of_the_adr() {
@@ -254,6 +303,8 @@ mod tests {
                 order: vec![1, 2],
                 scores: vec![0.9, 0.5],
                 ranks_before: vec![2, 3],
+                truncated: Vec::new(),
+                query_truncated: false,
             }
         );
     }
@@ -271,6 +322,33 @@ mod tests {
     fn ties_keep_the_order_of_the_search() {
         let reordered = reorder(&[1.0, 1.0, 1.0], &[vec![0], vec![1], vec![2]], 3);
         assert_eq!(reordered.order, vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn the_cuts_follow_the_kept_entries() {
+        // ADR-0168: the cut of each entry follows it into the new order, and
+        // the cut of the query is carried once.
+        let judgement = Judgement {
+            scores: vec![0.1, 0.9, 0.5],
+            passages_truncated: vec![false, true, false],
+            query_truncated: true,
+        };
+        let reordered = reorder_judged(&judgement, &[vec![0], vec![1], vec![2]], 2);
+        assert_eq!(reordered.order, vec![1, 2]);
+        assert_eq!(reordered.truncated, vec![true, false]);
+        assert!(reordered.query_truncated);
+
+        let mut results = vec![
+            serde_json::json!({"id": "b"}),
+            serde_json::json!({"id": "c"}),
+        ];
+        annotate(&mut results, &reordered);
+        assert_eq!(results[0]["rerank_truncated"], true);
+        assert_eq!(results[1]["rerank_truncated"], false);
+        assert_eq!(
+            results[0]["rerank_score"],
+            serde_json::json!(f64::from(0.9_f32))
+        );
     }
 
     #[test]
