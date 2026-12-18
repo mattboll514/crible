@@ -744,7 +744,8 @@ Le nom 1.2.1 est celui du propriétaire ; ses ajouts de contrat en font une mine
 | BORNER-RERANKER | 07 | FAIT | `4bbb66c` | `[reranker].max_candidates`, `[reranker].max_waiting` (ADR-0170) |
 | CONFLIT-A-LA-SOUMISSION | 06 | FAIT | `b9c062b` | `409 batch_conflict` à la soumission, empreinte SHA-256 des 4 096 derniers lots (ADR-0171) |
 | DOCUMENTER-RERANKER | 09 | FAIT | `6a74f8b` | `docs/03-recherche.md`, « Quand reclasser » |
-| VERSION-1.2.1 | — | EN-COURS | — | Versions, verrous, somme de synth-small, README, note de version, ADR-0173 |
+| VERSION-1.2.1 | — | FAIT | `933fd05` | Versions, verrous, somme de synth-small, README, note de version, ADR-0173 |
+| SEUIL-MEMOIRE-GPU | 08 | FAIT | `e21e855` | Le banc complet de la 1.2.1 a montré 47 ms au lieu de 11 pour le premier encodage d'une requête hybride à 4 096 Mio gardés : défaut relevé à 6 144 (complément d'ADR-0169) |
 
 **Ticket 03** : non reproduit sur une 1.2.0 neuve (référence à froid du 2026-12-18 : rapports 1,05 et 1,00) ; aucune modification de code.
 
