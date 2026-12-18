@@ -285,3 +285,62 @@ fn read_pool_refuses_an_empty_capacity() {
     };
     assert_eq!(error.code(), ErrorCode::InvalidRequest);
 }
+
+/// A page of documents follows the byte order of the `doc_id`, starts after the
+/// exclusive cursor, and skips a row written after the generation of the
+/// caller's snapshot (ADR-0130, decision 6; ADR-0172).
+#[test]
+fn documents_after_pages_by_doc_id_at_a_generation() {
+    let dir = tempfile::tempdir().expect("temporary directory");
+    let path = dir.path().join("records.sqlite");
+    {
+        let mut store = RecordStore::create(&path).expect("the database is created");
+        // "Z" sorts before "a" in byte order, and "é" (two bytes) after "z".
+        for (doc_id, generation) in [
+            ("doc-b", 1),
+            ("doc-a", 2),
+            ("doc-Z", 1),
+            ("doc-é", 1),
+            ("doc-z", 1),
+            ("doc-new", 3),
+        ] {
+            store
+                .write_document(&document(doc_id, json!({ "n": doc_id }), generation))
+                .expect("the document is written");
+        }
+    }
+    let pool = ReadPool::new(&path, 1).expect("the pool is created");
+    let ids = |after: Option<&str>, limit: usize, generation: u64| -> Vec<String> {
+        pool.documents_after(after, limit, Generation::new(generation))
+            .expect("the page is read")
+            .into_iter()
+            .map(|record| record.doc_id)
+            .collect()
+    };
+
+    assert_eq!(
+        ids(None, 10, 2),
+        ["doc-Z", "doc-a", "doc-b", "doc-z", "doc-é"],
+        "byte order, and the row of generation 3 is not visible at 2"
+    );
+    assert_eq!(ids(None, 2, 2), ["doc-Z", "doc-a"]);
+    assert_eq!(
+        ids(Some("doc-a"), 2, 2),
+        ["doc-b", "doc-z"],
+        "the cursor is exclusive"
+    );
+    assert_eq!(
+        ids(Some("doc-z"), 2, 2),
+        ["doc-é"],
+        "a short page is the last"
+    );
+    assert!(ids(Some("doc-é"), 2, 2).is_empty());
+    assert_eq!(ids(Some("doc-m"), 10, 3), ["doc-new", "doc-z", "doc-é"]);
+    let record = pool
+        .documents_after(Some("doc-b"), 1, Generation::new(3))
+        .expect("the page is read")
+        .remove(0);
+    assert_eq!(record.doc_id, "doc-new");
+    assert_eq!(record.doc_hash, "blake3-of-doc-new");
+    assert_eq!(record.fields, json!({ "n": "doc-new" }));
+}

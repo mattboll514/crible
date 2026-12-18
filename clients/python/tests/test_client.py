@@ -262,6 +262,7 @@ def test_every_method_targets_the_route_of_the_api() -> None:
         client.get_index("i")
         client.search("i", vector=[1.0])
         client.search_multi([{"index": "i"}], vector=[1.0])
+        client.list_documents("i")
         client.get_document("i", "d")
         client.attach_batch("i", "b")
         client.upsert_documents("i", "batch-1", [{"doc_id": "d", "passages": [{"text": "t"}]}])
@@ -278,6 +279,7 @@ def test_every_method_targets_the_route_of_the_api() -> None:
         ("GET", "/v1/indexes/i"),
         ("POST", "/v1/indexes/i/search"),
         ("POST", "/v1/search"),
+        ("GET", "/v1/indexes/i/documents"),
         ("GET", "/v1/indexes/i/documents/d"),
         ("POST", "/v1/indexes/i/batches"),
         ("POST", "/v1/indexes/i/documents"),
@@ -400,6 +402,27 @@ def test_text_and_the_identifier_of_a_document_reach_the_route() -> None:
 
     assert seen[0].url.raw_path.split(b"?")[0] == b"/v1/indexes/i/documents/a%2Fb"
     assert seen[0].url.params["text"] == "true"
+
+
+def test_list_documents_sends_only_the_given_cursor_and_limit() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"documents": []})
+
+    with mock_client(handler) as client:
+        assert client.list_documents("a/b") == {"documents": []}
+        client.list_documents("i", limit=2, after="DOC 2")
+
+    async def scenario() -> dict:
+        async with mock_async_client(handler) as client:
+            return await client.list_documents("i", after="x")
+
+    assert asyncio.run(scenario()) == {"documents": []}
+    assert seen[0].url.raw_path == b"/v1/indexes/a%2Fb/documents"
+    assert dict(seen[1].url.params) == {"limit": "2", "after": "DOC 2"}
+    assert dict(seen[2].url.params) == {"after": "x"}
 
 
 def test_the_asynchronous_client_builds_the_same_request() -> None:

@@ -576,10 +576,9 @@ async fn a_full_queue_renders_503_with_retry_after() {
 
     let auth =
         Arc::new(Auth::new(&instance.config.auth.keys).expect("the keys of the fixture are valid"));
-    let router = crible_server::http::with_common_layers(crible_server::protect(
-        Router::new().route("/v1/test/jobs", post(submit)),
-        auth,
-        Role::Write,
+    let router = crible_server::http::with_common_layers(Router::new().route(
+        "/v1/test/jobs",
+        crible_server::guard(post(submit), &auth, Role::Write),
     ))
     .with_state(Arc::clone(&state));
 

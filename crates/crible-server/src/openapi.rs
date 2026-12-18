@@ -1141,6 +1141,32 @@ pub struct DocumentPassage {
     pub text: Option<String>,
 }
 
+/// One document of `GET /v1/indexes/{index}/documents` (ADR-0130, decision 6).
+///
+/// No text and no passage: the route of one document renders them. No internal
+/// id ever appears (INV-01).
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DocumentListEntry {
+    /// External identifier of the document.
+    pub doc_id: String,
+    /// Digest of the passages of the document.
+    pub doc_hash: String,
+    /// Document fields the schema declares `returned`.
+    #[schema(value_type = Object)]
+    pub fields: FreeObject,
+}
+
+/// Body of `GET /v1/indexes/{index}/documents`: one key, the plural name of the
+/// resource (ADR-0130, decision 6).
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DocumentList {
+    /// One page of documents, `doc_id` ascending in UTF-8 byte order. A page
+    /// shorter than `limit` is the last one.
+    pub documents: Vec<DocumentListEntry>,
+}
+
 /// Body of `GET /v1/indexes/{index}/documents/{doc_id}` (ADR-0107).
 ///
 /// Only the fields the schema declares `returned` are rendered, and no vector
@@ -2049,6 +2075,7 @@ pub fn snapshots_doc() {}
         crate::indexes::delete_index,
         crate::documents::post_documents,
         crate::documents::patch_documents,
+        crate::documents::list_documents,
         crate::documents::get_document,
         crate::batches::post_batch,
         crate::search::search,
@@ -2119,6 +2146,8 @@ pub fn snapshots_doc() {}
         DepositedBatchRequest,
         DocumentPassage,
         DocumentDetail,
+        DocumentList,
+        DocumentListEntry,
         SearchMode,
         GroupBy,
         Dedup,

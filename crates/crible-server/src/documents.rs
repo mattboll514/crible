@@ -2,10 +2,11 @@
 
 //! Write and read routes of the documents of an index (ADR-0107).
 //!
-//! Three routes: `POST /v1/indexes/{index}/documents` (an online batch),
-//! `PATCH /v1/indexes/{index}/documents` (a metadata patch) and
-//! `GET /v1/indexes/{index}/documents/{doc_id}` (a document, its fields and its
-//! live passages).
+//! Four routes: `POST /v1/indexes/{index}/documents` (an online batch),
+//! `PATCH /v1/indexes/{index}/documents` (a metadata patch),
+//! `GET /v1/indexes/{index}/documents` (a page of documents, ADR-0130 decision
+//! 6, ADR-0172) and `GET /v1/indexes/{index}/documents/{doc_id}` (a document,
+//! its fields and its live passages).
 //!
 //! Only the **shape** of a body is refused before the job is queued
 //! (ADR-0107, decision 3): an unreadable body, an unknown key, a mode other
@@ -333,6 +334,130 @@ async fn patch_documents_inner(
         &identifier,
     )
     .await
+}
+
+/// Longest page of `GET /v1/indexes/{index}/documents` (ADR-0172).
+pub const MAX_DOCUMENT_PAGE: usize = 1_000;
+
+/// Page of `GET /v1/indexes/{index}/documents` without `limit` (ADR-0172).
+pub const DEFAULT_DOCUMENT_PAGE: usize = 100;
+
+/// `GET /v1/indexes/{index}/documents`: one page of the documents of the
+/// published generation, `doc_id` ascending (ADR-0130, decision 6; ADR-0172).
+///
+/// The page carries the `doc_id`, the `doc_hash` and the `returned` document
+/// fields of each document, never a text nor a passage. `after` is an exclusive
+/// cursor: the next page starts after the last `doc_id` of this one, and a page
+/// shorter than `limit` is the last.
+#[utoipa::path(
+    get,
+    path = "/v1/indexes/{index}/documents",
+    tag = "documents",
+    description = "One page of the documents of the published snapshot, `doc_id` ascending in \
+                   UTF-8 byte order, with their `doc_hash` and the document fields declared \
+                   `returned`; no text, no passage and no internal id. `after` is an exclusive \
+                   cursor: pass the last `doc_id` of a page to read the next one; a page shorter \
+                   than `limit` is the last. Role: `read`; `write` and `admin` include it \
+                   (ADR-0130, decision 6; ADR-0172).",
+    params(
+        ("index" = String, Path, description = "Name of the index"),
+        ("limit" = Option<usize>, Query, description = "Number of documents, from 1 to 1 000; 100 by default"),
+        ("after" = Option<String>, Query, description = "Exclusive cursor: only the documents whose `doc_id` sorts after it")
+    ),
+    responses(
+        (status = 200, description = "One page of documents", body = crate::openapi::DocumentList),
+        (status = 400, description = "An unknown parameter, or a `limit` outside 1 to 1 000", body = crate::openapi::Error),
+        (status = 401, description = "Missing, malformed or unknown API key", body = crate::openapi::Error),
+        (status = 403, description = "Insufficient role", body = crate::openapi::Error),
+        (status = 404, description = "Unknown index", body = crate::openapi::Error),
+        (status = 500, description = "Unexpected failure", body = crate::openapi::Error),
+        (status = 503, description = "The index registry is not loaded yet: `overloaded` with the fixed message \"the server is starting\" (ADR-0146)", body = crate::openapi::Error)
+    )
+)]
+pub async fn list_documents(
+    State(state): State<Arc<AppState>>,
+    Extension(identifier): Extension<RequestId>,
+    Extension(client): Extension<Client>,
+    AxumPath(index): AxumPath<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Response {
+    let started = Instant::now();
+    let holder = Arc::clone(&state);
+    let name = index.clone();
+    let answer = match page_parameters(&query) {
+        Ok((after, limit)) => {
+            match blocking(move || document_page(&holder, &name, after.as_deref(), limit)).await {
+                Ok(value) => (StatusCode::OK, Json(value)).into_response(),
+                Err(failure) => error::rendered(&failure, &identifier.0),
+            }
+        }
+        Err(failure) => error::rendered(&failure, &identifier.0),
+    };
+    analytics::record_operation(
+        &state,
+        Operation::ListDocuments,
+        &index,
+        &client,
+        started,
+        &answer,
+    );
+    answer
+}
+
+/// The `after` and `limit` of a page, checked on the query string alone.
+fn page_parameters(
+    query: &HashMap<String, String>,
+) -> Result<(Option<String>, usize), CribleError> {
+    for parameter in query.keys() {
+        if parameter != "after" && parameter != "limit" {
+            return Err(error::invalid(format!(
+                "'{parameter}' is not a parameter of this route; the parameters are `after` and \
+                 `limit`"
+            )));
+        }
+    }
+    let limit = match query.get("limit") {
+        None => DEFAULT_DOCUMENT_PAGE,
+        Some(raw) => match raw.parse::<usize>() {
+            Ok(limit) if (1..=MAX_DOCUMENT_PAGE).contains(&limit) => limit,
+            _ => {
+                return Err(error::invalid(format!(
+                    "'limit' must be an integer from 1 to {MAX_DOCUMENT_PAGE}"
+                )));
+            }
+        },
+    };
+    Ok((query.get("after").cloned(), limit))
+}
+
+/// Reads one page of documents in the base of the epoch of the published
+/// snapshot, at its generation.
+fn document_page(
+    state: &AppState,
+    index: &str,
+    after: Option<&str>,
+    limit: usize,
+) -> Result<Value, CribleError> {
+    let handle = state.index(index)?.ok_or_else(|| {
+        CribleError::new(ErrorCode::UnknownIndex, format!("unknown index '{index}'"))
+    })?;
+    let published = handle.published()?;
+    let returned = returned_fields(&published.config.schema, FieldLevel::Document);
+    let path = epoch_records_path(&state.index_directory(index)?, published.snapshot.epoch());
+    // One connection per request, as the read of one document.
+    let pool = ReadPool::new(&path, 1)?;
+    let documents: Vec<Value> = pool
+        .documents_after(after, limit, published.snapshot.generation())?
+        .into_iter()
+        .map(|record| {
+            json!({
+                "doc_id": record.doc_id,
+                "doc_hash": record.doc_hash,
+                "fields": visible(&record.fields, &returned),
+            })
+        })
+        .collect();
+    Ok(json!({ "documents": documents }))
 }
 
 /// `GET /v1/indexes/{index}/documents/{doc_id}`: one document of the published
