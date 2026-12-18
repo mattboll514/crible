@@ -28,6 +28,8 @@ use crible_core::error::{CribleError, ErrorCode};
 use crible_core::model::{ModelConfig, ModelKind};
 use crible_core::path::path_component;
 use crible_encode::{ModelRegistry, Precision, QueryEncoder, Reranker};
+
+use crate::rerank::ServedReranker;
 use crible_search::scan_pool::ScanPool;
 use crible_store::generation::{GenerationStore, INITIAL_EPOCH, write_index_config};
 use crible_store::jobs::{JOBS_FILE_NAME, JobKind, JobState};
@@ -118,7 +120,7 @@ pub struct Loaded {
     query_encoders: Mutex<HashMap<PathBuf, Arc<QueryEncoder>>>,
     /// The reranker of `[reranker]`, loaded and warmed before the instance is
     /// ready; `None` without the section (ADR-0165, decision 6).
-    reranker: Option<Arc<Reranker>>,
+    reranker: Option<Arc<ServedReranker>>,
 }
 
 /// One model of the instance, as a write job reads it.
@@ -620,7 +622,7 @@ impl AppState {
     /// The reranker of the instance, `None` without `[reranker]`
     /// (ADR-0165, decision 6).
     #[must_use]
-    pub fn reranker(&self) -> Option<Arc<Reranker>> {
+    pub fn reranker(&self) -> Option<Arc<ServedReranker>> {
         self.loaded.get().and_then(|loaded| loaded.reranker.clone())
     }
 
@@ -1019,10 +1021,11 @@ impl AppState {
             "the ONNX Runtime sessions run on this device"
         );
         let reranker = match &config.reranker {
-            Some(section) => Some(Arc::new(load_reranker(
-                &config.paths.models,
-                &section.model,
-            )?)),
+            Some(section) => Some(Arc::new(ServedReranker::new(
+                load_reranker(&config.paths.models, &section.model)?,
+                section.max_candidates,
+                section.max_waiting,
+            ))),
             None => None,
         };
         let models = ModelRegistry::new();
