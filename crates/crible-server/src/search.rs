@@ -906,6 +906,7 @@ fn run(
             pool_size: outcome.pool_size,
             generation: outcome.generation,
             truncated_query: prepared.truncated_query,
+            rerank_query_truncated: reranked.as_ref().map(|reordered| reordered.query_truncated),
             zero_results,
         }),
         stages: StageDurations {
@@ -1247,6 +1248,9 @@ pub(crate) struct SearchOutcome {
     pool_size: u32,
     generation: u64,
     truncated_query: bool,
+    /// Whether the reranker left the end of the query unread; absent without
+    /// `rerank` (ADR-0168, decision 2).
+    rerank_query_truncated: Option<bool>,
     /// Whether the answer carries no result at all (ADR-0117, decision 5).
     zero_results: bool,
 }
@@ -1265,6 +1269,9 @@ impl SearchOutcome {
             "truncated_query": self.truncated_query,
             "request_id": request_id,
         });
+        if let Some(truncated) = self.rerank_query_truncated {
+            body["rerank_query_truncated"] = json!(truncated);
+        }
         if let Some(debug) = self.debug {
             body["debug"] = debug.render(stages);
         }
@@ -1477,8 +1484,8 @@ pub(crate) struct SearchRequest {
     pub(crate) exact: bool,
     pub(crate) debug: bool,
     pub(crate) timeout_ms: Option<u64>,
-    /// `rerank.candidates`, when the request reranks (ADR-0165, decision 1).
-    pub(crate) rerank: Option<usize>,
+    /// `rerank`, when the request reranks (ADR-0165, decision 1; ADR-0168).
+    pub(crate) rerank: Option<crate::rerank::RerankRequest>,
 }
 
 /// One id of `explain_ids`, with the index it names in the multi-index form.
@@ -1764,11 +1771,13 @@ impl SearchRequest {
     }
 }
 
-/// Parses the closed `rerank` object: `{"candidates": N}`, N from 1 to
-/// [`crate::rerank::MAX_CANDIDATES`] (ADR-0165, decision 1).
-fn parse_rerank(value: &Value) -> Result<usize, CribleError> {
+/// Parses the closed `rerank` object: `{"candidates": N, "windows": bool}`,
+/// N from 1 to [`crate::rerank::MAX_CANDIDATES`] (ADR-0165, decision 1),
+/// `windows` false by default (ADR-0168, decision 3).
+fn parse_rerank(value: &Value) -> Result<crate::rerank::RerankRequest, CribleError> {
     let object = json_object(value, "$.rerank")?;
-    reject_unknown(object, "$.rerank", &["candidates"])?;
+    reject_unknown(object, "$.rerank", &["candidates", "windows"])?;
+    let windows = optional_bool(object, "$.rerank", "windows")?.unwrap_or(false);
     let candidates = optional_unsigned(object, "$.rerank", "candidates")?
         .ok_or_else(|| error::invalid("the field '$.rerank.candidates' is required"))?;
     let candidates = as_usize(candidates);
@@ -1778,7 +1787,10 @@ fn parse_rerank(value: &Value) -> Result<usize, CribleError> {
             crate::rerank::MAX_CANDIDATES
         )));
     }
-    Ok(candidates)
+    Ok(crate::rerank::RerankRequest {
+        candidates,
+        windows,
+    })
 }
 
 /// Parses `mode` (`docs/05-api.md`).
@@ -2006,6 +2018,36 @@ mod tests {
         let failure = parse(json!({ "fusion": { "method": "rrf", "alpah": 0.3 } }));
         assert!(
             failure.message().contains("$.fusion.alpah"),
+            "{}",
+            failure.message()
+        );
+    }
+
+    #[test]
+    fn rerank_windows_is_an_optional_boolean() {
+        // ADR-0168, decision 3: `windows` is false by default.
+        let request = SearchRequest::parse(&json!({
+            "query": "q", "rerank": { "candidates": 20 }
+        }))
+        .expect("a rerank without windows parses");
+        let rerank = request.rerank.expect("the request reranks");
+        assert_eq!(rerank.candidates, 20);
+        assert!(!rerank.windows);
+        let request = SearchRequest::parse(&json!({
+            "query": "q", "rerank": { "candidates": 20, "windows": true }
+        }))
+        .expect("a rerank with windows parses");
+        assert!(request.rerank.expect("the request reranks").windows);
+        let failure = parse(json!({ "query": "q", "rerank": { "candidates": 20, "windows": 1 } }));
+        assert!(
+            failure.message().contains("$.rerank.windows"),
+            "{}",
+            failure.message()
+        );
+        let failure =
+            parse(json!({ "query": "q", "rerank": { "candidates": 20, "fenetres": true } }));
+        assert!(
+            failure.message().contains("$.rerank.fenetres"),
             "{}",
             failure.message()
         );
