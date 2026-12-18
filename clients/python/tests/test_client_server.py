@@ -129,6 +129,11 @@ def test_the_j6_scenario_runs_entirely_in_python(instance) -> None:
         assert patched["fields"]["juridiction"] == "ce"
         assert patched["passages"][0]["text"] == "passage A9"
 
+        # The list of the documents ends with A9, and its last page is short.
+        page = client.list_documents(ARTICLES, after="A8")
+        assert [entry["doc_id"] for entry in page["documents"]][-1] == "A9"
+        assert client.list_documents(ARTICLES, after="A9") == {"documents": []}
+
         # Compaction.
         done = client.wait(client.compact(ARTICLES))
         assert done["kind"] == "compact"

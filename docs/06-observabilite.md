@@ -29,7 +29,7 @@ Une ligne par **minute** × **index** × **opération** × **statut** × **clien
 
 La forme est **canonicalisée** (ADR-0117, décision 6) : un scalaire vaut `eq`, un objet à plusieurs opérateurs donne un couple par opérateur, `$and`, `$or` et `$not` sont traversés et n'apparaissent pas — la forme dit quels champs et quels opérateurs sont exercés, pas la structure booléenne —, les couples sont triés par octets, dédoublonnés et joints par une virgule. Un filtre absent ou vide ne produit aucune ligne.
 
-Opérations comptées : `search`, `search_multi`, `facets`, `get_document`, `online_batch`, `attach_batch`, `patch_documents`, `compact`, `export`, `snapshot`, `index_admin`. Le statut est `ok` ou un code d'erreur de l'API.
+Opérations comptées : `search`, `search_multi`, `facets`, `get_document`, `list_documents` (1.2.1, ADR-0172), `online_batch`, `attach_batch`, `patch_documents`, `compact`, `export`, `snapshot`, `index_admin`. Le statut est `ok` ou un code d'erreur de l'API.
 
 Une recherche servie par `POST /v1/search` s'écrit sous l'opération **`search_multi`**, un événement par cible, jamais sous `search` (ADR-0117, décision 5 ; ADR-0156, décision 1). C'est donc `search_multi` qu'il faut filtrer pour lire la forme servie par la route multi-index : `?operation=search` rend une réponse vide sur une instance qui ne sert que cette route.
 

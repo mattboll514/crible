@@ -112,6 +112,8 @@ pub enum Operation {
     Facets,
     /// `GET /v1/indexes/{index}/documents/{doc_id}`.
     GetDocument,
+    /// `GET /v1/indexes/{index}/documents` (ADR-0172).
+    ListDocuments,
     /// `POST` or `PATCH /v1/indexes/{index}/documents`.
     OnlineBatch,
     /// `PATCH /v1/indexes/{index}/documents`.
@@ -137,6 +139,7 @@ impl Operation {
             Self::SearchMulti => "search_multi",
             Self::Facets => "facets",
             Self::GetDocument => "get_document",
+            Self::ListDocuments => "list_documents",
             Self::OnlineBatch => "online_batch",
             Self::PatchDocuments => "patch_documents",
             Self::AttachBatch => "attach_batch",
@@ -1063,15 +1066,16 @@ mod tests {
     }
 
     #[test]
-    fn the_closed_operations_are_the_eleven_of_the_documentation() {
+    fn the_closed_operations_are_the_twelve_of_the_documentation() {
         // ADR-0118, decision 6: a closed list, and `index_admin` covers the
         // administration routes of the indexes; ADR-0154, decision 9, adds
-        // `facets`.
+        // `facets`, and ADR-0172 adds `list_documents`.
         let names = [
             Operation::Search,
             Operation::SearchMulti,
             Operation::Facets,
             Operation::GetDocument,
+            Operation::ListDocuments,
             Operation::OnlineBatch,
             Operation::PatchDocuments,
             Operation::AttachBatch,
@@ -1081,8 +1085,9 @@ mod tests {
             Operation::IndexAdmin,
         ]
         .map(Operation::as_str);
-        assert_eq!(names.len(), 11);
-        assert_eq!(names[10], "index_admin");
+        assert_eq!(names.len(), 12);
+        assert_eq!(names[11], "index_admin");
+        assert_eq!(names[4], "list_documents");
         assert_eq!(names[2], "facets");
         assert_eq!(names[0], "search");
     }

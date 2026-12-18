@@ -69,7 +69,7 @@ mod trim;
 #[cfg(feature = "failpoints")]
 mod test_encoding;
 
-pub use auth::{Auth, Client, protect};
+pub use auth::{Auth, Client, guard};
 pub use config::Config;
 pub use debug::{TIMING_KEYS, round_ms};
 pub use http::{REQUEST_ID_HEADER, RequestId, accepted, build_router};

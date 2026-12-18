@@ -1150,6 +1150,41 @@ impl ReadPool {
         self.with_connection(|connection| document_by_id(connection, doc_id))
     }
 
+    /// Reads at most `limit` documents written at `generation` or before, whose
+    /// `doc_id` sorts after `after`, in ascending `doc_id` order.
+    ///
+    /// The order is the byte order of the UTF-8 `doc_id`, the `BINARY`
+    /// collation of the primary key, so a page reads the primary-key index from
+    /// the cursor on. A row written after `generation` describes a state the
+    /// caller's snapshot does not see, and is skipped as `read_document`'s caller
+    /// answers it `404` (ADR-0130, decision 6; ADR-0172).
+    pub fn documents_after(
+        &self,
+        after: Option<&str>,
+        limit: usize,
+        generation: Generation,
+    ) -> Result<Vec<DocumentRecord>, CribleError> {
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        let generation = to_sql_u64(generation.get(), "generation")?;
+        self.with_connection(|connection| {
+            let mut statement = connection
+                .prepare(
+                    "SELECT doc_id, doc_hash, fields, updated_generation
+                     FROM documents
+                     WHERE (?1 IS NULL OR doc_id > ?1) AND updated_generation <= ?2
+                     ORDER BY doc_id
+                     LIMIT ?3",
+                )
+                .map_err(|error| database_error("prepare the documents page query", &error))?;
+            let rows = statement
+                .query_map(params![after, generation, limit], document_row)
+                .map_err(|error| database_error("query a page of documents", &error))?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| database_error("read a page of documents", &error))?;
+            rows.into_iter().map(document_from_row).collect()
+        })
+    }
+
     /// Reads the passages of one document, in `ord` order, dead ones included.
     ///
     /// The caller filters the dead passages against the generation of the

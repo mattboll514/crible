@@ -41,7 +41,7 @@ use utoipa::OpenApi as _;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::auth::{Auth, protect};
+use crate::auth::{Auth, guard};
 use crate::config::Role;
 use crate::error;
 use crate::indexes;
@@ -73,12 +73,14 @@ pub struct RequestId(pub String);
 /// request with `401`, as an empty `[[auth.keys]]` does (ADR-0100).
 pub fn build_router(state: Arc<AppState>) -> Router {
     let auth = state.auth().unwrap_or_else(|| Arc::new(Auth::closed()));
-    let write = protect(writes_routes(), Arc::clone(&auth), Role::Write);
-    let jobs = protect(jobs_routes(), Arc::clone(&auth), Role::Write);
-    let admin = protect(indexes_admin_routes(), Arc::clone(&auth), Role::Admin);
-    let debug = protect(debug_routes(), Arc::clone(&auth), Role::Admin);
-    let stats = protect(stats_routes(), Arc::clone(&auth), Role::Admin);
-    let read = protect(indexes_read_routes(), auth, Role::Read);
+    // The role is asked of each method, never of the whole path: a method the
+    // path does not serve answers the same `404` to every key (ADR-0172).
+    let write = writes_routes(&auth);
+    let jobs = jobs_routes(&auth);
+    let admin = indexes_admin_routes(&auth);
+    let debug = debug_routes(&auth);
+    let stats = stats_routes(&auth);
+    let read = indexes_read_routes(&auth);
     // The specification and Swagger UI are served by the instance, without a
     // key: their paths are the two exceptions of `docs/05-api.md` and never ask
     // for authentication (ADR-0111, decision 4). The UI reads the specification
@@ -104,61 +106,86 @@ pub fn build_router(state: Arc<AppState>) -> Router {
 
 /// The write routes of documents and deposited batches, `write` only
 /// (ADR-0107, decision 8).
-fn writes_routes() -> Router<Arc<AppState>> {
+fn writes_routes(auth: &Arc<Auth>) -> Router<Arc<AppState>> {
     Router::new()
         .route(
             "/v1/indexes/{index}/documents",
-            post(documents::post_documents).patch(documents::patch_documents),
+            guard(
+                post(documents::post_documents).patch(documents::patch_documents),
+                auth,
+                Role::Write,
+            ),
         )
-        .route("/v1/indexes/{index}/batches", post(batches::post_batch))
+        .route(
+            "/v1/indexes/{index}/batches",
+            guard(post(batches::post_batch), auth, Role::Write),
+        )
 }
 
 /// The administration routes of `/v1/indexes`, `admin` only (ADR-0105,
 /// decision 7).
-fn indexes_admin_routes() -> Router<Arc<AppState>> {
+fn indexes_admin_routes(auth: &Arc<Auth>) -> Router<Arc<AppState>> {
+    let admin = |route| guard(route, auth, Role::Admin);
     Router::new()
-        .route("/v1/indexes", post(indexes::create_index))
+        .route("/v1/indexes", admin(post(indexes::create_index)))
         .route(
             "/v1/indexes/{index}",
-            patch(indexes::patch_index).delete(indexes::delete_index),
+            admin(patch(indexes::patch_index).delete(indexes::delete_index)),
         )
-        .route("/v1/indexes/{index}/compact", post(maintenance::compact))
-        .route("/v1/indexes/{index}/exports", post(maintenance::exports))
+        .route(
+            "/v1/indexes/{index}/compact",
+            admin(post(maintenance::compact)),
+        )
+        .route(
+            "/v1/indexes/{index}/exports",
+            admin(post(maintenance::exports)),
+        )
         .route(
             "/v1/indexes/{index}/snapshots",
-            post(maintenance::snapshots),
+            admin(post(maintenance::snapshots)),
         )
 }
 
 /// The two reads of `/v1/indexes`, open to `read` (ADR-0105, decision 7).
-fn indexes_read_routes() -> Router<Arc<AppState>> {
+fn indexes_read_routes(auth: &Arc<Auth>) -> Router<Arc<AppState>> {
+    let read = |route| guard(route, auth, Role::Read);
     Router::new()
-        .route("/v1/indexes", get(indexes::list_indexes))
-        .route("/v1/indexes/{index}", get(indexes::get_index))
+        .route("/v1/indexes", read(get(indexes::list_indexes)))
+        .route("/v1/indexes/{index}", read(get(indexes::get_index)))
+        // The list of the documents shares its path with the write routes of
+        // `writes_routes`; each method keeps its own role (ADR-0130, decision
+        // 6; ADR-0172).
+        .route(
+            "/v1/indexes/{index}/documents",
+            read(get(documents::list_documents)),
+        )
         .route(
             "/v1/indexes/{index}/documents/{doc_id}",
-            get(documents::get_document),
+            read(get(documents::get_document)),
         )
         // The search is open to `read`, and `write` and `admin` include it, so
         // the three roles reach the route (ADR-0095, ADR-0109).
-        .route("/v1/indexes/{index}/search", post(search::search))
+        .route("/v1/indexes/{index}/search", read(post(search::search)))
         // The multi-index search is open to the same role, for the same reason
         // (ADR-0110, ADR-0095).
-        .route("/v1/search", post(search_multi::search))
+        .route("/v1/search", read(post(search_multi::search)))
         // The facets route asks for `read` too, and shares the semaphore of the
         // searches (ADR-0154, decisions 1 and 8).
-        .route("/v1/indexes/{index}/facets", post(facets::facets))
+        .route("/v1/indexes/{index}/facets", read(post(facets::facets)))
 }
 
 /// The debug routes of the instance: the journal, `admin` only (ADR-0122,
 /// decision 9).
-fn debug_routes() -> Router<Arc<AppState>> {
-    Router::new().route("/v1/debug/queries", get(debug_queries))
+fn debug_routes(auth: &Arc<Auth>) -> Router<Arc<AppState>> {
+    Router::new().route(
+        "/v1/debug/queries",
+        guard(get(debug_queries), auth, Role::Admin),
+    )
 }
 
 /// The statistics route of the instance, `admin` only (ADR-0124, decision 16).
-fn stats_routes() -> Router<Arc<AppState>> {
-    Router::new().route("/v1/stats", get(stats))
+fn stats_routes(auth: &Arc<Auth>) -> Router<Arc<AppState>> {
+    Router::new().route("/v1/stats", guard(get(stats), auth, Role::Admin))
 }
 
 /// The job routes of the instance: the list and the detail, `write` only.
@@ -166,10 +193,10 @@ fn stats_routes() -> Router<Arc<AppState>> {
 /// No write route exists yet (`ROUTES-INDEX`, `ROUTES-DOCUMENTS-ET-LOTS`); the
 /// routes that create a job will call [`AppState::submit_job`] and
 /// [`accepted`], and mount beside these.
-fn jobs_routes() -> Router<Arc<AppState>> {
+fn jobs_routes(auth: &Arc<Auth>) -> Router<Arc<AppState>> {
     Router::new()
-        .route("/v1/jobs", get(list_jobs))
-        .route("/v1/jobs/{job_id}", get(get_job))
+        .route("/v1/jobs", guard(get(list_jobs), auth, Role::Write))
+        .route("/v1/jobs/{job_id}", guard(get(get_job), auth, Role::Write))
 }
 
 /// `GET /v1/jobs`: the retained jobs, filtered by `index` and `state`.
@@ -450,7 +477,7 @@ fn journal_filter(query: &HashMap<String, String>) -> Result<JournalFilter, Crib
         ("from" = Option<String>, Query, description = "Lower bound, included, of the window, ISO 8601 with its offset; defaults to the oldest retained row"),
         ("to" = Option<String>, Query, description = "Upper bound, included, of the window, ISO 8601 with its offset; defaults to the newest retained row"),
         ("index" = Option<String>, Query, description = "Only the events of that index, present in the analytics or not"),
-        ("operation" = Option<String>, Query, description = "Only the events of that operation: `search`, `search_multi`, `facets`, `get_document`, `online_batch`, `attach_batch`, `patch_documents`, `compact`, `export`, `snapshot` or `index_admin`"),
+        ("operation" = Option<String>, Query, description = "Only the events of that operation: `search`, `search_multi`, `facets`, `get_document`, `list_documents`, `online_batch`, `attach_batch`, `patch_documents`, `compact`, `export`, `snapshot` or `index_admin`"),
         ("mode" = Option<String>, Query, description = "Only the events of that mode: `dense`, `lexical` or `hybrid`; absent, every mode is aggregated, the rows written before the mode was resolved included (ADR-0156, decision 1)"),
         ("group_by" = Option<String>, Query, description = "Width of the buckets: `minute`, `hour` (default) or `day`")
     ),

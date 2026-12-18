@@ -628,7 +628,7 @@ impl AppState {
     ///
     /// The keys come from `[[auth.keys]]` and never change during the life of
     /// the process (ADR-0100): the routes read this one, and no request can
-    /// widen it. It is shared as an [`Arc`] because [`protect`](crate::auth::protect)
+    /// widen it. It is shared as an [`Arc`] because [`guard`](crate::auth::guard)
     /// moves it into a `'static` layer.
     ///
     /// # Errors
