@@ -1356,6 +1356,9 @@ impl IndexWriter {
                     if failed && kind == JobKind::Compact {
                         holder = self.reopen_off_threads(holder.take()).await;
                     }
+                    if !failed {
+                        self.queue_compaction_if_due(kind);
+                    }
                     if self.deleted.load(Ordering::Acquire) {
                         fail_queued(&mut receiver, &self.board, &self.index).await;
                         return holder;
@@ -1389,6 +1392,59 @@ impl IndexWriter {
             }
         }
         holder
+    }
+
+    /// Queues a `compact` job when the job of `kind` that just succeeded left
+    /// the published dead ratio at or above `compaction.dead_ratio`
+    /// (`docs/02-architecture.md`, compaction).
+    ///
+    /// A compaction never queues another one, nor does the deletion of the
+    /// index; a compaction already waiting in the queue is enough. The job is an
+    /// ordinary `compact` job: it shows in `GET /v1/jobs`, runs after the jobs
+    /// already queued, and a failure follows ADR-0108 like a compaction asked
+    /// by hand. A threshold above 1 is never reached.
+    fn queue_compaction_if_due(&self, kind: JobKind) {
+        if matches!(kind, JobKind::Compact | JobKind::DeleteIndex)
+            || self.deleted.load(Ordering::Acquire)
+        {
+            return;
+        }
+        let Ok(published) = self.published() else {
+            return;
+        };
+        let threshold = published.config.compaction.dead_ratio;
+        let summary = &published.summary;
+        if !crible_store::compact::dead_ratio_reached(
+            summary.live_passages,
+            summary.dead_passages,
+            threshold,
+        ) {
+            return;
+        }
+        let waiting = self
+            .board
+            .list(Some(&self.index), Some(JobState::Queued))
+            .iter()
+            .any(|view| view.kind == JobKind::Compact);
+        if waiting {
+            return;
+        }
+        match self.submit(JobKind::Compact, crate::maintenance::compact_work()) {
+            Ok(view) => info!(
+                index = %self.index,
+                job_id = %view.id,
+                dead_passages = summary.dead_passages,
+                dead_ratio = summary.dead_ratio(),
+                threshold,
+                "a compaction is queued: the dead ratio reached compaction.dead_ratio"
+            ),
+            Err(failure) => warn!(
+                index = %self.index,
+                code = failure.code().as_str(),
+                cause = failure.message(),
+                "the automatic compaction could not be queued; the next write job tries again"
+            ),
+        }
     }
 
     /// Drops the store a closed queue left, on a blocking thread.

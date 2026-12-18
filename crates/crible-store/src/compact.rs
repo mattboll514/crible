@@ -136,7 +136,29 @@ pub enum CompactStep {
 /// hand (`crible compact`), which ignores this predicate.
 #[must_use]
 pub fn needs_compaction(state: &IndexState, index_config: &IndexConfig) -> bool {
-    state.dead_passages > 0 && state.dead_ratio() >= index_config.compaction.dead_ratio
+    dead_ratio_reached(
+        state.live_passages,
+        state.dead_passages,
+        index_config.compaction.dead_ratio,
+    )
+}
+
+/// The predicate of [`needs_compaction`] on the two counts of a state and the
+/// `compaction.dead_ratio` of its index.
+///
+/// The server calls it on the counts it publishes after every write job, to
+/// queue a compaction when the threshold is reached (`docs/02-architecture.md`,
+/// compaction). A threshold above 1 is never reached, which turns the automatic
+/// compaction off for that index.
+#[must_use]
+pub fn dead_ratio_reached(live_passages: u64, dead_passages: u64, threshold: f64) -> bool {
+    if dead_passages == 0 {
+        return false;
+    }
+    let total = live_passages.saturating_add(dead_passages);
+    #[allow(clippy::cast_precision_loss)]
+    let ratio = dead_passages as f64 / total as f64;
+    ratio >= threshold
 }
 
 /// Compacts the index of `store` into the next epoch.
@@ -950,7 +972,8 @@ fn internal(message: String) -> CribleError {
 #[cfg(test)]
 mod tests {
     use super::{
-        MAX_SEGMENT_PASSAGES, compacted_segment_id, needs_compaction, next_epoch, ordered_bits,
+        MAX_SEGMENT_PASSAGES, compacted_segment_id, dead_ratio_reached, needs_compaction,
+        next_epoch, ordered_bits,
     };
     use crate::filters_index::FilterMemory;
     use crate::generation::IndexState;
@@ -1019,6 +1042,18 @@ mod tests {
             !needs_compaction(&state(0, 0), &config(0.0)),
             "an empty index is never compacted"
         );
+    }
+
+    /// The predicate the server calls after each write job (ADR-0167): the
+    /// same answers on the counts, and a threshold above 1 is never reached.
+    #[test]
+    fn a_threshold_above_one_is_never_reached() {
+        assert!(dead_ratio_reached(10, 10, 0.1));
+        assert!(!dead_ratio_reached(10, 1, 0.1));
+        assert!(!dead_ratio_reached(10, 0, 0.0));
+        assert!(dead_ratio_reached(0, 10, 1.0));
+        assert!(!dead_ratio_reached(0, 10, 2.0));
+        assert!(!dead_ratio_reached(0, u64::MAX, 1.5));
     }
 
     /// The epoch counter is refused at its end instead of wrapping around.
