@@ -234,7 +234,7 @@ pub struct EncoderConfig {
     /// decision 5), `cpu` when the key is absent.
     pub device: Device,
     /// GPU memory the CUDA pool of a session keeps after a run, in MiB
-    /// (ADR-0169); 4 096 when the key is absent, without effect on the CPU.
+    /// (ADR-0169); 6 144 when the key is absent, without effect on the CPU.
     pub cuda_memory_kept_mib: u64,
 }
 
@@ -1598,11 +1598,11 @@ query_cache_entries = 1024
     }
 
     #[test]
-    fn the_cuda_memory_kept_defaults_to_four_gibibytes_and_is_bounded() {
-        // ADR-0169, decision 2: absent, 4 096 MiB; the key exists for the
+    fn the_cuda_memory_kept_defaults_to_six_gibibytes_and_is_bounded() {
+        // ADR-0169, decision 2: absent, 6 144 MiB; the key exists for the
         // override; 0 gives everything back; above 1 TiB, the startup fails.
         let config = load(EXAMPLE, &[]).unwrap_or_else(|error| panic!("{}", message(error)));
-        assert_eq!(config.encoder.cuda_memory_kept_mib, 4_096);
+        assert_eq!(config.encoder.cuda_memory_kept_mib, 6_144);
         let config = load(EXAMPLE, &[("CRIBLE_ENCODER__CUDA_MEMORY_KEPT_MIB", "0")])
             .unwrap_or_else(|error| panic!("{}", message(error)));
         assert_eq!(config.encoder.cuda_memory_kept_mib, 0);
